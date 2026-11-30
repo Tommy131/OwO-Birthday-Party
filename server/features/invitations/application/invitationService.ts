@@ -1,0 +1,163 @@
+import { sanitizeRichHtml } from "../../../../src/domain/sanitizeRichHtml.js";
+import type { AppConfig } from "../../../framework/config.js";
+import { appError, err, ok, type Result } from "../../../framework/result.js";
+import type { AuthUser, SupportedLocale } from "../../auth/domain/types.js";
+import type { SqliteAuthStore } from "../../auth/infrastructure/sqliteAuthStore.js";
+import {
+  generateInvitationCode,
+  isInvitationExpired,
+  type InvitationEntity,
+  type LocalizedTextMap,
+  type PublicInvitationView,
+  type RsvpRecord,
+  type RsvpStatus,
+} from "../domain/invitation.js";
+import type { SqliteInvitationStore } from "../infrastructure/sqliteInvitationStore.js";
+
+export interface CreateInvitationInput {
+  eventTitle: LocalizedTextMap;
+  eventTimeUtc: string;
+  location: string;
+  locationLat?: number | null | undefined;
+  locationLng?: number | null | undefined;
+  locationDisplayName?: string | null | undefined;
+  welcomeMessage: LocalizedTextMap;
+  customNoteHtml?: string | undefined;
+  expiresAt?: string | null | undefined;
+}
+
+export interface HostInvitationWithRsvps {
+  invitation: InvitationEntity;
+  shareUrl: string;
+  rsvps: RsvpRecord[];
+  summary: { attending: number; maybe: number; declined: number };
+}
+
+export class InvitationService {
+  constructor(
+    private readonly config: AppConfig,
+    private readonly invitationStore: SqliteInvitationStore,
+    private readonly authStore: SqliteAuthStore
+  ) {}
+
+  createInvitation(
+    hostUser: AuthUser,
+    input: CreateInvitationInput
+  ): Result<{ invitation: InvitationEntity; shareUrl: string }> {
+    let code = generateInvitationCode();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      if (!this.invitationStore.findByCode(code)) {
+        break;
+      }
+      code = generateInvitationCode();
+    }
+
+    const invitation = this.invitationStore.createInvitation({
+      code,
+      hostUserId: hostUser.id,
+      eventTitle: input.eventTitle,
+      eventTimeUtc: input.eventTimeUtc,
+      location: input.location.trim(),
+      locationLat: input.locationLat ?? null,
+      locationLng: input.locationLng ?? null,
+      locationDisplayName: input.locationDisplayName?.trim() || null,
+      welcomeMessage: input.welcomeMessage,
+      customNoteHtml: sanitizeRichHtml(input.customNoteHtml ?? ""),
+      expiresAt: input.expiresAt ?? null,
+    });
+
+    return ok({
+      invitation,
+      shareUrl: `${this.config.appBaseUrl}/invite/${invitation.code}`,
+    });
+  }
+
+  getPublicInvitation(
+    code: string,
+    currentUser: AuthUser | null
+  ): Result<{ view: PublicInvitationView; myRsvp: RsvpRecord | null }> {
+    const invitation = this.invitationStore.findByCode(code);
+    if (!invitation) {
+      return err(
+        appError("NOT_FOUND", "invitations.notFound", "Invitation link not found", 404)
+      );
+    }
+
+    const summary = this.invitationStore.countRsvpSummary(invitation.id);
+    const myRsvp = currentUser
+      ? this.invitationStore.findUserRsvp(invitation.id, currentUser.id)
+      : null;
+
+    return ok({
+      view: {
+        code: invitation.code,
+        eventTitle: invitation.eventTitle,
+        eventTimeUtc: invitation.eventTimeUtc,
+        location: invitation.location,
+        locationLat: invitation.locationLat,
+        locationLng: invitation.locationLng,
+        locationDisplayName: invitation.locationDisplayName,
+        welcomeMessage: invitation.welcomeMessage,
+        customNoteHtml: invitation.customNoteHtml,
+        isExpired: isInvitationExpired(invitation.expiresAt),
+        isActive: invitation.isActive,
+        rsvpSummary: summary,
+      },
+      myRsvp,
+    });
+  }
+
+  submitRsvp(
+    user: AuthUser,
+    code: string,
+    input: {
+      status: RsvpStatus;
+      preferredLocale: SupportedLocale;
+      dietaryNote: string;
+      wishMessage: string;
+    }
+  ): Result<RsvpRecord> {
+    const invitation = this.invitationStore.findByCode(code);
+    if (!invitation) {
+      return err(
+        appError("NOT_FOUND", "invitations.notFound", "Invitation link not found", 404)
+      );
+    }
+    if (!invitation.isActive || isInvitationExpired(invitation.expiresAt)) {
+      return err(
+        appError("CONFLICT", "invitations.expired", "This invitation is no longer active", 409)
+      );
+    }
+
+    this.authStore.updatePreferredLocale(user.id, input.preferredLocale);
+    const record = this.invitationStore.upsertRsvp({
+      invitationId: invitation.id,
+      userId: user.id,
+      status: input.status,
+      preferredLocale: input.preferredLocale,
+      dietaryNote: input.dietaryNote.trim(),
+      wishMessage: input.wishMessage.trim(),
+    });
+    return ok(record);
+  }
+
+  listHostInvitations(hostUser: AuthUser): HostInvitationWithRsvps[] {
+    const list = this.invitationStore.listByHost(hostUser.id);
+    return list.map((invitation) => ({
+      invitation,
+      shareUrl: `${this.config.appBaseUrl}/invite/${invitation.code}`,
+      rsvps: this.invitationStore.listRsvpsForInvitation(invitation.id),
+      summary: this.invitationStore.countRsvpSummary(invitation.id),
+    }));
+  }
+
+  deleteInvitation(hostUser: AuthUser, invitationId: string): Result<{ deletedId: string }> {
+    const deleted = this.invitationStore.deleteInvitation(invitationId, hostUser.id);
+    if (!deleted) {
+      return err(
+        appError("NOT_FOUND", "invitations.notFound", "Invitation not found", 404)
+      );
+    }
+    return ok({ deletedId: invitationId });
+  }
+}

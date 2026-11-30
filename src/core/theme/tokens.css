@@ -1,0 +1,251 @@
+/**
+ * OwO-Birthday-Party Semantic Design Tokens
+ * Adapted from OwO UI/UX Design System (ui-ux-design/assets/tokens.css).
+ *
+ * Approved Birthday Party Palette: Warm Berry Rose x Champagne Gold (WCAG 2.2 AA verified).
+ * Components MUST consume semantic tokens only; never hardcode hex colors in features.
+ */
+
+:root {
+  /* —— Brand triad (Birthday Party Light) —— */
+  --color-primary: #c2185b;
+  --color-on-primary: #ffffff;
+  --color-secondary: #7b2cbf;
+  --color-on-secondary: #ffffff;
+  --color-accent: #b45309;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #fef3c7;
+  --color-on-accent-soft: #78350f;
+
+  /* —— Surfaces (Light) —— */
+  --color-background: #fcf8f5;
+  --color-surface: #ffffff;
+  --color-surface-container-highest: #f4ece6;
+  --color-nav: #f7f1eb;
+
+  /* —— Text / border (Light) —— */
+  --color-text-primary: #231924;
+  --color-text-secondary: #5e515f;
+  --color-text-tertiary: #847485;
+  --color-border: #e8dcd5;
+  --color-border-strong: #d4c3b8;
+  --color-outline: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --color-focus-ring: var(--color-primary);
+  --color-focus-ring-outer: color-mix(in srgb, var(--color-primary) 35%, transparent);
+
+  /* —— Semantic status —— */
+  --color-error: #c62828;
+  --color-on-error: #ffffff;
+  --color-success: #047857;
+  --color-on-success: #ffffff;
+  --color-warning: #b45309;
+  --color-danger: #c62828;
+  --color-caution: #d97706;
+  --color-status-ok: #047857;
+  --color-status-caution: #b45309;
+  --color-status-critical: #c62828;
+  --color-status-neutral: #6b5f6c;
+
+  /* —— Alpha helpers —— */
+  --color-primary-a10: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  --color-primary-a20: color-mix(in srgb, var(--color-primary) 20%, transparent);
+  --color-primary-a30: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --color-on-surface-a04: rgb(35 25 36 / 0.04);
+  --color-on-surface-a08: rgb(35 25 36 / 0.08);
+  --color-on-surface-a40: rgb(35 25 36 / 0.4);
+  --color-on-surface-a60: rgb(35 25 36 / 0.6);
+
+  /* —— Spacing (8-pt grid) —— */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-0: 0;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+
+  /* —— Radius —— */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* —— Typography —— */
+  --font-family-sans: "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system,
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-family-title: "Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif;
+  --font-family-mono: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", "SF Mono", Consolas,
+    ui-monospace, monospace;
+
+  --font-size-display-lg: 32px;
+  --font-size-display-md: 28px;
+  --font-size-display-sm: 24px;
+  --font-size-headline: 20px;
+  --font-size-title: 14px;
+  --font-size-body-lg: 16px;
+  --font-size-body: 14px;
+  --font-size-label: 12px;
+  --font-size-caption: 11px;
+
+  --line-height-display: 1.2;
+  --line-height-heading: 1.3;
+  --line-height-body: 1.5;
+  --line-height-label: 1.4;
+  --line-height-caption: 1.4;
+
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* —— Layout chrome & breakpoints —— */
+  --sidebar-expanded: 220px;
+  --sidebar-collapsed: 64px;
+  --header-height: 56px;
+  --touch-target-min: 48px;
+  --content-max: 1100px;
+  --bp-mobile-max: 649px;
+  --bp-tablet-min: 650px;
+  --bp-tablet-max: 1241px;
+  --bp-desktop-min: 1242px;
+
+  /* —— Motion —— */
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-slow: 300ms;
+  --duration-deliberate: 450ms;
+  --anim-duration: 300ms;
+  --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --easing-entrance: cubic-bezier(0, 0, 0.2, 1);
+  --easing-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* —— Elevation —— */
+  --shadow-sm: 0 1px 4px rgb(35 25 36 / 0.08);
+  --shadow-md: 0 4px 16px rgb(35 25 36 / 0.1);
+  --shadow-lg: 0 8px 32px rgb(35 25 36 / 0.14);
+  --shadow-chrome: 0 -2px 10px rgb(35 25 36 / 0.05);
+  --shadow-card: 0 4px 10px rgb(35 25 36 / 0.05);
+
+  /* —— Classic Polaroid physical paper & wall board (Light) —— */
+  --polaroid-paper: #fcfbf8;
+  --polaroid-paper-back: #f5f0e8;
+  --polaroid-paper-edge: #e3dcd2;
+  --polaroid-ink: #221c20;
+  --polaroid-ink-muted: #5e545a;
+  --polaroid-shadow-rest: 0 10px 22px rgb(35 25 36 / 0.18), 0 2px 6px rgb(35 25 36 / 0.12);
+  --polaroid-shadow-lift: 0 24px 44px rgb(35 25 36 / 0.28), 0 8px 16px rgb(35 25 36 / 0.18);
+  --polaroid-well-shadow: inset 0 1px 4px rgb(0 0 0 / 0.18);
+  --wall-board-bg: #efe7de;
+  --wall-board-grid: rgb(138 112 96 / 0.14);
+
+  /* —— Game arena atmospheric backdrop & tabletop cards (Light) —— */
+  --game-stage-scrim-top: rgb(22 14 24 / 0.68);
+  --game-stage-scrim-bottom: rgb(16 11 22 / 0.90);
+  --game-stage-text: #fbf6f9;
+  --game-stage-muted: #e2d4df;
+  --game-stage-surface: rgb(25 18 32 / 0.72);
+  --game-stage-border: rgb(255 232 204 / 0.24);
+  --game-card-frame: #201726;
+  --game-card-gold: #d9a441;
+  --game-card-shadow: 0 14px 30px rgb(16 10 20 / 0.34);
+
+  color-scheme: light;
+}
+
+/* Dark — Candlelight Party Night */
+:root[data-theme="dark"],
+:root[data-brightness="dark"],
+[data-theme="dark"],
+[data-brightness="dark"] {
+  --color-primary: #f06292;
+  --color-on-primary: #1a0b14;
+  --color-secondary: #c084fc;
+  --color-on-secondary: #1a0b24;
+  --color-accent: #fbbf24;
+  --color-on-accent: #1a1205;
+  --color-accent-soft: #3b2810;
+  --color-on-accent-soft: #fde68a;
+
+  --color-background: #181320;
+  --color-surface: #231c2e;
+  --color-surface-container-highest: #2e253b;
+  --color-nav: #1e1728;
+
+  --color-text-primary: #f6eef2;
+  --color-text-secondary: #c6b7c4;
+  --color-text-tertiary: #948495;
+  --color-border: #3a2f4a;
+  --color-border-strong: #524468;
+  --color-outline: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  --color-error: #ff6b6b;
+  --color-on-error: #1a0909;
+  --color-success: #34d399;
+  --color-on-success: #062118;
+  --color-warning: #fbbf24;
+  --color-danger: #ff6b6b;
+  --color-status-ok: #34d399;
+  --color-status-caution: #fbbf24;
+  --color-status-critical: #ff6b6b;
+  --color-status-neutral: #a699a8;
+
+  --color-on-surface-a04: rgb(255 255 255 / 0.04);
+  --color-on-surface-a08: rgb(255 255 255 / 0.08);
+  --color-on-surface-a40: rgb(255 255 255 / 0.4);
+  --color-on-surface-a60: rgb(255 255 255 / 0.6);
+
+  --shadow-sm: 0 1px 4px rgb(0 0 0 / 0.45);
+  --shadow-md: 0 4px 16px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 8px 32px rgb(0 0 0 / 0.6);
+  --shadow-chrome: 0 -2px 10px rgb(0 0 0 / 0.35);
+  --shadow-card: 0 4px 10px rgb(0 0 0 / 0.35);
+
+  /* —— Classic Polaroid physical paper & wall board (Dark — authentic white Polaroid contrast!) —— */
+  --polaroid-paper: #faf8f4;
+  --polaroid-paper-back: #f0ebe2;
+  --polaroid-paper-edge: #d8cfc2;
+  --polaroid-ink: #221c20;
+  --polaroid-ink-muted: #5a5056;
+  --polaroid-shadow-rest: 0 14px 30px rgb(0 0 0 / 0.55), 0 4px 10px rgb(0 0 0 / 0.4);
+  --polaroid-shadow-lift: 0 28px 54px rgb(0 0 0 / 0.72), 0 10px 22px rgb(0 0 0 / 0.5);
+  --polaroid-well-shadow: inset 0 1px 5px rgb(0 0 0 / 0.24);
+  --wall-board-bg: #15101d;
+  --wall-board-grid: rgb(255 255 255 / 0.06);
+
+  /* —— Game arena atmospheric backdrop & tabletop cards (Dark) —— */
+  --game-stage-scrim-top: rgb(12 8 18 / 0.64);
+  --game-stage-scrim-bottom: rgb(10 7 16 / 0.92);
+  --game-stage-text: #faf2f6;
+  --game-stage-muted: #d9c8d6;
+  --game-stage-surface: rgb(20 14 28 / 0.78);
+  --game-stage-border: rgb(251 191 36 / 0.28);
+  --game-card-frame: #181122;
+  --game-card-gold: #e5b85c;
+  --game-card-shadow: 0 16px 34px rgb(0 0 0 / 0.56);
+
+  color-scheme: dark;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

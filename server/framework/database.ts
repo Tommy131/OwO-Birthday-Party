@@ -1,0 +1,157 @@
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+export const CURRENT_SCHEMA_VERSION = 3;
+
+export function openDatabase(databasePath: string): DatabaseSync {
+  if (databasePath !== ":memory:") {
+    const parent = path.dirname(path.resolve(databasePath));
+    fs.mkdirSync(parent, { recursive: true });
+  }
+  const db = new DatabaseSync(databasePath);
+  if (databasePath !== ":memory:") {
+    db.exec("PRAGMA journal_mode = WAL;");
+  }
+  db.exec("PRAGMA foreign_keys = ON;");
+  migrateDatabase(db);
+  return db;
+}
+
+function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string): void {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
+}
+
+export function migrateDatabase(db: DatabaseSync): void {
+  const now = new Date().toISOString();
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_meta (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      schema_version INTEGER NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS system_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      setup_completed INTEGER NOT NULL DEFAULT 0,
+      first_user_only_admin INTEGER NOT NULL DEFAULT 1,
+      room_creation_policy TEXT NOT NULL CHECK (room_creation_policy IN ('admin_only', 'all_members')) DEFAULT 'admin_only',
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      sso_sub TEXT NOT NULL UNIQUE,
+      username TEXT NOT NULL,
+      display_name TEXT NOT NULL,
+      email TEXT,
+      role TEXT NOT NULL CHECK (role IN ('host', 'guest')),
+      preferred_locale TEXT NOT NULL DEFAULT 'en',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS oidc_states (
+      state TEXT PRIMARY KEY,
+      nonce TEXT NOT NULL,
+      code_verifier TEXT NOT NULL,
+      return_to TEXT NOT NULL,
+      invite_code TEXT,
+      locale TEXT NOT NULL DEFAULT 'en',
+      expires_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS invitations (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      host_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      event_title_json TEXT NOT NULL,
+      event_time_utc TEXT NOT NULL,
+      location TEXT NOT NULL,
+      location_lat REAL,
+      location_lng REAL,
+      location_display_name TEXT,
+      welcome_message_json TEXT NOT NULL,
+      custom_note_html TEXT NOT NULL DEFAULT '',
+      expires_at TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      schema_version INTEGER NOT NULL DEFAULT 3,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS rsvps (
+      id TEXT PRIMARY KEY,
+      invitation_id TEXT NOT NULL REFERENCES invitations(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL CHECK (status IN ('attending', 'maybe', 'declined')),
+      preferred_locale TEXT NOT NULL DEFAULT 'en',
+      dietary_note TEXT NOT NULL DEFAULT '',
+      wish_message TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL,
+      UNIQUE (invitation_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS rooms (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      host_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL CHECK (status IN ('open', 'closed')) DEFAULT 'open',
+      schema_version INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS room_members (
+      room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      joined_at TEXT NOT NULL,
+      PRIMARY KEY (room_id, user_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_rsvps_invitation_id ON rsvps(invitation_id);
+    CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
+  `);
+
+  // Idempotent expand migration for existing invitations table
+  ensureColumn(db, "invitations", "location_lat", "REAL");
+  ensureColumn(db, "invitations", "location_lng", "REAL");
+  ensureColumn(db, "invitations", "location_display_name", "TEXT");
+  ensureColumn(db, "invitations", "custom_note_html", "TEXT NOT NULL DEFAULT ''");
+
+  const existingSettings = db
+    .prepare("SELECT id FROM system_settings WHERE id = 1")
+    .get() as { id: number } | undefined;
+  if (!existingSettings) {
+    db.prepare(
+      `INSERT INTO system_settings (id, setup_completed, first_user_only_admin, room_creation_policy, updated_at)
+       VALUES (1, 0, 1, 'admin_only', ?)`
+    ).run(now);
+  }
+
+  const existingMeta = db
+    .prepare("SELECT schema_version FROM schema_meta WHERE id = 1")
+    .get() as { schema_version: number } | undefined;
+  if (!existingMeta) {
+    db.prepare("INSERT INTO schema_meta (id, schema_version, updated_at) VALUES (1, ?, ?)").run(
+      CURRENT_SCHEMA_VERSION,
+      now
+    );
+  } else if (existingMeta.schema_version < CURRENT_SCHEMA_VERSION) {
+    db.prepare("UPDATE schema_meta SET schema_version = ?, updated_at = ? WHERE id = 1").run(
+      CURRENT_SCHEMA_VERSION,
+      now
+    );
+  }
+}

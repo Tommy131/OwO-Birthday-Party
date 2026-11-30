@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "presets": [
+    {
+      "id": "quick-6",
+      "minPlayers": 6,
+      "maxPlayers": 7,
+      "roles": {
+        "werewolf": 2,
+        "seer": 1,
+        "witch": 1,
+        "villager": 2
+      },
+      "nightOrder": ["werewolf", "seer", "witch"]
+    },
+    {
+      "id": "party-9",
+      "minPlayers": 8,
+      "maxPlayers": 10,
+      "roles": {
+        "werewolf": 3,
+        "seer": 1,
+        "witch": 1,
+        "hunter": 1,
+        "villager": 3
+      },
+      "nightOrder": ["werewolf", "seer", "witch"]
+    },
+    {
+      "id": "grand-12",
+      "minPlayers": 11,
+      "maxPlayers": 15,
+      "roles": {
+        "werewolf": 4,
+        "seer": 1,
+        "witch": 1,
+        "hunter": 1,
+        "guard": 1,
+        "villager": 4
+      },
+      "nightOrder": ["guard", "werewolf", "seer", "witch"]
+    }
+  ]
+}

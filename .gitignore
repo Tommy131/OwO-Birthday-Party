@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-server/
+build/
+out/
+
+# Local secrets & environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Local databases & runtime uploads
+data/runtime/
+uploads/
+*.db
+*.db-wal
+*.db-shm
+
+# Test & coverage artifacts
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Archives & user local backup
+*.7z
+owo-birthday-party.7z
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

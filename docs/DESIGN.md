@@ -1,0 +1,136 @@
+# DESIGN — OwO-Birthday-Party
+
+> 权威设计（SSOT）。本文件是唯一事实来源；[CLAUDE.md](../CLAUDE.md) 仅声明项目差异并指向这里。
+> 对标标准：IEEE 1016（SDD）+ ISO/IEC/IEEE 42010（架构视图）+ ISO/IEC/IEEE 29148（需求可追溯）+ ISO/IEC 25010（质量模型）。
+
+## 1. 定位与痛点
+
+**一句话定位**：为 10 余位跨语言好友（德语 / 英语 / 中文 / 印尼语）聚会打造的实时派对 Web 应用——以**拍立得记忆照片墙**为核心情感载体，融合**多语提前邀请函 & OwO SSO 注册体系**、**本机算力驱动的 AI 裁判（CosyVoice 语音 + ChatGPT CLI 进度分析）**及破冰桌游。
+
+**解决的核心痛点**：
+1. **跨语言沟通门槛**：传统聚会游戏与祝福墙只有单一语言，导致不同母语的朋友参与感割裂。
+2. **裁判/法官体验牺牲**：玩《狼人杀》或《谁是卧底》时总有一名朋友被迫当法官无法下场；需要 AI 作为中立朋友兼裁判接管流程、语音播报与局势分析。
+3. **聚会前联络与照片归档分散**：聚会前需要带语言偏好的多语邀请函引导好友提前注册 OwO SSO；聚会现场需要拍立得大屏仪式感与纪念归档。
+
+## 2. 采纳的工程原则（十二核心原则全采纳）
+
+- [x] **声明式优先**：词库、狼人杀板子、任务卡与模块菜单数据化，新增内容不改核心引擎。
+- [x] **关注点分离**：领域状态机、应用编排、实时传输、本机 AI 适配与 React UI 严格分层。
+- [x] **依赖单向**：外层指向内层；领域核心零框架、零 IO 依赖。
+- [x] **模块化可插拔**：邀请函、房间大厅、照片墙、卧底、狼人杀、破冰任务、快问快答通过模块注册表接入。
+- [x] **幂等可重入**：邀请函 RSVP、房间加入、照片上传、游戏阶段推进均带幂等守卫。
+- [x] **可复现**：锁定 Node/TS/工具链版本与 lockfile，内置 `node:sqlite` 零外置数据库部署。
+- [x] **零依赖落地（Web 端零安装）**：朋友手机浏览器即可使用，无需安装原生 App。
+- [x] **失败隔离**：本机 CosyVoice 或 ChatGPT CLI 超时/未开启时自动退回浏览器语音或本地四语模板，绝不中断派对。
+- [x] **可观测**：结构化脱敏日志 + 房间在线状态 + 本机 AI 服务健康面板 + 断线重连提示。
+- [x] **安全优先**：全员强制 OwO SSO (OIDC + PKCE + BFF HttpOnly Cookie)；Secret 不进前端、不进仓库；私密底牌严格隔离。
+- [x] **最小权限**：区分 Host（寿星/管理员，白名单或首位登录）与 Guest（宾客）角色；管理操作服务端二次鉴权。
+- [x] **单一事实来源（SSOT）**：服务端 SQLite 与状态机为唯一权威状态源。
+
+## 3. 目标平台与工程基线
+
+| 项 | 选择 |
+|---|---|
+| 前端栈 | React 19 + TypeScript（`strict: true`）+ Vite + 专属生日派对语义 CSS Tokens |
+| 后端栈 | Node.js 24+ + TypeScript（`strict: true`）+ Fastify + WebSocket (`ws`) + 内置 `node:sqlite` (WAL) |
+| 本机 AI 算力栈 | 本机 CosyVoice HTTP 服务（TTS 语音旁白）+ 本机 ChatGPT CLI（局势分析/润色/翻译） |
+| 支持平台矩阵 | 桌面端/客厅大屏（Chrome / Edge / Firefox / Safari 最新两版）；移动端（iOS Safari 16+、Android Chrome） |
+| 响应式断点 | `320px` / `390px` / `768px` / `1024px` / `1440px`（无文档级横向溢出） |
+| 编码与换行 | UTF-8（无 BOM）/ LF |
+| 规模分级 | **B 档**（多用户实时 Web 应用，全套质量门禁） |
+
+## 4. 需求（编号、可追溯）
+
+### 功能性需求（FR）
+
+- **FR-1（全员强制 OwO SSO 登录与权限控制）**：接入 OIDC Provider（Authorization Code + PKCE + BFF HttpOnly Session Cookie）。所有用户进入房间、提交 RSVP、上传照片或游玩游戏均**必须完成 OwO SSO 注册与登录**；管理员（`host`）判定与开房权限由首次部署初始化向导（FR-9）动态决定，支持仅首位登录用户为管理员或启用 `HOST_SSO_USERNAMES` 扩展。
+- **FR-2（四语实时国际化）**：支持 `de`（德语）、`en`（英语）、`zh-CN`（中文）、`id`（印尼语）实时切换无需刷新；回退链 `当前语言 → en → key`；游戏词卡与系统提示四语同步对齐。
+- **FR-3（拍立得记忆照片墙 · M2）**：从 `New-Year-Celebration` 抽取并升级——支持上传/现场拍照、手写体祝福与时间戳、拍立得卡片点击翻转查看背面四语翻译祝福、表情回应、客厅大屏实时飞入轮播、以及聚会后一键导出照片墙纪念包。
+- **FR-4（派对房间与双通道实时同步 · M1）**：支持创建房间（权限受 `room_creation_policy` 控制：仅管理员或全部成员）与 6 位房间码加入；WebSocket 升级阶段强制校验 Session Cookie，维护在线成员表与严格隔离的 **Public Broadcast** 与 **Private Channel** 双通道。
+- **FR-5（“谁是卧底？”多语同步引擎 · M3）**：支持 4~15 人、四语语义对齐词对、发言倒计时、全员投票、平票加赛、ChatGPT CLI 局势分析与点评。
+- **FR-6（“狼人杀”确定性引擎 + CosyVoice/ChatGPT CLI 旁白裁判 · M3）**：支持 6~15 人预设板子；严格区分白昼公屏与夜间私密行动；夜间向对应玩家 Private Channel 推送唤醒信号（Android 震动 + iOS Web Audio/边缘光效降级）及防偷窥长按查看；客厅大屏优先调用本机 CosyVoice 生成语音旁白并辅以 ChatGPT CLI 局势解说，失败自动降级。
+- **FR-7（友情破冰扩展模块 · M4）**：秘密破冰任务卡（`missions`）、寿星快问快答（`trivia`）、生日祝福弹幕与切蛋糕倒计时。
+- **FR-8（多语生日邀请函与 OpenStreetMap 选址 · M1）**：Host 可在派对前创建带时间、地点（支持 OpenStreetMap 交互点击选点、模糊地址自动补全、获取当前定位）、四语欢迎语的专属邀请函链接（`/invite/:code`）。好友打开链接无需登录即可查看对应母语的派对邀请函与地图位置，点击“使用 OwO SSO 注册 / 登录以确认出席”完成提前建号与登录，回跳后填写 RSVP 并同步绑定语言偏好。
+- **FR-9（首次部署初始化配置向导 · M1）**：首次访问空库实例时弹出可视化初始化向导，配置：① 是否只允许首次登录平台的用户为管理员（`first_user_only_admin`）；② 开启新派对房间的权限归属（`admin_only` 或 `all_members`）。初始化完成后自动锁定为仅管理员可修改。
+
+### 非功能性需求（NFR · 对标 ISO/IEC 25010）
+
+- **NFR-1（性能效率）**：首屏可交互 ≤ 2.5s；WebSocket 状态广播 p95 延迟 ≤ 150ms；SQLite 启用 WAL 模式。
+- **NFR-2（可靠性）**：断线自动指数退避重连并对齐权威快照；本机 CosyVoice 或 ChatGPT CLI 超时/未运行时 100% 平滑降级至确定性四语模板与 Web Speech API。
+- **NFR-3（安全性）**：凭据不入库、`.env` 不被工具覆盖或提交；Private Channel 与 WS 握手均强制 Session 鉴权；ChatGPT CLI 调用严禁 `shell: true` 防命令注入；上传文件校验魔数与路径白名单。
+- **NFR-4（可维护性）**：领域层零 UI/IO 依赖；核心规则由单元测试覆盖；新增小游戏仅新增模块目录 + 注册表一行配置。
+- **NFR-5（易用性与无障碍）**：专属生日派对色板（暖莓果红 × 香槟金）满足浅/深双模式 WCAG 2.2 AA 对比度（≥ 4.5:1 / 大文本 ≥ 3:1）、触控目标 ≥ 48×48 CSS px、完整键盘导航与 `aria-live` 播报。
+- **NFR-6（兼容性）**：针对 iOS Safari 无震动 API、音频自动播放解锁等平台差异提供显式降级与引导。
+
+## 5. 架构视图（ISO/IEC/IEEE 42010）
+
+### 5.1 五层单向依赖拓扑
+
+```mermaid
+flowchart TB
+  Interface["Interface Layer (React UI / Fastify HTTP / WS Gateway)"]
+  Application["Application Layer (Auth, Invitations, Room, PhotoWall, Game & AI Use Cases)"]
+  Infrastructure["Infrastructure Layer (node:sqlite WAL, OIDC Client, CosyVoice HTTP, ChatGPT CLI)"]
+  Framework["Framework Layer (Config, Redacted Logger, Result, Cookies/HMAC, Lifecycle)"]
+  Domain["Domain Layer (Pure Entities, PKCE/IDToken, Invitation, Game FSM — Zero IO)"]
+
+  Interface --> Application
+  Application --> Infrastructure
+  Application --> Domain
+  Infrastructure --> Framework
+  Infrastructure --> Domain
+  Framework --> Domain
+```
+
+### 5.2 提前邀请注册与派对现场双通道数据流
+
+```mermaid
+sequenceDiagram
+  actor Friend as 好友手机 (德/英/中/印尼语)
+  participant App as OwO-Birthday-Party BFF
+  participant SSO as sso.owoserver.com (OIDC)
+  participant AI as 本机算力 (CosyVoice + ChatGPT CLI)
+
+  Friend->>App: 访问多语邀请函 /invite/:code
+  App-->>Friend: 展示派对时间地点与母语欢迎词
+  Friend->>App: 点击"使用 OwO SSO 注册/登录"
+  App->>SSO: 302 PKCE S256 授权跳转 (携带 inviteCode & locale)
+  SSO-->>App: 回调 /oidc/callback?code=...&state=...
+  App-->>Friend: 签发 HttpOnly Session Cookie 并回跳邀请函
+  Friend->>App: 提交 RSVP + 祝福语 + 语言偏好
+  Note over App,AI: 派对现场阶段：WS 鉴权握手后接收 Public 广播与 Private 定向消息
+  App-->>AI: 游戏阶段推进请求局势分析与 TTS 合成 (超时自动降级模板)
+```
+
+## 6. 数据模型与演进策略
+
+- 所有持久化表与声明式 JSON 均携带 `schemaVersion`（当前 `1`），由 `schema_meta` 幂等管理。
+- M1 核心表：`users`、`sessions`、`oidc_states`、`invitations`、`rsvps`、`rooms`、`room_members`。
+- M2/M3 增量扩展表：`photos`、`photo_reactions`、`game_sessions`（遵循 Expand/Contract 模式）。
+
+## 7. 接口与 UI 状态契约
+
+- **HTTP API 边界**：所有端点返回显式结果信封（成功 `{ ok: true, data }`；失败 `{ ok: false, error: { code, messageKey, details? } }`），所有时间采用 ISO-8601 UTC 字符串。
+- **UI 状态基线**：所有数据驱动视图均显式实现 `Loading`、`Empty`、`Error`（上下文保留 + 重试）与 `Success` 状态；见 [UI_DESIGN_SYSTEM.md](specs/UI_DESIGN_SYSTEM.md)。
+
+## 8. 路线图
+
+详尽开发流程图与 P0/P1/P2 清单见 [ROADMAP_AND_CHECKLIST.md](specs/ROADMAP_AND_CHECKLIST.md)。
+
+## 9. Phase 0 决策闭环记录（已全部确认）
+
+1. **主题色板**：已锁定为**专属生日派对色板（暖莓果红 `#C2185B` / `#F06292` × 香槟金 `#B45309` / `#FBBF24`）**，浅色温暖奶油纸基、深色烛光夜色，均已按 WCAG 2.2 AA 校对对比度。
+2. **SSO 回调与 Secret**：主人已在本地 `.env` 填入真实 `OIDC_CLIENT_SECRET`，沿用 `http://127.0.0.1:3000/oidc/callback`（M1 直接支持 `/oidc/callback` 与 `/signed-out`）。
+3. **宾客登录策略**：全员**强制 OwO SSO 注册/登录**，并新增 **FR-8 多语邀请函链接** 供好友提前注册并确认 RSVP。
+4. **AI 引擎架构**：采用**本机算力 CosyVoice（语音合成旁白）+ 本机 ChatGPT CLI（局势分析/润色/翻译）**，通过适配器接入并保留确定性本地降级。
+5. **原有归档文件**：`owo-birthday-party.7z` 暂留本地工作区并由 `.gitignore` 忽略，绝不提交或改动。
+
+## 10. 变更影响矩阵
+
+| 改动 | 必须连带检查 |
+|---|---|
+| `Domain` 状态机状态/事件 | `Application` 编排、WS 载荷脱敏过滤器、单元测试矩阵 |
+| `locales/*.json` 键名或占位符 | 四语文件同步、`python scripts/check_i18n.py locales --baseline en` |
+| `tokens.css` 语义变量 | 浅色/深色对比度验证、Playwright 视觉回归 |
+| `OIDC` / `Invitations` 契约 | [OIDC_INTEGRATION.md](specs/OIDC_INTEGRATION.md)、`.env.example`、BFF 回调路由、WS 握手校验 |
+| `ai-host` 本机适配器配置 | `.env.example`、`tests/unit/ai-host/`、降级模板 |

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://owo-birthday-party.local/schemas/undercover-words.schema.json",
+  "title": "Undercover Multilingual Word Pairs",
+  "type": "object",
+  "required": ["schemaVersion", "pairs"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "pairs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "civilian", "undercover"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "category": { "type": "string", "enum": ["food", "party", "travel", "daily", "culture"] },
+          "civilian": { "$ref": "#/$defs/localizedTerm" },
+          "undercover": { "$ref": "#/$defs/localizedTerm" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localizedTerm": {
+      "type": "object",
+      "required": ["en", "zh-CN", "de", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "zh-CN": { "type": "string", "minLength": 1 },
+        "de": { "type": "string", "minLength": 1 },
+        "id": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

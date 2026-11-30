@@ -1,0 +1,43 @@
+# UI/UX 设计系统规范（UI Design System）
+
+> 所属权威设计：[DESIGN.md](../DESIGN.md) · 关联决策：[ADR-0004](../adr/0004-birthday-party-theme-and-local-ai-adapters.md) · 遵循 `ui-ux-design` 与 `owo-frontend-ui-release` 约束
+
+## 1. 核心契约
+
+1. **只使用语义 Token**：组件 CSS 只能引用 [src/core/theme/tokens.css](../../src/core/theme/tokens.css) 中的语义变量（`--color-primary`、`--color-background`、`--color-surface`、`--color-text-primary`、`--color-border` 等），禁止在业务组件中写死色值（Hex/RGB）。
+2. **已批准的专属生日派对色板**：采用 **暖莓果红 × 香槟金（Warm Berry Rose × Champagne Gold）**，浅色为奶油暖纸画布，深色为烛光紫夜画布（非纯黑）。
+3. **三态主题统一**：支持 `system`（跟随系统）/ `light` / `dark`，使用统一的 `data-theme` 与 `localStorage` 持久化；挂载前通过 `index.html` 内联脚本防止首屏闪白；系统模式响应 `prefers-color-scheme` 实时切换。
+4. **状态一等公民**：每个数据视图明确设计 `Loading`、`Empty`、`Error`（保留用户输入与重试按钮）、`Success` 及超长多语言文本换行状态。
+
+## 2. 色彩与表面角色（Light / Dark）
+
+| 语义角色 | Light（Warm Berry Party） | Dark（Candlelight Night） | 用途说明 |
+|---|---|---|---|
+| Primary / On-Primary | `#C2185B` / `#FFFFFF` | `#F06292` / `#1A0B14` | 主按钮、选中态、主品牌焦点 |
+| Secondary / On-Secondary | `#7B2CBF` / `#FFFFFF` | `#C084FC` / `#1A0B24` | 游戏/房间徽章与次级强调 |
+| Accent / On-Accent | `#B45309` / `#FFFFFF` | `#FBBF24` / `#1A1205` | 香槟金派对亮点、重要提示 |
+| Background | `#FCF8F5` | `#181320` | 页面画布底色 |
+| Surface / Card | `#FFFFFF` | `#231C2E` | 卡片、弹窗、拍立得控制面板 |
+| Text Primary | `#231924` | `#F6EEF2` | 正文与主标题（与背景对比度 ≥ 4.5:1） |
+| Text Secondary | `#5E515F` | `#C6B7C4` | 辅助信息、时间、字幕 |
+| Border | `#E8DCD5` | `#3A2F4A` | 1px 扁平描边，优先于重阴影 |
+| Status OK / Caution / Critical | `#047857` / `#B45309` / `#C62828` | `#34D399` / `#FBBE24` / `#FF6B6B` | 必须附带文字或图标，不单靠色相区分 |
+
+## 3. 布局、间距与响应式断点
+
+- **8pt 间距体系**：`--space-xs (4px)`、`--space-sm (8px)`、`--space-md (16px)`（卡片/页面默认内边距）、`--space-lg (24px)`（区块间距）、`--space-xl (32px)`。
+- **圆角层级**：小控件 `8px`、卡片 `12px`、抽屉/大面板 `16px`、徽章胶囊 `999px`。
+- **响应式壳层**：
+  - 移动端（`< 650px`）：底部紧凑导航 + 单列/自适应卡片，触控目标至少 **48×48 CSS px**。
+  - 平板/桌面（`≥ 650px`）：侧栏（展开 `220px` / 折叠 `64px`）+ `56px` 顶栏 + 内容最大宽度 `1100px`。
+  - 验收宽度：`320px`、`390px`、`768px`、`1024px`、`1440px`，零文档级横向溢出；支持 200% 字体放大与 400% 缩放重排。
+
+## 4. 无障碍（WCAG 2.2 AA）与聚会特殊交互
+
+- **对比度**：正文 ≥ `4.5:1`，大号标题与交互边框/焦点环 ≥ `3:1`；显式 `:focus-visible` 轮廓。
+- **语义与播报**：唯一逻辑 `<h1>`，原生控件与关联 `<label>`，AI 旁白/房间状态变更使用 `aria-live="polite"` / `role="status"` 播报，重要错误使用 `role="alert"`。
+- **模态框**：打开时焦点移入并限制在框内，`Escape` 安全关闭，关闭后焦点返回触发元素。
+- **聚会专属交互约束**：
+  - **多语邀请函落地页**：零门槛切换四语展示活动时间地点，主行动按钮直接触发 OwO SSO 注册/登录。
+  - **拍立得照片墙（M2）**：保留经典拍立得留白与手写区比例，支持键盘 `Enter`/`Space` 翻转，`prefers-reduced-motion` 下退化为无旋转平滑切换。
+  - **狼人杀夜间防偷窥（M3）**：夜间低亮度护眼态 + 长按查看底牌 + 声光/震动跨平台降级。

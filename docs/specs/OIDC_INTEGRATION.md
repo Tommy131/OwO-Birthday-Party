@@ -1,0 +1,32 @@
+# OwO SSO（OIDC）接入规格（OIDC Integration）
+
+> 所属权威设计：[DESIGN.md](../DESIGN.md) · 关联决策：[ADR-0002](../adr/0002-oidc-bff-and-party-access.md)
+
+## 1. 认证架构：OIDC Authorization Code + PKCE + BFF Session
+
+- **Identity Provider**：`https://sso.owoserver.com`（或任意标准 OIDC Provider）
+- **Discovery 路径**：`<OIDC_ISSUER_URL>/.well-known/openid-configuration`
+- **认证模式**：BFF（Backend-For-Frontend），全员强制 SSO 登录
+  1. 好友通过邀请函链接 `/invite/:code` 或主页点击登录，访问 `/api/auth/login?returnTo=...&inviteCode=...&lang=...`。
+  2. 后端生成随机 `state`、`nonce` 与 PKCE `code_verifier`（`S256`）存入 `oidc_states` 表，302 重定向至 SSO 授权端点。
+  3. SSO 回调 `/oidc/callback` → 后端消费一次性 `state`，使用 `code` + `code_verifier` + `OIDC_CLIENT_SECRET` 向 Token 端点交换 Token，并基于 JWKS 验证 ID Token 签名与 `nonce`（若 `id_token` 缺省 profile 字段则补充请求 UserInfo 端点）。
+  4. 后端根据系统初始化策略（`system_settings.first_user_only_admin`）决定用户角色（`host` 或 `guest`）并签发 HMAC 签名校验的 `HttpOnly`、`SameSite=Lax`（生产 `Secure`）Cookie；浏览器端**绝不接触** `OIDC_CLIENT_SECRET` 或原始 Token。
+  5. WebSocket 建立连接时复用同一 Session Cookie 鉴权，并绑定用户的 `userId` 与显示名/角色。
+
+## 2. OIDC 应用配置模板（开源脱敏）
+
+| 配置项 | 示例 / 占位符 |
+|---|---|
+| 应用名称 | `owo-birthday-party` |
+| Client ID | `<your-oidc-client-id>`（仅配置在本地 `.env`，严禁提交至 Git） |
+| Client Secret | `<your-oidc-client-secret>`（仅配置在本地 `.env`，严禁提交至 Git） |
+| Client Type | 机密客户端（`Public Client` 关闭） |
+| 强制 PKCE | 开启（`S256`） |
+| Grant Type | `authorization_code` |
+| Allowed Scopes | `openid profile email offline_access` |
+| Redirect URI | `http://127.0.0.1:3000/oidc/callback`（及生产域名对应回调） |
+| Post-Logout URI | `http://127.0.0.1:3000/signed-out` |
+
+## 3. 环境变量契约（开源安全铁律）
+
+本项目面向开源发布，**严禁将任何真实 `OIDC_CLIENT_ID`、`OIDC_CLIENT_SECRET`、`SESSION_SECRET` 或个人生产凭据提交至 Git 仓库**（包括源码、测试夹具、Markdown 文档与 `.env.example`）。所有真实凭据仅通过本地 `.env`（已被 `.gitignore` 忽略）或部署环境密钥管理注入；仓库内仅保留通用占位模板 [.env.example](../../.env.example)。

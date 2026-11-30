@@ -1,0 +1,56 @@
+name: CI Quality Gates
+
+on:
+  push:
+    branches: [main, "codex/**", "feat/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  gates:
+    name: Docs, i18n, Typecheck, Tests & Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check docs layout rule
+        run: python scripts/check_docs_layout.py .
+
+      - name: Check i18n key parity and placeholders
+        run: python scripts/check_i18n.py locales --baseline en
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci
+
+      - name: Typecheck
+        if: hashFiles('package-lock.json') != ''
+        run: npm run typecheck
+
+      - name: Lint
+        if: hashFiles('package-lock.json') != ''
+        run: npm run lint
+
+      - name: Unit & Integration tests
+        if: hashFiles('package-lock.json') != ''
+        run: npm run test:unit && npm run test:integration
+
+      - name: Production build
+        if: hashFiles('package-lock.json') != ''
+        run: npm run build
+
+      - name: Dependency vulnerability audit
+        if: hashFiles('package-lock.json') != ''
+        run: npm audit --audit-level=high

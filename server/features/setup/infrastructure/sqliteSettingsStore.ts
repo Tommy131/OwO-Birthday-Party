@@ -1,0 +1,58 @@
+import type { DatabaseSync } from "node:sqlite";
+import type { RoomCreationPolicy, SystemSettings, UpdateSetupInput } from "../domain/settings.js";
+
+interface SettingsRow {
+  id: number;
+  setup_completed: number;
+  first_user_only_admin: number;
+  room_creation_policy: RoomCreationPolicy;
+  updated_at: string;
+}
+
+function mapSettings(row: SettingsRow): SystemSettings {
+  return {
+    setupCompleted: row.setup_completed === 1,
+    firstUserOnlyAdmin: row.first_user_only_admin === 1,
+    roomCreationPolicy: row.room_creation_policy,
+    updatedAt: row.updated_at,
+  };
+}
+
+export class SqliteSettingsStore {
+  constructor(private readonly db: DatabaseSync) {}
+
+  getSettings(): SystemSettings {
+    const row = this.db
+      .prepare("SELECT * FROM system_settings WHERE id = 1")
+      .get() as unknown as SettingsRow | undefined;
+    if (!row) {
+      return {
+        setupCompleted: false,
+        firstUserOnlyAdmin: true,
+        roomCreationPolicy: "admin_only",
+        updatedAt: new Date().toISOString(),
+      };
+    }
+    return mapSettings(row);
+  }
+
+  saveSetup(input: UpdateSetupInput, markCompleted = true): SystemSettings {
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `UPDATE system_settings
+         SET setup_completed = CASE WHEN ? = 1 THEN 1 ELSE setup_completed END,
+             first_user_only_admin = ?,
+             room_creation_policy = ?,
+             updated_at = ?
+         WHERE id = 1`
+      )
+      .run(
+        markCompleted ? 1 : 0,
+        input.firstUserOnlyAdmin ? 1 : 0,
+        input.roomCreationPolicy,
+        now
+      );
+    return this.getSettings();
+  }
+}

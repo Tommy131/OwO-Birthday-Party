@@ -1,0 +1,152 @@
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import type { Logger } from "./logger.js";
+
+export interface AppConfig {
+  port: number;
+  appBaseUrl: string;
+  publicServerUrl: string;
+  nodeEnv: "development" | "test" | "production";
+  oidcIssuerUrl: string;
+  oidcClientId: string;
+  oidcClientSecret: string;
+  oidcRedirectUri: string;
+  oidcPostLogoutRedirectUri: string;
+  oidcScopes: string;
+  hostSsoUsernames: string[];
+  sessionSecret: string;
+  sessionCookieName: string;
+  sessionTtlSeconds: number;
+  databasePath: string;
+  mediaUploadDir: string;
+  maxPhotoSizeMb: number;
+  cosyVoiceEnabled: boolean;
+  cosyVoiceBaseUrl: string;
+  cosyVoiceVoiceId: string;
+  cosyVoiceTimeoutMs: number;
+  chatGptCliEnabled: boolean;
+  chatGptCliCommand: string;
+  chatGptCliArgs: string[];
+  chatGptCliTimeoutMs: number;
+}
+
+const envSchema = z.object({
+  PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+  APP_BASE_URL: z.string().url().default("http://127.0.0.1:3000"),
+  PUBLIC_SERVER_URL: z.string().url().default("http://127.0.0.1:3000"),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  OIDC_ISSUER_URL: z.string().url().default("https://sso.example.com/tenants/master"),
+  OIDC_CLIENT_ID: z.string().default("replace_me"),
+  OIDC_CLIENT_SECRET: z.string().default("replace_me"),
+  OIDC_REDIRECT_URI: z.string().url().default("http://127.0.0.1:3000/oidc/callback"),
+  OIDC_POST_LOGOUT_REDIRECT_URI: z.string().url().default("http://127.0.0.1:3000/signed-out"),
+  OIDC_SCOPES: z.string().default("openid profile email offline_access"),
+  HOST_SSO_USERNAMES: z.string().default(""),
+  SESSION_SECRET: z.string().default(""),
+  SESSION_COOKIE_NAME: z.string().min(1).default("owo_party_session"),
+  SESSION_TTL_SECONDS: z.coerce.number().int().min(300).max(2592000).default(604800),
+  DATABASE_PATH: z.string().min(1).default("./data/runtime/party.db"),
+  MEDIA_UPLOAD_DIR: z.string().min(1).default("./data/runtime/uploads"),
+  MAX_PHOTO_SIZE_MB: z.coerce.number().int().min(1).max(50).default(10),
+  COSYVOICE_ENABLED: z.string().default("false"),
+  COSYVOICE_BASE_URL: z.string().url().default("http://127.0.0.1:50000"),
+  COSYVOICE_VOICE_ID: z.string().default("default"),
+  COSYVOICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(8000),
+  CHATGPT_CLI_ENABLED: z.string().default("false"),
+  CHATGPT_CLI_COMMAND: z.string().default("chatgpt"),
+  CHATGPT_CLI_ARGS: z.string().default("--prompt"),
+  CHATGPT_CLI_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(12000),
+});
+
+function parseBool(raw: string): boolean {
+  return ["1", "true", "yes", "on"].includes(raw.trim().toLowerCase());
+}
+
+/**
+ * Load key=value pairs from .env without overwriting existing process.env values.
+ */
+export function loadDotEnvIfPresent(envFilePath = path.resolve(process.cwd(), ".env")): void {
+  if (!fs.existsSync(envFilePath)) {
+    return;
+  }
+  const content = fs.readFileSync(envFilePath, "utf8");
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) {
+      continue;
+    }
+    const eqIndex = line.indexOf("=");
+    if (eqIndex <= 0) {
+      continue;
+    }
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith("\"") && value.endsWith("\"")) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
+
+export function loadConfig(
+  overrides?: Partial<AppConfig>,
+  logger?: Logger,
+  envSource: NodeJS.ProcessEnv = process.env
+): AppConfig {
+  const parsed = envSchema.parse(envSource);
+  const rawSecret = parsed.SESSION_SECRET.trim();
+  const isPlaceholder = !rawSecret || rawSecret.startsWith("replace_");
+
+  let sessionSecret = rawSecret;
+  if (isPlaceholder) {
+    if (parsed.NODE_ENV === "production") {
+      throw new Error("SESSION_SECRET must be set to a >= 32 character secret in production.");
+    }
+    sessionSecret = randomBytes(32).toString("hex");
+    logger?.warn("Using ephemeral SESSION_SECRET for non-production runtime.");
+  } else if (rawSecret.length < 32) {
+    if (parsed.NODE_ENV === "production") {
+      throw new Error("SESSION_SECRET must be at least 32 characters in production.");
+    }
+    logger?.warn("SESSION_SECRET is shorter than 32 characters.");
+  }
+
+  const base: AppConfig = {
+    port: parsed.PORT,
+    appBaseUrl: parsed.APP_BASE_URL.replace(/\/+$/, ""),
+    publicServerUrl: parsed.PUBLIC_SERVER_URL.replace(/\/+$/, ""),
+    nodeEnv: parsed.NODE_ENV,
+    oidcIssuerUrl: parsed.OIDC_ISSUER_URL.replace(/\/+$/, ""),
+    oidcClientId: parsed.OIDC_CLIENT_ID,
+    oidcClientSecret: parsed.OIDC_CLIENT_SECRET,
+    oidcRedirectUri: parsed.OIDC_REDIRECT_URI,
+    oidcPostLogoutRedirectUri: parsed.OIDC_POST_LOGOUT_REDIRECT_URI,
+    oidcScopes: parsed.OIDC_SCOPES,
+    hostSsoUsernames: parsed.HOST_SSO_USERNAMES.split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+    sessionSecret,
+    sessionCookieName: parsed.SESSION_COOKIE_NAME,
+    sessionTtlSeconds: parsed.SESSION_TTL_SECONDS,
+    databasePath: parsed.DATABASE_PATH,
+    mediaUploadDir: parsed.MEDIA_UPLOAD_DIR,
+    maxPhotoSizeMb: parsed.MAX_PHOTO_SIZE_MB,
+    cosyVoiceEnabled: parseBool(parsed.COSYVOICE_ENABLED),
+    cosyVoiceBaseUrl: parsed.COSYVOICE_BASE_URL.replace(/\/+$/, ""),
+    cosyVoiceVoiceId: parsed.COSYVOICE_VOICE_ID,
+    cosyVoiceTimeoutMs: parsed.COSYVOICE_TIMEOUT_MS,
+    chatGptCliEnabled: parseBool(parsed.CHATGPT_CLI_ENABLED),
+    chatGptCliCommand: parsed.CHATGPT_CLI_COMMAND.trim(),
+    chatGptCliArgs: parsed.CHATGPT_CLI_ARGS.split(/\s+/).filter(Boolean),
+    chatGptCliTimeoutMs: parsed.CHATGPT_CLI_TIMEOUT_MS,
+  };
+
+  return { ...base, ...overrides };
+}
