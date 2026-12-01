@@ -775,5 +775,6 @@
   "games.error.duplicateText": "已经有人发送了完全相同的内容，请换一个。",
   "photoWall.whoIsInLabel": "谁在这张照片里？",
   "photoWall.whoIsInHint": "勾选所有同框的人。破冰目标会统计这些标记。",
-  "photoWall.invalidParticipants": "被勾选的玩家必须是本房间成员。"
+  "photoWall.invalidParticipants": "被勾选的玩家必须是本房间成员。",
+  "games.offlineSkipped": "已离线：重新连接前会跳过其回合"
 }

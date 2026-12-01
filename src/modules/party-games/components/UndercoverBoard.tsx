@@ -13,6 +13,7 @@ import { TargetPicker } from "./TargetPicker";
 import type { MicPermissionState } from "./useVoiceInput";
 import { VoiceInputControl } from "./VoiceInputControl";
 import { GameLog, VoteSummary } from "./VoteSummary";
+import { PlayerAvatar, usePlayerDirectory } from "./PlayerAvatar";
 
 interface UndercoverBoardProps {
   locale: SupportedLocale;
@@ -37,6 +38,7 @@ export function UndercoverBoard({
 }: UndercoverBoardProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
+  const directory = usePlayerDirectory();
   // A draft belongs to one round; a timer or the host may move on before it is sent.
   const [draft, setDraft] = useState({ round: play.round, text: "" });
   const clue = draft.round === play.round ? draft.text : "";
@@ -168,10 +170,13 @@ export function UndercoverBoard({
             return (
               <li key={p.userId} className="party-list__item">
                 <div className="seat-pill__identity">
-                  <img
-                    src={meta ? meta.imageUrl : UNDERCOVER_CARD_BACK_URL}
-                    alt=""
-                    className={`seat-avatar ${!p.alive ? "seat-avatar--dead" : ""}`}
+                  <PlayerAvatar
+                    className="seat-avatar"
+                    userId={p.userId}
+                    name={p.name}
+                    locale={locale}
+                    assetUrl={meta ? meta.imageUrl : UNDERCOVER_CARD_BACK_URL}
+                    dead={!p.alive}
                   />
                   <div>
                     <strong>
@@ -180,6 +185,9 @@ export function UndercoverBoard({
                     {p.userId === userId ? (
                       <span className="party-badge">{t("games.you")}</span>
                     ) : null}
+                    {directory.isOnline(p.userId) ? null : (
+                      <span className="party-badge party-badge--warn">{t("games.offlineSkipped")}</span>
+                    )}
                     {meta ? <span className="party-badge">{t(meta.labelKey)}</span> : null}
                     {p.word ? (
                       <span className="party-badge">

@@ -885,3 +885,11 @@
 @media (prefers-reduced-motion: reduce) {
   .mission-goal-card__count { animation: none; }
 }
+
+.gt-seat__avatar.player-avatar {
+  overflow: visible;
+}
+
+.gt-seat__avatar.player-avatar > img {
+  border: 0;
+}

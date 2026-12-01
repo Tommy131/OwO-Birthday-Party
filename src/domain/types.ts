@@ -34,6 +34,7 @@ export interface UserProfile {
   username: string;
   displayName: string;
   email: string | null;
+  avatarUrl?: string | null;
   role: UserRole;
   preferredLocale: SupportedLocale;
 }
@@ -113,6 +114,7 @@ export interface RoomMember {
   userId: string;
   username: string;
   displayName: string;
+  avatarUrl?: string | null;
   role: UserRole;
   preferredLocale: SupportedLocale;
   joinedAt: string;

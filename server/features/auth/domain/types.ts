@@ -7,6 +7,8 @@ export interface AuthUser {
   username: string;
   displayName: string;
   email: string | null;
+  /** Profile picture from the SSO provider; `null` when it sent none. */
+  avatarUrl: string | null;
   role: UserRole;
   preferredLocale: SupportedLocale;
   createdAt: string;
@@ -63,6 +65,7 @@ export interface OidcUserInfo {
   preferred_username?: string | undefined;
   name?: string | undefined;
   email?: string | undefined;
+  picture?: string | undefined;
 }
 
 export interface OidcAuthPort {

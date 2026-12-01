@@ -10,6 +10,7 @@ import { TargetPicker } from "./TargetPicker";
 import type { MicPermissionState } from "./useVoiceInput";
 import { VoiceInputControl } from "./VoiceInputControl";
 import { GameLog, VoteSummary } from "./VoteSummary";
+import { PlayerAvatar, usePlayerDirectory } from "./PlayerAvatar";
 
 interface WerewolfBoardProps {
   locale: SupportedLocale;
@@ -35,6 +36,7 @@ export function WerewolfBoard({
 }: WerewolfBoardProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
+  const directory = usePlayerDirectory();
   /** Selections never carry over into the next phase, night or ballot. */
   const turnKey = `${play.phase}:${play.round}:${play.voteRound}`;
   const speechTurnKey = `${play.phase}:${play.round}:${play.speech?.currentUserId ?? ""}`;
@@ -357,16 +359,28 @@ export function WerewolfBoard({
             return (
               <div key={p.userId} className={`seat-pill ${!p.alive ? "seat-pill--dead" : ""}`}>
                 <div className="seat-pill__identity">
-                  <img
-                    src={show ? meta.imageUrl : GAME_CARD_BACK_URL}
-                    alt=""
-                    className={`seat-avatar ${!p.alive ? "seat-avatar--dead" : ""}`}
+                  <PlayerAvatar
+                    className="seat-avatar"
+                    userId={p.userId}
+                    name={p.name}
+                    locale={locale}
+                    assetUrl={
+                      show
+                        ? meta.imageUrl
+                        : p.userId === userId && play.myRole
+                          ? WEREWOLF_ROLE_ASSETS[play.myRole].imageUrl
+                          : GAME_CARD_BACK_URL
+                    }
+                    dead={!p.alive}
                   />
                   <div>
                     <span className="party-mono">#{p.seat}</span> <strong>{p.name}</strong>
                     {p.userId === userId ? (
                       <span className="party-badge">{t("games.you")}</span>
                     ) : null}
+                    {directory.isOnline(p.userId) ? null : (
+                      <span className="party-badge party-badge--warn">{t("games.offlineSkipped")}</span>
+                    )}
                   </div>
                 </div>
                 <div className="party-row">

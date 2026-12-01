@@ -775,5 +775,6 @@
   "games.error.duplicateText": "Sudah ada yang mengirim persis itu. Pilih yang lain.",
   "photoWall.whoIsInLabel": "Siapa yang ada di foto ini?",
   "photoWall.whoIsInHint": "Centang semua orang di dalam foto. Target pemecah suasana menghitung tanda ini.",
-  "photoWall.invalidParticipants": "Pemain yang ditandai harus anggota ruangan ini."
+  "photoWall.invalidParticipants": "Pemain yang ditandai harus anggota ruangan ini.",
+  "games.offlineSkipped": "Offline: giliran dilewati sampai tersambung lagi"
 }

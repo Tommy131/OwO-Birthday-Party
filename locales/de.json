@@ -775,5 +775,6 @@
   "games.error.duplicateText": "Genau das hat schon jemand gesendet. Bitte wähle etwas anderes.",
   "photoWall.whoIsInLabel": "Wer ist auf diesem Foto?",
   "photoWall.whoIsInHint": "Hake alle im Bild ab. Die Eisbrecher-Ziele zählen diese Markierungen.",
-  "photoWall.invalidParticipants": "Markierte Personen müssen Mitglieder dieses Raums sein."
+  "photoWall.invalidParticipants": "Markierte Personen müssen Mitglieder dieses Raums sein.",
+  "games.offlineSkipped": "Offline: Züge werden bis zur Rückkehr übersprungen"
 }

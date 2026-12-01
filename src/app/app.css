@@ -3181,3 +3181,59 @@ body {
     overscroll-behavior: contain;
   }
 }
+
+/* —— Player avatars: SSO picture, game artwork or initial; offline marker —— */
+.player-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  overflow: visible;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  color: #fff;
+  font-weight: var(--font-weight-bold);
+  background: var(--color-accent);
+}
+
+.player-avatar > img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.player-avatar--dead > img,
+.player-avatar--offline > img,
+.player-avatar--offline > span:first-child {
+  filter: grayscale(1);
+}
+
+.player-avatar--offline {
+  opacity: 0.72;
+}
+
+.player-avatar__status {
+  position: absolute;
+  inset-inline-end: -2px;
+  inset-block-end: -2px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--color-warning, #b45309);
+  border: 2px solid var(--color-surface, #fff);
+}
+
+.seat-avatar.player-avatar {
+  inline-size: 44px;
+  block-size: 44px;
+  border: 2px solid var(--game-card-gold);
+  background: var(--game-card-frame);
+}
+
+.seat-avatar.player-avatar > span:first-child {
+  font-size: 1.1rem;
+}
+
+.seat-avatar.player-avatar--dead {
+  border-color: var(--color-border-strong);
+}

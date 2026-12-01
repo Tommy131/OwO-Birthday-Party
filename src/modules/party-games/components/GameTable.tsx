@@ -19,9 +19,11 @@ import {
   GAME_CARD_BACK_URL,
   resolveBackdropForState,
   UNDERCOVER_CARD_BACK_URL,
+  UNDERCOVER_ROLE_ASSETS,
   UNDERCOVER_WORD_CARD_URL,
   WEREWOLF_ROLE_ASSETS,
 } from "@modules/party-games/domain/gameAssets";
+import { PlayerAvatar, usePlayerDirectory } from "./PlayerAvatar";
 import { GAME_TITLE_KEYS, guidanceFor, narrationFor } from "@modules/party-games/domain/gameText";
 import type { MicPermissionState } from "./useVoiceInput";
 import { VoiceInputControl } from "./VoiceInputControl";
@@ -512,6 +514,22 @@ export function GameTable({
         }
       : null;
 
+  const directory = usePlayerDirectory();
+
+  /**
+   * Game artwork for players without an SSO picture. Only the viewer's own role card is specific;
+   * everybody else gets the neutral card back (or their role once the game has revealed it).
+   */
+  const avatarAsset = (p: Play["players"][number]): string => {
+    if (werewolf) {
+      const known = p.userId === userId ? werewolf.myRole : null;
+      const role = known ?? (p.role as keyof typeof WEREWOLF_ROLE_ASSETS | null);
+      return role ? WEREWOLF_ROLE_ASSETS[role].imageUrl : GAME_CARD_BACK_URL;
+    }
+    const revealed = p.role as keyof typeof UNDERCOVER_ROLE_ASSETS | null;
+    return revealed ? UNDERCOVER_ROLE_ASSETS[revealed].imageUrl : UNDERCOVER_CARD_BACK_URL;
+  };
+
   const seat = (p: Play["players"][number]) => {
     const targetable = targetIds.has(p.userId);
     const selected = selectedId === p.userId;
@@ -537,13 +555,22 @@ export function GameTable({
           className={cls}
           disabled={!targetable || busy}
           aria-pressed={targetable ? selected : undefined}
-          aria-label={`#${p.seat} ${p.name}${p.alive ? "" : ` (${t("games.out")})`}`}
+          aria-label={`#${p.seat} ${p.name}${p.alive ? "" : ` (${t("games.out")})`}${
+            directory.isOnline(p.userId) ? "" : ` (${t("lobby.offline")})`
+          }`}
           onClick={() => setPick({ key: turnKey, id: p.userId })}
         >
           <span className="gt-seat__no">{p.seat}</span>
-          <span className="gt-seat__avatar" style={{ background: SEAT_COLORS[(p.seat - 1) % SEAT_COLORS.length] }}>
-            {p.alive ? (p.name.trim().charAt(0).toUpperCase() || "?") : "💀"}
-          </span>
+          <PlayerAvatar
+            className="gt-seat__avatar"
+            userId={p.userId}
+            name={p.name}
+            locale={locale}
+            color={SEAT_COLORS[(p.seat - 1) % SEAT_COLORS.length]}
+            assetUrl={avatarAsset(p)}
+            dead={!p.alive}
+            glyph={p.alive ? undefined : "💀"}
+          />
           {role ? <span className="gt-seat__role" aria-hidden="true">{role}</span> : null}
           {isVoted ? <span className="gt-seat__voted" aria-hidden="true">✓</span> : null}
           {p.userId === userId ? <span className="gt-seat__me">{t("games.you")}</span> : null}

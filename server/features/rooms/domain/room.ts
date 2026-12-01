@@ -15,6 +15,8 @@ export interface RoomMemberView {
   userId: string;
   username: string;
   displayName: string;
+  /** SSO profile picture, if any. */
+  avatarUrl: string | null;
   role: UserRole;
   preferredLocale: SupportedLocale;
   joinedAt: string;

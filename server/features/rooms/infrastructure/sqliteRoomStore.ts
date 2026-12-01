@@ -17,6 +17,7 @@ interface MemberJoinedRow {
   user_id: string;
   username: string;
   display_name: string;
+  avatar_url: string | null;
   role: UserRole;
   preferred_locale: SupportedLocale;
   joined_at: string;
@@ -119,7 +120,7 @@ export class SqliteRoomStore {
   listMembers(roomId: string): RoomMemberView[] {
     const rows = this.db
       .prepare(
-        `SELECT rm.user_id, u.username, u.display_name, u.role, u.preferred_locale, rm.joined_at
+        `SELECT rm.user_id, u.username, u.display_name, u.avatar_url, u.role, u.preferred_locale, rm.joined_at
          FROM room_members rm
          JOIN users u ON u.id = rm.user_id
          WHERE rm.room_id = ?
@@ -130,6 +131,7 @@ export class SqliteRoomStore {
       userId: r.user_id,
       username: r.username,
       displayName: r.display_name,
+      avatarUrl: r.avatar_url,
       role: r.role,
       preferredLocale: r.preferred_locale,
       joinedAt: r.joined_at,

@@ -12,6 +12,18 @@ export interface IdTokenClaims {
   preferred_username?: string | undefined;
   name?: string | undefined;
   email?: string | undefined;
+  picture?: string | undefined;
+}
+
+/** Only plain https pictures are kept; anything else would let a provider inject odd URLs. */
+export function sanitizeAvatarUrl(raw: unknown): string | null {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > 500) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 interface JwtHeader {

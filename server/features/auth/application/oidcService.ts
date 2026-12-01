@@ -2,7 +2,7 @@ import type { AppConfig } from "../../../framework/config.js";
 import { signSessionId, verifySignedSessionId } from "../../../framework/httpCookies.js";
 import type { Logger } from "../../../framework/logger.js";
 import { appError, err, ok, type Result } from "../../../framework/result.js";
-import { verifySignedIdToken } from "../domain/idToken.js";
+import { sanitizeAvatarUrl, verifySignedIdToken } from "../domain/idToken.js";
 import {
   computeS256CodeChallenge,
   generateCodeVerifier,
@@ -138,8 +138,13 @@ export class OidcService {
       let username = claims.preferred_username ?? claims.name ?? claims.sub;
       let displayName = claims.name ?? claims.preferred_username ?? username;
       let email = claims.email ?? null;
+      let avatarUrl = sanitizeAvatarUrl(claims.picture);
 
-      if ((!claims.preferred_username || !claims.name) && discovery.userinfo_endpoint && tokens.access_token) {
+      if (
+        (!claims.preferred_username || !claims.name || !claims.picture) &&
+        discovery.userinfo_endpoint &&
+        tokens.access_token
+      ) {
         try {
           const userInfo = await this.oidcPort.fetchUserInfo(
             discovery.userinfo_endpoint,
@@ -148,6 +153,7 @@ export class OidcService {
           username = userInfo.preferred_username ?? username;
           displayName = userInfo.name ?? userInfo.preferred_username ?? displayName;
           email = userInfo.email ?? email;
+          avatarUrl = avatarUrl ?? sanitizeAvatarUrl(userInfo.picture);
         } catch (userInfoErr) {
           this.logger.warn("Optional userinfo enrichment failed, using ID token claims", {
             reason: userInfoErr instanceof Error ? userInfoErr.message : String(userInfoErr),
@@ -168,6 +174,7 @@ export class OidcService {
         username,
         displayName,
         email,
+        avatarUrl,
         roleIfNewOrWhitelisted: roleIfNew,
         isWhitelistedHost,
         preferredLocale: storedState.locale,

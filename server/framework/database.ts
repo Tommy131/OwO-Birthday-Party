@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { stripPlaceholderTranslations } from "../features/photo-wall/domain/photo.js";
 
-export const CURRENT_SCHEMA_VERSION = 13;
+export const CURRENT_SCHEMA_VERSION = 14;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -338,6 +338,8 @@ export function migrateDatabase(db: DatabaseSync): void {
   ensureColumn(db, "system_settings", "feedback_open", "INTEGER NOT NULL DEFAULT 0");
   // v13: who the uploader tagged as being in the photo (feeds the icebreaker photo goals)
   ensureColumn(db, "photos", "participants_json", "TEXT NOT NULL DEFAULT '[]'");
+  // v14: the profile picture the SSO provider sends (https URL only, shown in games and lobby)
+  ensureColumn(db, "users", "avatar_url", "TEXT");
 
   removePlaceholderTranslations(db);
   migrateLegacyGameSessions(db);

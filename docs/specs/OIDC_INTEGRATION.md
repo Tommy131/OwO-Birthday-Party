@@ -35,3 +35,7 @@
 
 回调失败时，浏览器导航请求（`Accept` 含 `text/html`）会被重定向到 `/?authError=<messageKey>` 并显示本地化提示；接口调用仍返回 JSON 错误信封。过期的会话与 OIDC state 每小时清理一次。
 
+
+## 头像（picture 声明）
+
+`profile` scope 下 SSO 可返回 `picture`（ID Token 或 userinfo）。服务端只保存 `https:` 地址（≤500 字符，不含账号口令），登录时刷新，SSO 不再提供则清空，存于 `users.avatar_url`（Schema v14）。前端按“SSO 头像 → 游戏资产头像（仅本人看到自己的角色牌，其他玩家显示通用牌背）→ 用户名首字母”依次回退；图片加载失败同样回退。

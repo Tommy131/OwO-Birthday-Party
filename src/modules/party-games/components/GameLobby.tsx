@@ -1,6 +1,7 @@
 import { MIN_SPEECH_SECONDS, SPEECH_SECONDS_RANGE, type GameView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { PlayerAvatar } from "./PlayerAvatar";
 
 interface GameLobbyProps {
   locale: SupportedLocale;
@@ -104,7 +105,13 @@ export function GameLobby({
         <ol className="party-list">
           {game.seats.map((seat) => (
             <li key={seat.userId} className="party-list__item">
-              <span>
+              <span className="seat-pill__identity">
+                <PlayerAvatar
+                  className="seat-avatar"
+                  userId={seat.userId}
+                  name={seat.name}
+                  locale={locale}
+                />
                 <span className="party-mono">#{seat.seat}</span> <strong>{seat.name}</strong>{" "}
                 {seat.userId === userId ? (
                   <span className="party-badge">{t("games.you")}</span>

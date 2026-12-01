@@ -775,5 +775,6 @@
   "games.error.duplicateText": "Somebody already sent exactly that. Please pick another one.",
   "photoWall.whoIsInLabel": "Who is in this photo?",
   "photoWall.whoIsInHint": "Tick everyone in the frame. Icebreaker goals count these tags.",
-  "photoWall.invalidParticipants": "Tagged players must be members of this room."
+  "photoWall.invalidParticipants": "Tagged players must be members of this room.",
+  "games.offlineSkipped": "Offline: turns are skipped until they reconnect"
 }

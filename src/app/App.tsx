@@ -38,6 +38,7 @@ import { PolaroidWallPage } from "@modules/photo-wall/PolaroidWallPage";
 import { usePhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { PartyLobbyPage } from "@modules/rooms/PartyLobbyPage";
 import { SetupWizardPage } from "@modules/setup/SetupWizardPage";
+import { PlayerDirectoryProvider } from "@modules/party-games/components/PlayerAvatar";
 import { TvStagePage } from "@modules/tv-stage/TvStagePage";
 
 export function App() {
@@ -325,6 +326,7 @@ export function App() {
       }
       if (activeModule === "party-games") {
         return (
+          <PlayerDirectoryProvider members={live.members} onlineIds={live.onlineIds}>
           <PartyGamesPage
             key={roomCode}
             locale={locale}
@@ -336,6 +338,7 @@ export function App() {
             externalMusicPlaying={globalMusicPlaying}
             onLocaleChange={(next) => void handleLocaleChange(next)}
           />
+          </PlayerDirectoryProvider>
         );
       }
       if (activeModule === "tv-stage") {

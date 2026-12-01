@@ -14,6 +14,7 @@ interface UserRow {
   username: string;
   display_name: string;
   email: string | null;
+  avatar_url?: string | null;
   role: UserRole;
   preferred_locale: SupportedLocale;
   created_at: string;
@@ -44,6 +45,7 @@ function mapUser(row: UserRow): AuthUser {
     username: row.username,
     displayName: row.display_name,
     email: row.email,
+    avatarUrl: row.avatar_url ?? null,
     role: row.role,
     preferredLocale: row.preferred_locale,
     createdAt: row.created_at,
@@ -118,6 +120,7 @@ export class SqliteAuthStore {
     username: string;
     displayName: string;
     email: string | null;
+    avatarUrl?: string | null | undefined;
     roleIfNewOrWhitelisted: UserRole;
     isWhitelistedHost: boolean;
     preferredLocale: SupportedLocale;
@@ -132,10 +135,18 @@ export class SqliteAuthStore {
       this.db
         .prepare(
           `UPDATE users
-           SET username = ?, display_name = ?, email = ?, role = ?, updated_at = ?
+           SET username = ?, display_name = ?, email = ?, avatar_url = ?, role = ?, updated_at = ?
            WHERE id = ?`
         )
-        .run(input.username, input.displayName, input.email, nextRole, now, existing.id);
+        .run(
+          input.username,
+          input.displayName,
+          input.email,
+          input.avatarUrl ?? null,
+          nextRole,
+          now,
+          existing.id
+        );
 
       const updated = this.db
         .prepare("SELECT * FROM users WHERE id = ?")
@@ -146,8 +157,8 @@ export class SqliteAuthStore {
     const id = randomUUID();
     this.db
       .prepare(
-        `INSERT INTO users (id, sso_sub, username, display_name, email, role, preferred_locale, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO users (id, sso_sub, username, display_name, email, avatar_url, role, preferred_locale, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         id,
@@ -155,6 +166,7 @@ export class SqliteAuthStore {
         input.username,
         input.displayName,
         input.email,
+        input.avatarUrl ?? null,
         input.roleIfNewOrWhitelisted,
         input.preferredLocale,
         now,
