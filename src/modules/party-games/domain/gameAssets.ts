@@ -14,7 +14,8 @@ export type GameBgmTrackId =
   | "werewolf_day"
   | "undercover"
   | "undercover_vote"
-  | "party_upbeat";
+  | "party_upbeat"
+  | "missions_party";
 
 export type GameSfxId =
   | "night_fall"
@@ -132,6 +133,10 @@ export const GAME_BGM_TRACKS: Record<GameBgmTrackId, { url: string; titleKey: st
     url: "/assets/games/audio/bgm-party-upbeat.mp3",
     titleKey: "games.track.partyUpbeat",
   },
+  missions_party: {
+    url: "/assets/games/audio/bgm-missions-party.mp3",
+    titleKey: "games.track.missionsParty",
+  },
 };
 
 export const GAME_SFX_CLIPS: Record<GameSfxId, string> = {
@@ -190,7 +195,7 @@ export function resolveBgmForState(
     }
     return "undercover";
   }
-  return "party_upbeat";
+  return activeGame === "missions" ? "missions_party" : "party_upbeat";
 }
 
 export function resolvePhaseSfx(

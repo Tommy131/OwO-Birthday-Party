@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { slotFor, type GameKind, type GameView } from "@domain/gameViews";
 import type { SupportedLocale, UserProfile } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
@@ -56,6 +56,20 @@ export function PartyGamesPage({
     game?.play && "phase" in game.play ? game.play.phase : (game?.stage ?? null);
   const trackId = resolveBgmForState(game?.kind ?? null, activePhase);
   const audio = useGameAudio(trackId, game?.kind ?? null, phase, externalMusicPlaying);
+  const missionStateRef = useRef<{ submitted: number; completed: number } | null>(null);
+  useEffect(() => {
+    const play = side?.play;
+    if (play?.kind !== "missions") {
+      missionStateRef.current = null;
+      return;
+    }
+    const submitted = Object.values(play.progress).reduce((sum, item) => sum + item.submitted, 0);
+    const completed = play.completedIds.length;
+    const previous = missionStateRef.current;
+    if (previous && submitted > previous.submitted) audio.playSfx("mission_join");
+    if (previous && completed > previous.completed) audio.playSfx("mission_complete");
+    missionStateRef.current = { submitted, completed };
+  }, [side?.play, audio]);
 
   // First visit to a game's waiting room: explain it before anything starts.
   const lobbyKind =
