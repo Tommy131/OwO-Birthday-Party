@@ -114,6 +114,7 @@ describe("M2 Photo Wall, Media Serving, Reactions & Album Export", () => {
     expect(mediaRes.statusCode).toBe(200);
     expect(mediaRes.headers["content-type"]).toBe("image/png");
     expect(mediaRes.headers["x-content-type-options"]).toBe("nosniff");
+    expect(mediaRes.headers["cache-control"]).toBe("private, no-store");
 
     // 4. Drag / position update
     const moveRes = await built.fastify.inject({

@@ -147,6 +147,8 @@ export function registerPhotoWallRoutes(
       .code(200)
       .header("Content-Type", res.data.mimeType)
       .header("X-Content-Type-Options", "nosniff")
+      // Login-gated: shared caches (CDN edges cache image extensions by default) must not store it.
+      .header("Cache-Control", "private, no-store")
       .send(res.data.content);
   });
 
