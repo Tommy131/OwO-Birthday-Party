@@ -333,6 +333,9 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
               ) : null}
 
               <p className="party-muted">{t("invite.summary", entry.summary)}</p>
+              <p className="party-muted" role="status">
+                {t("hostInvite.participationSummary", entry.participationSummary)}
+              </p>
 
               <h3 className="party-label">
                 {t("hostInvite.rsvpListTitle", { count: entry.rsvps.length })}
@@ -344,6 +347,18 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                       <div>
                         <strong>{rsvp.displayName}</strong>{" "}
                         <span className="party-badge">{rsvp.preferredLocale}</span>
+                        {rsvp.status === "attending" ? (
+                          <>
+                            {" "}
+                            <span className="party-badge">
+                              {t(
+                                rsvp.participation === "games_only"
+                                  ? "hostInvite.participationGamesBadge"
+                                  : "hostInvite.participationDinnerBadge"
+                              )}
+                            </span>
+                          </>
+                        ) : null}
                         {rsvp.dietaryNote ? (
                           <p className="party-muted">
                             {t("hostInvite.dietary", { note: rsvp.dietaryNote })}

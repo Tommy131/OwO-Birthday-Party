@@ -14,7 +14,9 @@ import {
   isInvitationExpired,
   type InvitationEntity,
   type LocalizedTextMap,
+  type ParticipationSummary,
   type PublicInvitationView,
+  type RsvpParticipation,
   type RsvpRecord,
   type RsvpStatus,
 } from "../domain/invitation.js";
@@ -41,6 +43,8 @@ export interface HostInvitationWithRsvps {
   shareUrl: string;
   rsvps: RsvpRecord[];
   summary: { attending: number; maybe: number; declined: number };
+  /** Host-only: confirmed guests who join the dinner vs. only the games. */
+  participationSummary: ParticipationSummary;
 }
 
 export class InvitationService {
@@ -156,6 +160,7 @@ export class InvitationService {
     code: string,
     input: {
       status: RsvpStatus;
+      participation: RsvpParticipation;
       preferredLocale: SupportedLocale;
       dietaryNote: string;
       wishMessage: string;
@@ -178,6 +183,7 @@ export class InvitationService {
       invitationId: invitation.id,
       userId: user.id,
       status: input.status,
+      participation: input.participation,
       preferredLocale: input.preferredLocale,
       dietaryNote: input.dietaryNote.trim(),
       wishMessage: input.wishMessage.trim(),
@@ -192,6 +198,7 @@ export class InvitationService {
       shareUrl: `${this.config.appBaseUrl}/invite/${invitation.code}`,
       rsvps: this.invitationStore.listRsvpsForInvitation(invitation.id),
       summary: this.invitationStore.countRsvpSummary(invitation.id),
+      participationSummary: this.invitationStore.countParticipation(invitation.id),
     }));
   }
 

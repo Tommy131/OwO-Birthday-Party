@@ -3,6 +3,7 @@ export type ThemePreference = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 export type UserRole = "host" | "guest";
 export type RsvpStatus = "attending" | "maybe" | "declined";
+export type RsvpParticipation = "dinner" | "games_only";
 export type RoomCreationPolicy = "admin_only" | "all_members";
 export type GameControlPolicy = "admin_only" | "all_members";
 
@@ -72,6 +73,7 @@ export interface RsvpRecord {
   username: string;
   status: RsvpStatus;
   preferredLocale: SupportedLocale;
+  participation: RsvpParticipation;
   dietaryNote: string;
   wishMessage: string;
   updatedAt: string;
@@ -95,6 +97,7 @@ export interface HostInvitationItem {
   shareUrl: string;
   rsvps: RsvpRecord[];
   summary: { attending: number; maybe: number; declined: number };
+  participationSummary: { dinner: number; gamesOnly: number };
 }
 
 export interface RoomInfo {

@@ -4,6 +4,12 @@ import { startOfDayMs } from "./partyTime.js";
 
 export type LocalizedTextMap = Record<SupportedLocale, string>;
 export type RsvpStatus = "attending" | "maybe" | "declined";
+/** Whether a guest joins the dinner or only the game part of the evening. */
+export type RsvpParticipation = "dinner" | "games_only";
+export interface ParticipationSummary {
+  dinner: number;
+  gamesOnly: number;
+}
 
 export interface InvitationEntity {
   id: string;
@@ -40,6 +46,7 @@ export interface RsvpRecord {
   username: string;
   status: RsvpStatus;
   preferredLocale: SupportedLocale;
+  participation: RsvpParticipation;
   dietaryNote: string;
   wishMessage: string;
   updatedAt: string;

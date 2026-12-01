@@ -249,6 +249,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
       headers: { cookie: guestCookie },
       payload: {
         status: "attending",
+        participation: "games_only",
         preferredLocale: "de",
         dietaryNote: "Vegetarian",
         wishMessage: "Alles Gute zum Geburtstag!",
@@ -256,6 +257,9 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
     });
     expect(rsvp2.statusCode).toBe(200);
     expect(rsvp2.json().data.rsvp.status).toBe("attending");
+    expect(rsvp2.json().data.rsvp.participation).toBe("games_only");
+    // The dinner split is for the host only.
+    expect(JSON.stringify(publicRes.json())).not.toContain("participation");
 
     const hostList = await built.fastify.inject({
       method: "GET",
@@ -270,6 +274,9 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
     }>;
     expect(items[0]?.rsvps).toHaveLength(1);
     expect(items[0]?.summary.attending).toBe(1);
+    expect(
+      (items[0] as unknown as { participationSummary: unknown }).participationSummary
+    ).toEqual({ dinner: 0, gamesOnly: 1 });
 
     // 6. Guest cannot delete invitation (403); Host deletes and public lookup returns 404
     const invitationId = items[0]!.invitation.id;

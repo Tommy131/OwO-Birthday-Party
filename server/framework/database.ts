@@ -257,6 +257,7 @@ export function migrateDatabase(db: DatabaseSync): void {
   `);
 
   // Idempotent expand migration for existing invitations table
+  ensureColumn(db, "rsvps", "participation", "TEXT NOT NULL DEFAULT 'dinner'");
   ensureColumn(db, "invitations", "location_lat", "REAL");
   ensureColumn(db, "invitations", "location_lng", "REAL");
   ensureColumn(db, "invitations", "location_display_name", "TEXT");

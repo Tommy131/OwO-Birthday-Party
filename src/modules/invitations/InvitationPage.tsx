@@ -3,6 +3,7 @@ import { sanitizeRichHtml } from "@domain/sanitizeRichHtml";
 import type {
   PublicInvitation,
   RsvpRecord,
+  RsvpParticipation,
   RsvpStatus,
   SupportedLocale,
   UserProfile,
@@ -32,6 +33,15 @@ const CHOICES: ReadonlyArray<{ status: RsvpStatus; icon: string; key: string }> 
   { status: "declined", icon: "😢", key: "invite.statusDeclined" },
 ];
 
+const PARTICIPATION_CHOICES: ReadonlyArray<{
+  value: RsvpParticipation;
+  icon: string;
+  key: string;
+}> = [
+  { value: "dinner", icon: "🍽️", key: "invite.participationDinner" },
+  { value: "games_only", icon: "🎲", key: "invite.participationGames" },
+];
+
 export function InvitationPage({
   code,
   locale,
@@ -44,6 +54,7 @@ export function InvitationPage({
   const [view, setView] = useState<PublicInvitation | null>(null);
   const [savedStatus, setSavedStatus] = useState<RsvpStatus | null>(null);
   const [status, setStatus] = useState<RsvpStatus>("attending");
+  const [participation, setParticipation] = useState<RsvpParticipation>("dinner");
   const [dietaryNote, setDietaryNote] = useState("");
   const [wishMessage, setWishMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -71,6 +82,7 @@ export function InvitationPage({
     if (res.data.myRsvp) {
       setSavedStatus(res.data.myRsvp.status);
       setStatus(res.data.myRsvp.status);
+      setParticipation(res.data.myRsvp.participation);
       setDietaryNote(res.data.myRsvp.dietaryNote);
       setWishMessage(res.data.myRsvp.wishMessage);
     }
@@ -118,6 +130,7 @@ export function InvitationPage({
         method: "POST",
         body: JSON.stringify({
           status,
+          participation,
           preferredLocale: locale,
           dietaryNote,
           wishMessage,
@@ -299,6 +312,33 @@ export function InvitationPage({
                   </label>
                 ))}
               </fieldset>
+
+              {status === "attending" ? (
+                <fieldset className="invite-choices">
+                  <legend className="party-label">{t("invite.participationLabel")}</legend>
+                  {PARTICIPATION_CHOICES.map((choice) => (
+                    <label
+                      key={choice.value}
+                      className={`invite-choice ${
+                        participation === choice.value ? "invite-choice--active" : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="rsvp-participation"
+                        className="party-visually-hidden"
+                        value={choice.value}
+                        checked={participation === choice.value}
+                        onChange={() => setParticipation(choice.value)}
+                      />
+                      <span className="invite-choice__icon" aria-hidden="true">
+                        {choice.icon}
+                      </span>
+                      <span>{t(choice.key)}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
 
               <div className="party-field">
                 <label htmlFor="rsvp-dietary" className="party-label">

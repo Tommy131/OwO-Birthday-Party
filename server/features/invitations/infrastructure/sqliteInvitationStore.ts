@@ -5,6 +5,8 @@ import type {
   InvitationEntity,
   LocalizedTextMap,
   RsvpRecord,
+  ParticipationSummary,
+  RsvpParticipation,
   RsvpStatus,
 } from "../domain/invitation.js";
 
@@ -36,6 +38,7 @@ interface RsvpJoinedRow {
   username: string;
   status: RsvpStatus;
   preferred_locale: SupportedLocale;
+  participation: RsvpParticipation;
   dietary_note: string;
   wish_message: string;
   updated_at: string;
@@ -74,6 +77,7 @@ function mapRsvp(row: RsvpJoinedRow): RsvpRecord {
     username: row.username,
     status: row.status,
     preferredLocale: row.preferred_locale,
+    participation: row.participation === "games_only" ? "games_only" : "dinner",
     dietaryNote: row.dietary_note,
     wishMessage: row.wish_message,
     updatedAt: row.updated_at,
@@ -166,10 +170,27 @@ export class SqliteInvitationStore {
     return summary;
   }
 
+  /** Among confirmed guests only: who comes for dinner and who only for the games. */
+  countParticipation(invitationId: string): ParticipationSummary {
+    const rows = this.db
+      .prepare(
+        `SELECT participation, COUNT(*) as cnt FROM rsvps
+         WHERE invitation_id = ? AND status = 'attending' GROUP BY participation`
+      )
+      .all(invitationId) as Array<{ participation: string; cnt: number }>;
+    const out: ParticipationSummary = { dinner: 0, gamesOnly: 0 };
+    for (const r of rows) {
+      if (r.participation === "games_only") out.gamesOnly += r.cnt;
+      else out.dinner += r.cnt;
+    }
+    return out;
+  }
+
   upsertRsvp(input: {
     invitationId: string;
     userId: string;
     status: RsvpStatus;
+    participation: RsvpParticipation;
     preferredLocale: SupportedLocale;
     dietaryNote: string;
     wishMessage: string;
@@ -183,11 +204,12 @@ export class SqliteInvitationStore {
       this.db
         .prepare(
           `UPDATE rsvps
-           SET status = ?, preferred_locale = ?, dietary_note = ?, wish_message = ?, updated_at = ?
+           SET status = ?, participation = ?, preferred_locale = ?, dietary_note = ?, wish_message = ?, updated_at = ?
            WHERE id = ?`
         )
         .run(
           input.status,
+          input.participation,
           input.preferredLocale,
           input.dietaryNote,
           input.wishMessage,
@@ -198,14 +220,15 @@ export class SqliteInvitationStore {
       const id = randomUUID();
       this.db
         .prepare(
-          `INSERT INTO rsvps (id, invitation_id, user_id, status, preferred_locale, dietary_note, wish_message, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO rsvps (id, invitation_id, user_id, status, participation, preferred_locale, dietary_note, wish_message, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
           id,
           input.invitationId,
           input.userId,
           input.status,
+          input.participation,
           input.preferredLocale,
           input.dietaryNote,
           input.wishMessage,

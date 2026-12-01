@@ -30,6 +30,7 @@ const createInvitationSchema = z.object({
 
 const submitRsvpSchema = z.object({
   status: z.enum(["attending", "maybe", "declined"]),
+  participation: z.enum(["dinner", "games_only"]).default("dinner"),
   preferredLocale: z.enum(["de", "en", "zh-CN", "id"]),
   dietaryNote: z.string().max(300).default(""),
   wishMessage: z.string().max(600).default(""),
