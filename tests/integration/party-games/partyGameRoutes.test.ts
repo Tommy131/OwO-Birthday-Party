@@ -148,6 +148,8 @@ describe("Party games: lobby, permissions, private actions", () => {
     }
 
     await party.call(party.host, "POST", url("/start"));
+    const reveal = (await view(party.host)).game!;
+    await party.call(party.host, "POST", url("/advance"), { seq: reveal.seq });
     const roles = new Map<string, string>();
     for (const g of party.guests) {
       roles.set(g.userId, (await view(g)).game!.play!.kind === "werewolf"
@@ -231,8 +233,57 @@ describe("Party games: lobby, permissions, private actions", () => {
   it("frees a lobby seat when its owner is removed from the room", async () => {
     await openLobby(party.host, "missions");
     const guest = party.guests[0]!;
-    await sit(guest);
+    await party.call(guest, "POST", url("/seat?slot=side"));
+    expect((await view(party.host)).side!.seats).toHaveLength(1);
     await party.call(party.host, "DELETE", `/api/rooms/${code}/members/${guest.userId}`);
-    expect((await view(party.host)).game!.seats).toEqual([]);
+    expect((await view(party.host)).side!.seats).toEqual([]);
+  });
+
+  it("runs the mission board beside a board game", async () => {
+    const [first, late] = party.guests;
+    await openLobby(party.host, "missions");
+    await party.call(first!, "POST", url("/seat?slot=side"));
+    await party.call(party.host, "POST", url("/start?slot=side"));
+    expect((await openLobby(party.host, "undercover")).statusCode).toBe(201);
+    for (const g of party.guests.slice(0, 4)) await sit(g);
+    await party.call(party.host, "POST", url("/start"));
+
+    // Somebody arriving later may still take missions, but not a seat in the board game.
+    expect((await party.call(late!, "POST", url("/seat?slot=side"))).statusCode).toBe(200);
+    const both = await view(late!);
+    expect(both.game!.kind).toBe("undercover");
+    expect(both.side!.kind).toBe("missions");
+    const side = both.side!;
+    if (side.play?.kind !== "missions") throw new Error("wrong game");
+    const claim = await party.call(late!, "POST", url("/actions"), {
+      seq: side.seq,
+      action: { type: "mission_toggle", missionId: side.play.missions[0]!.id },
+    });
+    expect(claim.statusCode).toBe(200);
+
+    await party.call(party.host, "POST", url("/end"));
+    const after = await view(late!);
+    expect(after.game).toBeNull();
+    expect(after.side!.stage).toBe("playing");
+  });
+
+  it("seats the same players again for the next round", async () => {
+    await openLobby(party.host, "trivia");
+    for (const g of party.guests.slice(0, 2)) await sit(g);
+    await party.call(party.host, "POST", url("/start"));
+    for (let step = 0; step < 40; step += 1) {
+      const current = (await view(party.host)).game!;
+      if (current.stage === "finished") break;
+      await party.call(party.host, "POST", url("/advance"), { seq: current.seq });
+    }
+    await party.call(
+      party.host,
+      "DELETE",
+      `/api/rooms/${code}/members/${party.guests[1]!.userId}`
+    );
+    expect((await openLobby(party.host, "trivia")).statusCode).toBe(201);
+    expect((await view(party.host)).game!.seats.map((s) => s.userId)).toEqual([
+      party.guests[0]!.userId,
+    ]);
   });
 });

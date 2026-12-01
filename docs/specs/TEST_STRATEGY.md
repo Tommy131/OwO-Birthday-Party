@@ -27,7 +27,7 @@
 | 教学与文案 | FR-2, FR-11 | `tests/unit/localization/*.test.ts`、`tests/e2e/games.spec.ts` | 服务端与界面键四语齐全、动画播放、切换语言 |
 | 邀请函 | FR-8 | `tests/unit/invitations/`、`tests/integration/invitations/` | 地理编码、净化、RSVP |
 | AI 适配器 | FR-6, NFR-2 | `tests/unit/ai-host/`、`tests/integration/ai-host/` | 禁用 / 超时自动降级 |
-| 浏览器端到端 | NFR-5, NFR-6, FR-12 | `tests/e2e/` | 刷新后上传、两款游戏整局、无演示入口、浅深主题 axe、320 / 390 / 1440 无溢出、浮层定位、共享播放器 |
+| 浏览器端到端 | NFR-5, NFR-6, FR-12 | `tests/e2e/` | 刷新后上传、拆信动画与地址隐私、两款游戏整局（含身份确认与私密结果）、页面地址与全局提醒、照片墙视图与缩放锚点、弹窗焦点陷阱、触控尺寸、无演示入口、浅深主题 axe、320 / 390 / 1440 无溢出、浮层定位、共享播放器 |
 
 端到端测试由 `tests/e2e/support/fixtures.ts` 启动真实服务端（内存数据库、测试会话），不依赖任何生产旁路。
 

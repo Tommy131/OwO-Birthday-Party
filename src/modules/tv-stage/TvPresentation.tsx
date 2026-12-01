@@ -1,0 +1,145 @@
+/**
+ * The shared screen on a projector or TV: one fixed page that fits any 16:9 window, with big
+ * type and nothing to click.
+ */
+import type { ReactNode } from "react";
+import type { GameView } from "@domain/gameViews";
+import type { DanmuMessage, PolaroidPhotoItem, SupportedLocale } from "@domain/types";
+import { defaultLocalizer } from "@core/i18n/localizer";
+import { FlipCountdown } from "@core/ui/FlipCountdown";
+import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
+import { Leaderboard } from "@modules/party-games/components/CasualBoards";
+import { GameStage } from "@modules/party-games/components/GameStage";
+
+interface TvPresentationProps {
+  locale: SupportedLocale;
+  roomCode: string;
+  game: GameView | null;
+  side: GameView | null;
+  photo: PolaroidPhotoItem | null;
+  flying: boolean;
+  /** Seconds to the cake; `null` when no time is set. */
+  remaining: number | null;
+  danmu: DanmuMessage[];
+  exit: ReactNode;
+}
+
+/** Who is still in, as large pills; roles stay hidden until the audience view reveals them. */
+function Seats({ locale, game }: { locale: SupportedLocale; game: GameView }) {
+  const t = (key: string) => defaultLocalizer.t(locale, key);
+  const play = game.play;
+  if (play?.kind !== "werewolf" && play?.kind !== "undercover") return null;
+  return (
+    <ul className="tv-presentation__seats" aria-label={t("games.playersTitle")}>
+      {play.players.map((p) => (
+        <li key={p.userId} className={`tv-seat ${p.alive ? "" : "tv-seat--out"}`}>
+          <span className="party-mono">#{p.seat}</span> {p.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function TvPresentation({
+  locale,
+  roomCode,
+  game,
+  side,
+  photo,
+  flying,
+  remaining,
+  danmu,
+  exit,
+}: TvPresentationProps) {
+  const t = (key: string, params?: Record<string, string | number>) =>
+    defaultLocalizer.t(locale, key, params);
+  const trivia = game?.play?.kind === "trivia" ? game.play : null;
+  const board = side?.play?.kind === "missions" ? side.play : null;
+
+  return (
+    <div className="tv-presentation" data-testid="tv-presentation">
+      <div className="tv-presentation__exit">{exit}</div>
+
+      {game?.play ? (
+        <div className="tv-presentation__game">
+          <GameStage locale={locale} game={game} />
+          <Seats locale={locale} game={game} />
+          {trivia?.question ? (
+            <p className="tv-presentation__question">
+              {defaultLocalizer.pick(trivia.question.question, locale)}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="tv-presentation__body">
+        <section className="tv-presentation__photo" aria-live="off">
+          {photo ? (
+            <div
+              key={photo.id}
+              className={`tv-polaroid-spotlight tv-presentation__frame ${
+                flying ? "tv-polaroid-spotlight--fly-in" : ""
+              }`}
+            >
+              <div className="tv-spotlight-frame">
+                <img
+                  src={photo.imageUrl}
+                  alt={defaultLocalizer.pick(photo.caption, locale)}
+                  className="tv-spotlight-img"
+                />
+              </div>
+              <h2 className="party-h2">{defaultLocalizer.pick(photo.caption, locale)}</h2>
+              <p className="party-banner">{photo.wishTranslations[locale] ?? photo.wishOriginal}</p>
+              <p className="party-muted">
+                {photo.authorName} · {photo.takenAtLabel}
+              </p>
+            </div>
+          ) : (
+            <p className="party-muted">{t("photoWall.empty")}</p>
+          )}
+        </section>
+
+        <aside className="tv-presentation__side">
+          <section className="party-card">
+            <h2 className="party-h2">{t("tv.countdownTitle")}</h2>
+            {remaining === null ? (
+              <p className="party-muted">{t("tv.countdownUnset")}</p>
+            ) : remaining === 0 ? (
+              <p className="tv-countdown-clock party-wake-pulse" role="status">
+                🎂 {t("tv.cakeTimeBanner")}
+              </p>
+            ) : (
+              <FlipCountdown locale={locale} seconds={remaining} label={t("tv.countdownTitle")} />
+            )}
+          </section>
+
+          {board ? <Leaderboard locale={locale} entries={board.leaderboard.slice(0, 5)} /> : null}
+
+          <section className="party-card tv-presentation__danmu">
+            <h2 className="party-h2">{t("tv.danmuTitle")}</h2>
+            <ul className="party-list" aria-live="polite">
+              {danmu.slice(0, 5).map((item) => (
+                <li key={item.id} className="party-list__item">
+                  <span>
+                    <strong>{item.author}</strong>: {item.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="party-card tv-presentation__qr">
+            <QrCodeCard
+              locale={locale}
+              compact
+              url={`${window.location.origin}/join/${roomCode}`}
+              title={t("lobby.joinQrTitle")}
+              subtitle={t("lobby.joinQrSubtitle", { code: roomCode })}
+              openLabel={t("lobby.openJoinLink")}
+            />
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

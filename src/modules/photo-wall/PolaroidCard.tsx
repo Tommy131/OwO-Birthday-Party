@@ -21,9 +21,13 @@ interface PolaroidCardProps {
   photo: PolaroidPhotoItem;
   flipped: boolean;
   dragging: boolean;
-  onPointerDown: (evt: ReactPointerEvent<HTMLElement>) => void;
-  onPointerMove: (evt: ReactPointerEvent<HTMLElement>) => void;
-  onPointerUp: (evt: ReactPointerEvent<HTMLElement>) => void;
+  /** Placed in the page flow (list view) instead of at its spot on the wall. */
+  flow?: boolean | undefined;
+  /** Just arrived: ringed for a few seconds so it is easy to spot. */
+  highlight?: boolean | undefined;
+  onPointerDown?: ((evt: ReactPointerEvent<HTMLElement>) => void) | undefined;
+  onPointerMove?: ((evt: ReactPointerEvent<HTMLElement>) => void) | undefined;
+  onPointerUp?: ((evt: ReactPointerEvent<HTMLElement>) => void) | undefined;
   onFlip: () => void;
   onReact: (reaction: PolaroidReactionType) => void;
   onDelete: () => void;
@@ -37,6 +41,8 @@ export function PolaroidCard({
   photo,
   flipped,
   dragging,
+  flow = false,
+  highlight = false,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -69,17 +75,22 @@ export function PolaroidCard({
 
   return (
     <article
+      id={`polaroid-${photo.id}`}
       className={`polaroid-item ${dragging ? "polaroid-item--dragging" : ""} ${
         flipped ? "polaroid-item--flipped" : ""
-      }`}
-      style={{
-        left: `${photo.x}px`,
-        top: `${photo.y}px`,
-        width: `${geom.cardWidth}px`,
-        height: `${geom.cardHeight}px`,
-        zIndex: photo.zIndex,
-        transform: `rotate(${dragging ? 0 : photo.tiltDeg}deg) ${dragging ? "scale(1.03)" : ""}`,
-      }}
+      } ${flow ? "polaroid-item--flow" : ""} ${highlight ? "polaroid-item--new" : ""}`}
+      style={
+        flow
+          ? { width: `${geom.cardWidth}px`, height: `${geom.cardHeight}px` }
+          : {
+              left: `${photo.x}px`,
+              top: `${photo.y}px`,
+              width: `${geom.cardWidth}px`,
+              height: `${geom.cardHeight}px`,
+              zIndex: photo.zIndex,
+              transform: `rotate(${dragging ? 0 : photo.tiltDeg}deg) ${dragging ? "scale(1.03)" : ""}`,
+            }
+      }
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -161,16 +172,19 @@ export function PolaroidCard({
             {flipButton("photoWall.flipBackAction")}
           </div>
 
-          <p className="polaroid-wish-text">{translated ?? photo.wishOriginal}</p>
+          {/* A long wish scrolls inside the card instead of spilling over its edge. */}
+          <div className="polaroid-wish-scroll" onPointerDown={keepFromDragging}>
+            <p className="polaroid-wish-text">{translated ?? photo.wishOriginal}</p>
 
-          {translated && !isOwnLanguage ? (
-            <div className="polaroid-origin-box">
-              <span className="polaroid-sub">
-                {t("photoWall.backOrigin", { lang: photo.authorLocale })}
-              </span>
-              <p className="polaroid-origin-text">{photo.wishOriginal}</p>
-            </div>
-          ) : null}
+            {translated && !isOwnLanguage ? (
+              <div className="polaroid-origin-box">
+                <span className="polaroid-sub">
+                  {t("photoWall.backOrigin", { lang: photo.authorLocale })}
+                </span>
+                <p className="polaroid-origin-text">{photo.wishOriginal}</p>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </article>

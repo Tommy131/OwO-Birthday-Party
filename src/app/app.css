@@ -737,11 +737,30 @@ body {
 }
 
 /* Fullscreen Interactive Draggable Polaroid Wall (New-Year-Celebration style) */
+/* The wall page hands all the height left under the top bar down to the board. */
+.party-main:has(.polaroid-wall-stage),
+.party-main:has(.polaroid-wall-stage) > .party-view-transition {
+  display: flex;
+  flex-direction: column;
+}
+
+.party-main > .party-view-transition:has(> .polaroid-wall-stage),
+.polaroid-wall-stage {
+  flex: 1 0 auto;
+}
+
 .polaroid-wall-stage {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
   min-width: 0;
+}
+
+.polaroid-empty {
+  flex: 1 0 auto;
+  display: grid;
+  place-content: center;
+  text-align: center;
 }
 
 .polaroid-wall-stage--fullscreen {
@@ -778,7 +797,8 @@ body {
 .polaroid-board {
   position: relative;
   width: 100%;
-  height: max(560px, 68dvh);
+  /* Fills the remaining height; short windows scroll instead of squeezing it away. */
+  flex: 1 0 360px;
   overflow: hidden;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-strong);
@@ -790,10 +810,8 @@ body {
   user-select: none;
 }
 
-/* Short screens scroll the stage instead of squeezing the board away. */
 .polaroid-wall-stage--fullscreen .polaroid-board {
   flex: 1 0 320px;
-  height: auto;
 }
 
 .polaroid-board--panning {
@@ -801,7 +819,9 @@ body {
 }
 
 .polaroid-canvas {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 2400px;
   height: 1600px;
   transform-origin: 0 0;
@@ -2029,6 +2049,11 @@ body {
     padding: 12px 12px 152px;
   }
 
+  /* On phones the toolbar takes much of the screen: keep a tall board and scroll to it. */
+  .polaroid-board {
+    flex-basis: max(560px, 68dvh);
+  }
+
   .party-card {
     padding: 14px;
     border-radius: var(--radius-lg);
@@ -2190,8 +2215,9 @@ body {
   color: var(--game-stage-muted);
 }
 
+/* The card is big on a phone: let a swipe scroll the page (which also lets go of the card). */
 .game-role-card {
-  touch-action: none;
+  touch-action: pan-y;
   -webkit-touch-callout: none;
 }
 
@@ -2501,5 +2527,537 @@ body {
   .game-turn-card .game-role-card__art {
     width: 72px;
     height: 96px;
+  }
+}
+
+/* —— Flip countdown (invitation card and TV) —— */
+.flip-countdown {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 2vw, var(--space-md));
+  width: 100%;
+}
+
+.flip-countdown__unit {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-xs);
+  flex: 1 1 0;
+  max-width: 110px;
+  min-width: 0;
+}
+
+.flip-countdown__tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: clamp(10px, 3vw, 18px) 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--game-card-gold);
+  background: var(--game-card-frame);
+  box-shadow: var(--game-card-shadow);
+  perspective: 320px;
+}
+
+/* The hinge line of a flip clock. */
+.flip-countdown__tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--game-stage-border);
+}
+
+.flip-countdown__digits {
+  display: block;
+  font-family: var(--font-family-mono);
+  font-size: clamp(26px, 8vw, 52px);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--game-card-gold);
+  transform-origin: center bottom;
+  animation: digitFlip 420ms var(--easing-emphasized) backwards;
+}
+
+.flip-countdown__label {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+@keyframes digitFlip {
+  from {
+    opacity: 0.2;
+    transform: rotateX(86deg);
+  }
+}
+
+.cake-editor {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.cake-editor__input {
+  flex: 1 1 200px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-countdown__digits {
+    animation: none;
+  }
+}
+
+/* —— Alerts that follow the player across pages —— */
+.app-alerts {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 70;
+  display: grid;
+  gap: var(--space-sm);
+  width: min(560px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.app-alert {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-solid);
+  box-shadow: var(--shadow-lg);
+  animation: alertIn var(--duration-base) var(--easing-spring) backwards;
+}
+
+.app-alert--warn {
+  border-color: var(--color-status-warn);
+}
+
+.app-alert--turn {
+  border-color: var(--color-accent);
+}
+
+.party-led--off {
+  background: var(--color-status-warn);
+  box-shadow: 0 0 8px var(--color-status-warn);
+}
+
+/* Two slow pulses: bright enough for a locked-down phone, far from a strobe. */
+.wake-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 10px var(--color-accent), inset 0 0 90px var(--color-primary-a30);
+  animation: wakeFlash 1.6s ease-in-out both;
+}
+
+.game-result {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-accent);
+  background: var(--color-accent-soft);
+  animation: alertIn var(--duration-base) var(--easing-spring) backwards;
+}
+
+.game-result__line {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.game-targets__list .party-btn {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  height: auto;
+}
+
+.game-targets__hint {
+  max-width: 100%;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  overflow-wrap: anywhere;
+}
+
+@keyframes alertIn {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes wakeFlash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  70% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.35;
+  }
+}
+
+/* The confirm button stays reachable above the bottom navigation and the music dock. */
+@media (max-width: 649px) {
+  .app-alerts {
+    top: auto;
+    bottom: calc(150px + env(safe-area-inset-bottom));
+  }
+
+  .game-targets__confirm {
+    position: sticky;
+    bottom: calc(148px + env(safe-area-inset-bottom));
+    z-index: 5;
+    padding: var(--space-sm);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-solid);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wake-flash {
+    animation: none;
+  }
+
+  .app-alert,
+  .game-result {
+    animation: none;
+  }
+}
+
+/* —— Photo wall: list view, arrivals, compact toolbar —— */
+.polaroid-feed {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-lg);
+  padding: var(--space-md) 0 var(--space-lg);
+  touch-action: pan-y;
+}
+
+.polaroid-item--flow {
+  position: relative;
+  cursor: default;
+  touch-action: pan-y;
+}
+
+.polaroid-item--new .polaroid-face {
+  outline: 4px solid var(--color-accent);
+  outline-offset: 3px;
+  animation: polaroidArrive 1.4s var(--easing-spring) 1;
+}
+
+.polaroid-arrival {
+  position: sticky;
+  top: var(--space-sm);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-accent);
+  background: var(--color-surface-solid);
+  box-shadow: var(--shadow-lg);
+}
+
+.polaroid-toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.polaroid-tools[hidden] {
+  display: none;
+}
+
+.polaroid-tools-toggle {
+  display: none;
+}
+
+.polaroid-wish-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-xs);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.polaroid-wall-stage .party-banner--error {
+  margin: 0;
+}
+
+@keyframes polaroidArrive {
+  from {
+    transform: scale(0.86) rotate(-3deg);
+    opacity: 0.4;
+  }
+}
+
+@media (max-width: 649px) {
+  .polaroid-toolbar {
+    padding: var(--space-sm);
+  }
+
+  .polaroid-toolbar__head > div:first-child .party-muted {
+    display: none;
+  }
+
+  /* One scrollable line instead of four wrapped rows. */
+  .polaroid-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .polaroid-filter .party-chip {
+    flex: 0 0 auto;
+  }
+
+  .polaroid-tools-toggle {
+    display: inline-flex;
+  }
+
+  .polaroid-tools--collapsed {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid-item--new .polaroid-face {
+    animation: none;
+  }
+}
+
+/* —— TV presentation: fits any 16:9 window without scrolling —— */
+.tv-presentation {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(8px, 1.2vh, 20px);
+  padding: clamp(10px, 1.6vh, 28px) clamp(12px, 1.6vw, 36px);
+  background-color: var(--color-background);
+  background-image: linear-gradient(var(--wall-board-bg), var(--wall-board-bg));
+  font-size: clamp(16px, 1.9vh, 30px);
+  overflow: hidden;
+}
+
+/* The page behind stays in the DOM (for state) but is not painted. */
+.tv-stage--presenting > :not(.tv-presentation) {
+  visibility: hidden;
+}
+
+.tv-presentation__exit {
+  position: absolute;
+  top: clamp(8px, 1.2vh, 20px);
+  right: clamp(8px, 1.2vw, 24px);
+  z-index: 3;
+  opacity: 0.35;
+  transition: opacity var(--duration-fast) var(--easing-standard);
+}
+
+.tv-presentation__exit:hover,
+.tv-presentation__exit:focus-within {
+  opacity: 1;
+}
+
+.tv-presentation__game {
+  display: grid;
+  gap: clamp(6px, 1vh, 14px);
+  min-width: 0;
+}
+
+.tv-presentation__game .game-stage-hero__content {
+  padding: clamp(8px, 1.4vh, 24px) clamp(12px, 1.4vw, 28px);
+  gap: clamp(4px, 0.8vh, 12px);
+}
+
+.tv-presentation__seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(4px, 0.6vh, 10px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tv-seat {
+  padding: 0.2em 0.7em;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-solid);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tv-seat--out {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.tv-presentation__question {
+  margin: 0;
+  font-size: 1.4em;
+  font-weight: var(--font-weight-bold);
+}
+
+.tv-presentation__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: clamp(10px, 1.4vw, 28px);
+  min-height: 0;
+}
+
+.tv-presentation__photo {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+
+.tv-presentation__frame {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  max-height: 100%;
+  max-width: 100%;
+  min-height: 0;
+}
+
+.tv-presentation__frame .tv-spotlight-frame {
+  min-height: 0;
+  display: grid;
+}
+
+.tv-presentation__frame .tv-spotlight-img {
+  /* Whatever height the game banner and captions leave, the photo takes the rest. */
+  max-height: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.tv-presentation__side {
+  display: grid;
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: clamp(8px, 1.2vh, 20px);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tv-presentation__side .party-card {
+  padding: clamp(8px, 1.2vh, 18px) clamp(10px, 1.2vw, 22px);
+}
+
+.tv-presentation__danmu .party-list__item {
+  padding: 0.3em 0.6em;
+}
+
+.tv-presentation .flip-countdown__digits {
+  font-size: clamp(24px, 6vh, 64px);
+}
+
+.tv-presentation__qr .qr-card,
+.tv-presentation__qr img {
+  max-height: 22vh;
+}
+
+/* Nothing to click on a shared screen. */
+.tv-presentation__qr button,
+.tv-presentation__qr a {
+  display: none;
+}
+
+@media (max-width: 649px) {
+  /* With a match running, the action panel matters more than the page title. */
+  .games-intro--compact {
+    padding-block: 8px;
+  }
+
+  .games-intro--compact .party-h1 {
+    font-size: 16px;
+  }
+
+  .polaroid-toolbar .party-btn {
+    white-space: normal;
+  }
+}
+
+/* —— Touch targets and long text —— */
+@media (pointer: coarse) {
+  .party-chip,
+  .party-select,
+  .party-input {
+    min-height: 48px;
+  }
+
+  /* Dense card controls: smaller than the 48px rule, far above the WCAG 2.2 AA minimum of 24px. */
+  .polaroid-react-btn,
+  .polaroid-flip-btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .music-dock__controls .party-chip,
+  .party-topbar__controls .party-select,
+  .party-topbar__controls .party-btn {
+    min-height: 44px;
+  }
+}
+
+.party-list__item strong,
+.seat-pill__identity strong,
+.party-badge {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.party-list__item,
+.seat-pill__identity {
+  min-width: 0;
+}
+
+@media (max-width: 649px) {
+  /* Brand and user on one line, so the controls are the only other row. */
+  .party-topbar__brand {
+    flex-wrap: nowrap;
+  }
+
+  .party-topbar__brand .party-emblem {
+    display: none;
+  }
+
+  .party-topbar__brand strong {
+    flex: 0 0 auto;
+  }
+
+  .party-topbar__brand .party-badge {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+    max-width: none;
   }
 }

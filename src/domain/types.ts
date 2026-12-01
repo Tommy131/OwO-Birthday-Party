@@ -20,6 +20,7 @@ export interface PublicSetupStatus {
 export interface GeoPlace {
   displayName: string;
   shortLabel: string;
+  city: string;
   lat: number;
   lng: number;
 }
@@ -34,14 +35,20 @@ export interface UserProfile {
   preferredLocale: SupportedLocale;
 }
 
+export interface InvitationAddress {
+  location: string;
+  lat: number | null;
+  lng: number | null;
+  displayName: string | null;
+}
+
 export interface PublicInvitation {
   code: string;
   eventTitle: LocalizedTextMap;
   eventTimeUtc: string;
-  location: string;
-  locationLat: number | null;
-  locationLng: number | null;
-  locationDisplayName: string | null;
+  locationCity: string;
+  /** `null` until the viewer is signed in. */
+  address: InvitationAddress | null;
   welcomeMessage: LocalizedTextMap;
   customNoteHtml: string;
   isExpired: boolean;
@@ -76,6 +83,7 @@ export interface HostInvitationItem {
     locationLat: number | null;
     locationLng: number | null;
     locationDisplayName: string | null;
+    locationCity: string;
     welcomeMessage: LocalizedTextMap;
     customNoteHtml: string;
     createdAt: string;
@@ -161,5 +169,4 @@ export interface DanmuMessage {
 
 export interface CakeCountdown {
   cakeTimeUtc: string | null;
-  source: "room" | "invitation" | "none";
 }

@@ -237,6 +237,13 @@ export class RealtimeHub {
     }
   }
 
+  /** Party-wide news for every room. */
+  broadcastAll(event: PublicWsEvent): void {
+    for (const roomCode of this.rooms.keys()) {
+      this.broadcastPublic(roomCode, event);
+    }
+  }
+
   broadcastPublic(roomCode: string, event: PublicWsEvent): void {
     const normalized = roomCode.trim().toUpperCase();
     const roomMap = this.rooms.get(normalized);

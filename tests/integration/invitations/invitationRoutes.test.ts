@@ -31,6 +31,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
         return ok([
           {
             shortLabel: `Marienplatz (${locale})`,
+            city: "Munich",
             displayName: `${query}, Marienplatz, Munich, Germany`,
             lat: 48.137154,
             lng: 11.576124,
@@ -40,6 +41,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
       async reverse(lat, lng) {
         return ok({
           shortLabel: "Sendlinger Str. 10, Munich",
+          city: "Munich",
           displayName: "Sendlinger Str. 10, Altstadt, Munich, Germany",
           lat,
           lng,
@@ -131,6 +133,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
         locationLat: 48.135,
         locationLng: 11.573,
         locationDisplayName: "Sendlinger Str. 10, Altstadt, Munich, Germany",
+        locationCity: "Munich",
         welcomeMessage: {
           en: "Join us!",
           "zh-CN": "一起来玩！",
@@ -145,14 +148,33 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
     const inviteCode = createRes.json().data.invitation.code as string;
     expect(createRes.json().data.shareUrl).toBe(`http://127.0.0.1:3000/invite/${inviteCode}`);
 
-    // 3. Unauthenticated guest reads public invitation including OSM coordinates and sanitized rich note
+    // 3. Anonymous visitors learn the city only; the note is sanitized
     const publicRes = await built.fastify.inject({
       method: "GET",
       url: `/api/invitations/${inviteCode}`,
     });
     expect(publicRes.statusCode).toBe(200);
-    expect(publicRes.json().data.view.locationLat).toBeCloseTo(48.135, 3);
-    expect(publicRes.json().data.view.locationLng).toBeCloseTo(11.573, 3);
+    expect(publicRes.json().data.view.locationCity).toBe("Munich");
+    expect(publicRes.json().data.view.address).toBeNull();
+    expect(publicRes.body).not.toMatch(/Sendlinger|Altstadt|48\.135|11\.573/);
+    const signedIn = await built.fastify.inject({
+      method: "GET",
+      url: `/api/invitations/${inviteCode}`,
+      headers: { cookie: guestCookie },
+    });
+    expect(signedIn.json().data.view.address).toEqual({
+      location: "Sendlinger Str. 10, Munich",
+      lat: 48.135,
+      lng: 11.573,
+      displayName: "Sendlinger Str. 10, Altstadt, Munich, Germany",
+    });
+    // A forged cookie is not a sign-in.
+    const forged = await built.fastify.inject({
+      method: "GET",
+      url: `/api/invitations/${inviteCode}`,
+      headers: { cookie: "owo_party_session=forged.value" },
+    });
+    expect(forged.json().data.view.address).toBeNull();
     expect(publicRes.json().data.view.customNoteHtml).toContain("<strong>big smile</strong>");
     expect(publicRes.json().data.view.customNoteHtml).toContain("<ul><li>Cake at 21:00</li></ul>");
     expect(publicRes.json().data.view.customNoteHtml).not.toContain("<script");

@@ -181,6 +181,39 @@
   --game-card-gold: #d9a441;
   --game-card-shadow: 0 16px 34px rgb(12 14 20 / 0.36);
 
+  /* —— Invitation letter: physical paper, identical in both themes —— */
+  --letter-backdrop: #140b1c;
+  --letter-backdrop-glow: #4a1f46;
+  --letter-paper: #fdf8ee;
+  --letter-ink: #2b1b22;
+  --letter-accent: #9f1239;
+  --letter-crease: #d8c9b0;
+  --letter-shadow: 0 24px 40px rgb(0 0 0 / 0.5);
+  --letter-control-text: #fdf8ee;
+  --letter-control-border: rgb(253 248 238 / 0.45);
+  --envelope-inside: #7c1d3a;
+  --envelope-front: #e9d5b5;
+  --envelope-front-alt: #f2e2c6;
+  --envelope-shade: #cdb48c;
+  --envelope-ink: #6b4a2f;
+  --wax-seal: #9f1239;
+  --wax-seal-shine: #e11d48;
+  --wax-seal-rim: rgb(0 0 0 / 0.18);
+  --wax-seal-mark: #ffe4c4;
+
+  /* —— Celebration card (always a night-time party) —— */
+  --celebrate-from: #2a0f3a;
+  --celebrate-to: #0f0a22;
+  --celebrate-glow: rgb(244 63 94 / 0.38);
+  --celebrate-gold: #ffd166;
+  --celebrate-pink: #ff6b9d;
+  --celebrate-violet: #b388ff;
+  --celebrate-cyan: #5ee7df;
+  --celebrate-text: #fff7fb;
+  --celebrate-muted: #d9c6e2;
+  --celebrate-button-text: #2a0f1c;
+  --celebrate-shadow: 0 24px 60px rgb(124 29 90 / 0.45);
+
   color-scheme: light;
 }
 

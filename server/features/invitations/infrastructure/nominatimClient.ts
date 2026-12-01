@@ -3,11 +3,36 @@ import { appError, err, ok, type Result } from "../../../framework/result.js";
 import type { SupportedLocale } from "../../auth/domain/types.js";
 import type { GeoPlace, GeocodingPort } from "../domain/geocoding.js";
 
+interface NominatimAddress {
+  road?: string;
+  house_number?: string;
+  city?: string;
+  town?: string;
+  village?: string;
+  municipality?: string;
+  county?: string;
+  state?: string;
+  country?: string;
+}
+
 interface NominatimSearchItem {
   display_name?: string;
   lat?: string;
   lon?: string;
   name?: string;
+  address?: NominatimAddress;
+}
+
+function cityOf(address: NominatimAddress | undefined): string {
+  return (
+    address?.city ??
+    address?.town ??
+    address?.village ??
+    address?.municipality ??
+    address?.county ??
+    address?.state ??
+    ""
+  );
 }
 
 interface NominatimReverseItem {
@@ -15,14 +40,7 @@ interface NominatimReverseItem {
   lat?: string;
   lon?: string;
   name?: string;
-  address?: {
-    road?: string;
-    house_number?: string;
-    city?: string;
-    town?: string;
-    village?: string;
-    country?: string;
-  };
+  address?: NominatimAddress;
 }
 
 function toAcceptLanguage(locale: SupportedLocale): string {
@@ -79,6 +97,7 @@ export class NominatimGeocodingClient implements GeocodingPort {
         places.push({
           displayName: item.display_name,
           shortLabel: item.name || item.display_name.split(",")[0] || item.display_name,
+          city: cityOf(item.address),
           lat,
           lng,
         });
@@ -140,6 +159,7 @@ export class NominatimGeocodingClient implements GeocodingPort {
       return ok({
         displayName: item.display_name,
         shortLabel: shortParts.join(", ") || item.display_name,
+        city: cityOf(item.address),
         lat: Number(item.lat ?? lat),
         lng: Number(item.lon ?? lng),
       });

@@ -64,6 +64,8 @@ interface AppShellProps {
   onStartLogin: () => void;
   onSignOut: () => void;
   sidebarLocked?: boolean | undefined;
+  /** The live connection to the party room is down. */
+  disconnected?: boolean | undefined;
   /** App-wide message above the current page. */
   notice?: ReactNode;
   floatingDock?: ReactNode;
@@ -81,6 +83,7 @@ export function AppShell({
   onStartLogin,
   onSignOut,
   sidebarLocked = false,
+  disconnected = false,
   notice,
   floatingDock,
   children,
@@ -101,7 +104,10 @@ export function AppShell({
             OWO
           </span>
           <strong>{defaultLocalizer.t(locale, "app.title")}</strong>
-          <span className="party-led" aria-hidden="true" />
+          <span
+            className={`party-led ${disconnected ? "party-led--off" : ""}`}
+            aria-hidden="true"
+          />
           {user ? (
             <span className="party-badge party-mono">
               {defaultLocalizer.t(locale, "auth.signedInAs", { name: user.displayName })}

@@ -39,6 +39,8 @@ function werewolfPrompt(state: WerewolfState, userId: string): WerewolfPrompt | 
   ): WerewolfPrompt => ({ action, targetUserIds, submitted, selectedUserId });
 
   switch (state.phase) {
+    case "role_reveal":
+      return make("ready", [], state.readyIds.includes(userId));
     case "night_guard":
       return make(
         "guard_protect",
@@ -109,7 +111,19 @@ export function projectWerewolf(state: WerewolfState, viewer: Viewer): WerewolfV
             votes: state.phase === "night_wolf" ? { ...state.wolfVotes } : {},
           }
         : null,
-    seerChecks: me?.role === "seer" || viewer.godView ? [...state.seerChecks] : null,
+    myNotes: viewer.godView
+      ? state.notes.map(({ userId, id, round, key, names }) => ({
+          id,
+          round,
+          key,
+          names,
+          ownerName: state.players.find((p) => p.userId === userId)?.name ?? "",
+        }))
+      : me
+        ? state.notes
+            .filter((note) => note.userId === me.userId)
+            .map(({ id, round, key, names }) => ({ id, round, key, names }))
+        : null,
     witch:
       isWitchTurn && me
         ? {
@@ -122,7 +136,7 @@ export function projectWerewolf(state: WerewolfState, viewer: Viewer): WerewolfV
     voteProgress:
       state.phase === "day_vote"
         ? { submitted: Object.keys(state.dayVotes).length, total: aliveCount }
-        : state.phase === "day_discuss"
+        : state.phase === "day_discuss" || state.phase === "role_reveal"
           ? { submitted: state.readyIds.length, total: aliveCount }
           : null,
     voteCandidateIds: state.voteCandidateIds,

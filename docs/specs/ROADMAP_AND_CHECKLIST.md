@@ -63,7 +63,10 @@ flowchart LR
 | R-3 | 已完成 | 权威游戏引擎、大厅、权限、视图隔离 | `tests/unit/party-games/`、`tests/e2e/games.spec.ts` |
 | R-4 | 已完成 | 四语动画教学 | `tests/e2e/games.spec.ts`、`tests/unit/localization/` |
 | R-5 | 已完成 | 大屏、错误本地化、移除演示模式 | `tests/e2e/` |
-| R-6 | 代码完成，待部署 | 生产部署与真机冒烟（iOS / Android） | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| R-6 | 已完成 | 邀请函地址隐私、拆信动画、倒计时卡片、寿星设定切蛋糕时间 | `tests/e2e/invitation.spec.ts`、`tests/integration/invitations/` |
+| R-7 | 已完成 | 游戏体验：身份确认、私密笔记、任务并行、自动推进、全局提醒、页面地址 | `tests/unit/party-games/`、`tests/e2e/games.spec.ts`、`tests/e2e/navigation.spec.ts` |
+| R-8 | 已完成 | 照片墙手机体验、大屏演示模式、触控与焦点无障碍 | `tests/e2e/photoWall.spec.ts` |
+| R-9 | 代码完成，待部署 | 生产部署与真机冒烟（iOS / Android） | [DEPLOYMENT.md](DEPLOYMENT.md) |
 
 ### 后续
 

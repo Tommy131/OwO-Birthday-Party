@@ -1,6 +1,6 @@
 /** The viewer's own projection of the room's match, refreshed whenever the server says so. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { GameAction, GameEnvelope, GameKind } from "@domain/gameViews";
+import type { GameAction, GameEnvelope, GameKind, GameSlot } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { apiFetch, apiSend, type ApiErrorBody } from "@app/apiClient";
 import type { RoomBus } from "@app/useLiveRoom";
@@ -9,18 +9,16 @@ export interface GameSessionApi {
   data: GameEnvelope | null;
   error: ApiErrorBody | null;
   busy: boolean;
-  /** Increments each time the server asks this player to act. */
-  wakeSignal: number;
   refresh(): void;
   dismissError(): void;
   openLobby(kind: GameKind): void;
-  joinSeat(): void;
-  leaveSeat(): void;
-  removeSeat(userId: string): void;
-  start(): void;
+  joinSeat(slot: GameSlot): void;
+  leaveSeat(slot: GameSlot): void;
+  removeSeat(slot: GameSlot, userId: string): void;
+  start(slot: GameSlot): void;
   act(action: GameAction): void;
-  advance(): void;
-  end(): void;
+  advance(slot: GameSlot): void;
+  end(slot: GameSlot): void;
   generateReport(locale: SupportedLocale): void;
 }
 
@@ -32,7 +30,6 @@ export function useGameSession(
   const [data, setData] = useState<GameEnvelope | null>(null);
   const [error, setError] = useState<ApiErrorBody | null>(null);
   const [busy, setBusy] = useState(false);
-  const [wakeSignal, setWakeSignal] = useState(0);
   const requestRef = useRef(0);
 
   const base = `/api/rooms/${encodeURIComponent(roomCode)}/game`;
@@ -61,21 +58,27 @@ export function useGameSession(
           frame.type === "game.state.updated" ||
           frame.type === "game.private.sync" ||
           frame.type === "room.snapshot" ||
-          frame.type === "room.members.updated"
+          frame.type === "room.members.updated" ||
+          frame.type === "game.private.wake"
         ) {
-          void refresh();
-        } else if (frame.type === "game.private.wake" && frame.channel === "private") {
-          setWakeSignal((n) => n + 1);
           void refresh();
         }
       }),
     [bus, refresh]
   );
 
-  const send = async (suffix: string, method: "POST" | "DELETE", body?: object) => {
+  const send = async (
+    suffix: string,
+    method: "POST" | "DELETE",
+    body?: object,
+    slot: GameSlot = "main"
+  ) => {
     setBusy(true);
     const request = ++requestRef.current;
-    const res = await apiSend<GameEnvelope>(`${base}${suffix}${query}`, method, body);
+    const params = new URLSearchParams(query);
+    if (slot === "side") params.set("slot", "side");
+    const search = params.size > 0 ? `?${params.toString()}` : "";
+    const res = await apiSend<GameEnvelope>(`${base}${suffix}${search}`, method, body);
     setBusy(false);
     if (res.ok) {
       setError(null);
@@ -87,23 +90,26 @@ export function useGameSession(
     }
   };
 
-  const seq = data?.game?.seq ?? 0;
+  const seqOf = (slot: GameSlot) => (slot === "side" ? data?.side : data?.game)?.seq ?? 0;
 
   return {
     data,
     error,
     busy,
-    wakeSignal,
     refresh: () => void refresh(),
     dismissError: () => setError(null),
     openLobby: (kind) => void send("/lobby", "POST", { kind }),
-    joinSeat: () => void send("/seat", "POST"),
-    leaveSeat: () => void send("/seat", "DELETE"),
-    removeSeat: (userId) => void send(`/seats/${encodeURIComponent(userId)}`, "DELETE"),
-    start: () => void send("/start", "POST"),
-    act: (action) => void send("/actions", "POST", { seq, action }),
-    advance: () => void send("/advance", "POST", { seq }),
-    end: () => void send("/end", "POST"),
+    joinSeat: (slot) => void send("/seat", "POST", undefined, slot),
+    leaveSeat: (slot) => void send("/seat", "DELETE", undefined, slot),
+    removeSeat: (slot, userId) =>
+      void send(`/seats/${encodeURIComponent(userId)}`, "DELETE", undefined, slot),
+    start: (slot) => void send("/start", "POST", undefined, slot),
+    act: (action) => {
+      const slot: GameSlot = action.type === "mission_toggle" ? "side" : "main";
+      void send("/actions", "POST", { seq: seqOf(slot), action });
+    },
+    advance: (slot) => void send("/advance", "POST", { seq: seqOf(slot) }, slot),
+    end: (slot) => void send("/end", "POST", undefined, slot),
     generateReport: (locale) => void send("/report", "POST", { locale }),
   };
 }

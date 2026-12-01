@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { sanitizeRichHtml } from "@domain/sanitizeRichHtml";
-import type { HostInvitationItem, SupportedLocale } from "@domain/types";
-import { defaultLocalizer } from "@core/i18n/localizer";
+import type {
+  HostInvitationItem,
+  LocalizedTextMap,
+  RsvpStatus,
+  SupportedLocale,
+} from "@domain/types";
+import { defaultLocalizer, SUPPORTED_LOCALES } from "@core/i18n/localizer";
+import { errorText } from "@core/i18n/errorText";
+import { formatDateTime } from "@core/i18n/formatDate";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
 import { RichTextEditor } from "@core/ui/RichTextEditor";
-import { errorText } from "@core/i18n/errorText";
 import { apiFetch } from "@app/apiClient";
+import { CakeTimeEditor } from "@modules/countdown/CakeTimeEditor";
+import { useCakeTime } from "@modules/countdown/useCakeTime";
+import "./invitation.css";
 import {
   OsmLocationPicker,
   type SelectedLocationValue,
@@ -15,23 +24,42 @@ interface HostInvitationsPanelProps {
   locale: SupportedLocale;
 }
 
+const STATUS_KEYS: Record<RsvpStatus, string> = {
+  attending: "invite.statusAttending",
+  maybe: "invite.statusMaybe",
+  declined: "invite.statusDeclined",
+};
+
+/** The suggested wording in each language; the host may change any of it. */
+const defaultTexts = (key: string): LocalizedTextMap =>
+  Object.fromEntries(
+    SUPPORTED_LOCALES.map(({ code }) => [code, defaultLocalizer.t(code, key)])
+  ) as LocalizedTextMap;
+
 export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
   const [items, setItems] = useState<HostInvitationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<SelectedLocationValue>({
     location: "",
+    city: "",
     lat: null,
     lng: null,
     displayName: null,
   });
-  const [eventTimeLocal, setEventTimeLocal] = useState("2026-12-05T19:00");
+  const [eventTimeLocal, setEventTimeLocal] = useState("");
+  const [titles, setTitles] = useState(() => defaultTexts("hostInvite.defaultTitle"));
+  const [welcomes, setWelcomes] = useState(() => defaultTexts("hostInvite.defaultWelcome"));
+  const [textLocale, setTextLocale] = useState<SupportedLocale>(locale);
   const [customNoteHtml, setCustomNoteHtml] = useState("");
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState<{ code: string; ok: boolean } | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<HostInvitationItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const cake = useCakeTime();
+  const t = (key: string, params?: Record<string, string | number>) =>
+    defaultLocalizer.t(locale, key, params);
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -50,43 +78,40 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
     void loadList();
   }, [loadList]);
 
+  const textsComplete = SUPPORTED_LOCALES.every(
+    ({ code }) => titles[code].trim() && welcomes[code].trim()
+  );
+
   const handleRequestCreate = (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedLocation.location.trim()) {
+    if (!selectedLocation.location.trim() || !selectedLocation.city.trim() || !eventTimeLocal) {
       return;
     }
+    if (!textsComplete) {
+      setErrorMsg(t("hostInvite.textsIncomplete"));
+      return;
+    }
+    setErrorMsg(null);
     setConfirmCreateOpen(true);
   };
 
   const handleConfirmCreate = async () => {
     setCreating(true);
     setErrorMsg(null);
-    const isoTime = new Date(eventTimeLocal).toISOString();
-    const cleanedNote = sanitizeRichHtml(customNoteHtml);
-
     const res = await apiFetch<{ invitation: HostInvitationItem["invitation"]; shareUrl: string }>(
       "/api/invitations",
       {
         method: "POST",
         body: JSON.stringify({
-          eventTitle: {
-            en: "OwO Birthday Celebration",
-            "zh-CN": "OwO 生日狂欢派对",
-            de: "OwO Geburtstagsfeier",
-            id: "Perayaan Ulang Tahun OwO",
-          },
-          eventTimeUtc: isoTime,
+          eventTitle: titles,
+          eventTimeUtc: new Date(eventTimeLocal).toISOString(),
           location: selectedLocation.location,
+          locationCity: selectedLocation.city.trim(),
           locationLat: selectedLocation.lat,
           locationLng: selectedLocation.lng,
           locationDisplayName: selectedLocation.displayName,
-          welcomeMessage: {
-            en: "Register with OwO SSO in advance so we can save your seat and language!",
-            "zh-CN": "请提前通过 OwO SSO 注册登录，选好你的语言并确认席位吧！",
-            de: "Registriere dich vorab über OwO SSO und wähle deine Sprache für die Party!",
-            id: "Daftar lewat OwO SSO lebih awal untuk konfirmasi kehadiran dan pilihan bahasamu!",
-          },
-          customNoteHtml: cleanedNote,
+          welcomeMessage: welcomes,
+          customNoteHtml: sanitizeRichHtml(customNoteHtml),
         }),
       }
     );
@@ -120,21 +145,27 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
   };
 
   const handleCopy = async (code: string, url: string) => {
+    let ok = true;
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedCode(code);
-      setTimeout(() => setCopiedCode(null), 2000);
     } catch {
-      setCopiedCode(code);
+      ok = false;
     }
+    setCopied({ code, ok });
+    window.setTimeout(() => setCopied(null), 2500);
   };
 
   const cleanedPreviewHtml = sanitizeRichHtml(customNoteHtml);
 
   return (
     <div className="party-container">
+      <section className="party-card party-card--highlight">
+        <h2 className="party-h2">🎂 {t("tv.countdownTitle")}</h2>
+        <CakeTimeEditor locale={locale} cake={cake} />
+      </section>
+
       <section className="party-card">
-        <h1 className="party-h1">{defaultLocalizer.t(locale, "hostInvite.title")}</h1>
+        <h1 className="party-h1">{t("hostInvite.title")}</h1>
         {errorMsg ? (
           <p className="party-banner party-banner--error" role="alert">
             {errorMsg}
@@ -142,31 +173,76 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
         ) : null}
 
         <form className="party-grid" onSubmit={handleRequestCreate}>
+          <fieldset className="party-fieldset invite-texts">
+            <legend className="party-legend">{t("hostInvite.textsLegend")}</legend>
+            <div className="party-row" role="group" aria-label={t("common.language")}>
+              {SUPPORTED_LOCALES.map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  className={`party-chip ${textLocale === item.code ? "party-chip--active" : ""}`}
+                  aria-pressed={textLocale === item.code}
+                  onClick={() => setTextLocale(item.code)}
+                >
+                  {item.nativeLabel}
+                </button>
+              ))}
+            </div>
+            <div className="party-field">
+              <label htmlFor="invite-title" className="party-label">
+                {t("hostInvite.titleLabel")}
+              </label>
+              <input
+                id="invite-title"
+                type="text"
+                className="party-input"
+                maxLength={120}
+                value={titles[textLocale]}
+                onChange={(e) => setTitles((prev) => ({ ...prev, [textLocale]: e.target.value }))}
+              />
+            </div>
+            <div className="party-field">
+              <label htmlFor="invite-welcome" className="party-label">
+                {t("hostInvite.welcomeLabel")}
+              </label>
+              <textarea
+                id="invite-welcome"
+                className="party-textarea"
+                maxLength={400}
+                value={welcomes[textLocale]}
+                onChange={(e) =>
+                  setWelcomes((prev) => ({ ...prev, [textLocale]: e.target.value }))
+                }
+              />
+            </div>
+          </fieldset>
+
           <OsmLocationPicker
             locale={locale}
             value={selectedLocation}
             onChange={setSelectedLocation}
           />
+          <p className="party-banner invite-privacy">🔒 {t("hostInvite.privacyHint")}</p>
 
           <RichTextEditor
-            label={defaultLocalizer.t(locale, "hostInvite.customNoteLabel")}
-            placeholder={defaultLocalizer.t(locale, "hostInvite.customNotePlaceholder")}
+            label={t("hostInvite.customNoteLabel")}
+            placeholder={t("hostInvite.customNotePlaceholder")}
             value={customNoteHtml}
             onChange={setCustomNoteHtml}
             toolbarLabels={{
-              bold: defaultLocalizer.t(locale, "richText.bold"),
-              italic: defaultLocalizer.t(locale, "richText.italic"),
-              underline: defaultLocalizer.t(locale, "richText.underline"),
-              heading: defaultLocalizer.t(locale, "richText.heading"),
-              bulletList: defaultLocalizer.t(locale, "richText.bulletList"),
-              quote: defaultLocalizer.t(locale, "richText.quote"),
-              clear: defaultLocalizer.t(locale, "richText.clear"),
+              bold: t("richText.bold"),
+              italic: t("richText.italic"),
+              underline: t("richText.underline"),
+              heading: t("richText.heading"),
+              bulletList: t("richText.bulletList"),
+              quote: t("richText.quote"),
+              clear: t("richText.clear"),
             }}
           />
 
           <div className="party-field">
             <label htmlFor="invite-time" className="party-label">
-              {defaultLocalizer.t(locale, "hostInvite.timeLabel")}
+              {t("hostInvite.timeLabel")}
             </label>
             <input
               id="invite-time"
@@ -180,9 +256,7 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
 
           <div className="party-row" style={{ alignItems: "end" }}>
             <button type="submit" className="party-btn party-btn--primary" disabled={creating}>
-              {creating
-                ? defaultLocalizer.t(locale, "common.loading")
-                : defaultLocalizer.t(locale, "hostInvite.createBtn")}
+              {creating ? t("common.loading") : t("hostInvite.createBtn")}
             </button>
           </div>
         </form>
@@ -190,11 +264,11 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
 
       {loading ? (
         <section className="party-card" aria-busy="true">
-          <p role="status">{defaultLocalizer.t(locale, "common.loading")}</p>
+          <p role="status">{t("common.loading")}</p>
         </section>
       ) : items.length === 0 ? (
         <section className="party-card">
-          <p className="party-muted">{defaultLocalizer.t(locale, "hostInvite.empty")}</p>
+          <p className="party-muted">{t("hostInvite.empty")}</p>
         </section>
       ) : (
         items.map((entry) => {
@@ -207,7 +281,15 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                     {defaultLocalizer.pick(entry.invitation.eventTitle, locale)}
                   </h2>
                   <p className="party-muted">
+                    {formatDateTime(locale, entry.invitation.eventTimeUtc)}
+                  </p>
+                  <p className="party-muted">
                     {entry.invitation.locationDisplayName || entry.invitation.location}
+                  </p>
+                  <p className="party-muted">
+                    {t("hostInvite.publicCity", {
+                      city: entry.invitation.locationCity || t("invite.cityUnknown"),
+                    })}
                   </p>
                   <p className="party-muted party-mono">{entry.shareUrl}</p>
                 </div>
@@ -217,16 +299,16 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                     className="party-btn party-btn--accent"
                     onClick={() => void handleCopy(entry.invitation.code, entry.shareUrl)}
                   >
-                    {copiedCode === entry.invitation.code
-                      ? defaultLocalizer.t(locale, "hostInvite.copied")
-                      : defaultLocalizer.t(locale, "hostInvite.copyLink")}
+                    {copied?.code === entry.invitation.code
+                      ? t(copied.ok ? "hostInvite.copied" : "hostInvite.copyFailed")
+                      : t("hostInvite.copyLink")}
                   </button>
                   <button
                     type="button"
                     className="party-btn party-btn--danger"
                     onClick={() => setPendingDelete(entry)}
                   >
-                    {defaultLocalizer.t(locale, "hostInvite.deleteBtn")}
+                    {t("hostInvite.deleteBtn")}
                   </button>
                 </div>
               </div>
@@ -238,14 +320,10 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                 />
               ) : null}
 
-              <p className="party-muted">
-                {defaultLocalizer.t(locale, "invite.summary", entry.summary)}
-              </p>
+              <p className="party-muted">{t("invite.summary", entry.summary)}</p>
 
               <h3 className="party-label">
-                {defaultLocalizer.t(locale, "hostInvite.rsvpListTitle", {
-                  count: entry.rsvps.length,
-                })}
+                {t("hostInvite.rsvpListTitle", { count: entry.rsvps.length })}
               </h3>
               {entry.rsvps.length > 0 ? (
                 <ul className="party-list">
@@ -254,9 +332,22 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                       <div>
                         <strong>{rsvp.displayName}</strong>{" "}
                         <span className="party-badge">{rsvp.preferredLocale}</span>
-                        {rsvp.wishMessage ? <p className="party-muted">{rsvp.wishMessage}</p> : null}
+                        {rsvp.dietaryNote ? (
+                          <p className="party-muted">
+                            {t("hostInvite.dietary", { note: rsvp.dietaryNote })}
+                          </p>
+                        ) : null}
+                        {rsvp.wishMessage ? (
+                          <p className="party-muted">{rsvp.wishMessage}</p>
+                        ) : null}
                       </div>
-                      <span className="party-badge party-badge--ok">{rsvp.status}</span>
+                      <span
+                        className={`party-badge ${
+                          rsvp.status === "attending" ? "party-badge--ok" : "party-badge--warn"
+                        }`}
+                      >
+                        {t(STATUS_KEYS[rsvp.status])}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -268,10 +359,10 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
 
       <ConfirmModal
         open={confirmCreateOpen}
-        title={defaultLocalizer.t(locale, "hostInvite.confirmCreateTitle")}
-        description={defaultLocalizer.t(locale, "hostInvite.confirmCreateDesc")}
-        confirmLabel={defaultLocalizer.t(locale, "hostInvite.confirmCreateBtn")}
-        cancelLabel={defaultLocalizer.t(locale, "hostInvite.cancelBtn")}
+        title={t("hostInvite.confirmCreateTitle")}
+        description={t("hostInvite.confirmCreateDesc")}
+        confirmLabel={t("hostInvite.confirmCreateBtn")}
+        cancelLabel={t("hostInvite.cancelBtn")}
         tone="primary"
         busy={creating}
         onConfirm={() => void handleConfirmCreate()}
@@ -279,18 +370,21 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
       >
         <div className="party-banner">
           <div>
-            <strong>{defaultLocalizer.t(locale, "invite.where")}:</strong>{" "}
-            {selectedLocation.displayName || selectedLocation.location}
+            <strong>{titles[locale]}</strong>
           </div>
           <div>
-            <strong>{defaultLocalizer.t(locale, "invite.when")}:</strong>{" "}
-            <span className="party-mono">{new Date(eventTimeLocal).toLocaleString()}</span>
+            <strong>{t("invite.where")}:</strong>{" "}
+            {selectedLocation.displayName || selectedLocation.location}
           </div>
-          {selectedLocation.lat !== null && selectedLocation.lng !== null ? (
-            <div className="party-mono">
-              {selectedLocation.lat.toFixed(5)}, {selectedLocation.lng.toFixed(5)}
-            </div>
-          ) : null}
+          <div>{t("hostInvite.publicCity", { city: selectedLocation.city })}</div>
+          <div>
+            <strong>{t("invite.when")}:</strong>{" "}
+            <span className="party-mono">
+              {eventTimeLocal
+                ? formatDateTime(locale, new Date(eventTimeLocal).toISOString())
+                : "—"}
+            </span>
+          </div>
         </div>
         {cleanedPreviewHtml ? (
           <div
@@ -302,12 +396,12 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
 
       <ConfirmModal
         open={Boolean(pendingDelete)}
-        title={defaultLocalizer.t(locale, "hostInvite.confirmDeleteTitle")}
-        description={defaultLocalizer.t(locale, "hostInvite.confirmDeleteDesc", {
+        title={t("hostInvite.confirmDeleteTitle")}
+        description={t("hostInvite.confirmDeleteDesc", {
           code: pendingDelete?.invitation.code ?? "",
         })}
-        confirmLabel={defaultLocalizer.t(locale, "hostInvite.confirmDeleteBtn")}
-        cancelLabel={defaultLocalizer.t(locale, "hostInvite.cancelBtn")}
+        confirmLabel={t("hostInvite.confirmDeleteBtn")}
+        cancelLabel={t("hostInvite.cancelBtn")}
         tone="danger"
         busy={deleting}
         onConfirm={() => void handleConfirmDelete()}

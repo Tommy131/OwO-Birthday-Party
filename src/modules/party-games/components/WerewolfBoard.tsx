@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { GameAction, WerewolfView } from "@domain/gameViews";
+import type { GameAction, WerewolfNote, WerewolfView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { GAME_CARD_BACK_URL, WEREWOLF_ROLE_ASSETS } from "@modules/party-games/domain/gameAssets";
@@ -20,7 +20,34 @@ interface WerewolfBoardProps {
 export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: WerewolfBoardProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
-  const [witchPoisoning, setWitchPoisoning] = useState(false);
+  /** Selections never carry over into the next phase, night or ballot. */
+  const turnKey = `${play.phase}:${play.round}:${play.voteRound}`;
+  const [poisonTurn, setPoisonTurn] = useState<string | null>(null);
+  const witchPoisoning = poisonTurn === turnKey;
+  const notes = play.myNotes ?? [];
+  /** How many notes existed when this player last acted; newer ones are the answer. */
+  const [notesBeforeAct, setNotesBeforeAct] = useState<number | null>(null);
+  const results = notesBeforeAct === null ? [] : notes.slice(notesBeforeAct);
+  const submit = (action: GameAction) => {
+    if (action.type !== "ready" && action.type !== "day_vote") {
+      setNotesBeforeAct(notes.length);
+    }
+    onAct?.(action);
+  };
+  const noteText = (note: WerewolfNote) =>
+    `${note.ownerName ? `${note.ownerName}: ` : ""}${t(`games.note.${note.key}`, {
+      names: note.names.join(", "),
+    })}`;
+  const noteList = (items: WerewolfNote[]) => (
+    <ul className="party-list">
+      {items.map((note) => (
+        <li key={note.id} className="party-list__item">
+          <span>{noteText(note)}</span>
+          <span className="party-badge">{t("games.roundBadge", { round: note.round })}</span>
+        </li>
+      ))}
+    </ul>
+  );
   const name = (id: string) => play.players.find((p) => p.userId === id)?.name ?? "?";
   const role = play.myRole ? WEREWOLF_ROLE_ASSETS[play.myRole] : null;
   const prompt = play.prompt;
@@ -40,10 +67,10 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
           <TargetPicker
             {...picker}
             confirmLabel={t("games.action.protect")}
-            onConfirm={(id) => onAct({ type: "guard_protect", targetUserId: id })}
+            onConfirm={(id) => submit({ type: "guard_protect", targetUserId: id })}
             skip={{
               label: t("games.action.skip"),
-              onSkip: () => onAct({ type: "guard_protect", targetUserId: null }),
+              onSkip: () => submit({ type: "guard_protect", targetUserId: null }),
             }}
           />
         );
@@ -52,7 +79,7 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
           <TargetPicker
             {...picker}
             confirmLabel={t("games.action.attack")}
-            onConfirm={(id) => onAct({ type: "wolf_vote", targetUserId: id })}
+            onConfirm={(id) => submit({ type: "wolf_vote", targetUserId: id })}
           />
         );
       case "seer_check":
@@ -60,7 +87,7 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
           <TargetPicker
             {...picker}
             confirmLabel={t("games.action.inspect")}
-            onConfirm={(id) => onAct({ type: "seer_check", targetUserId: id })}
+            onConfirm={(id) => submit({ type: "seer_check", targetUserId: id })}
           />
         );
       case "witch_act":
@@ -76,7 +103,7 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
                 type="button"
                 className="party-btn party-btn--primary"
                 disabled={busy || !play.witch?.canSave}
-                onClick={() => onAct({ type: "witch_act", save: true, poisonTargetUserId: null })}
+                onClick={() => submit({ type: "witch_act", save: true, poisonTargetUserId: null })}
               >
                 {t("games.action.save")}
               </button>
@@ -85,7 +112,7 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
                 className="party-btn party-btn--danger"
                 disabled={busy || !play.witch?.canPoison}
                 aria-expanded={witchPoisoning}
-                onClick={() => setWitchPoisoning((v) => !v)}
+                onClick={() => setPoisonTurn(witchPoisoning ? null : turnKey)}
               >
                 {t("games.action.poison")}
               </button>
@@ -93,7 +120,7 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
                 type="button"
                 className="party-btn"
                 disabled={busy}
-                onClick={() => onAct({ type: "witch_act", save: false, poisonTargetUserId: null })}
+                onClick={() => submit({ type: "witch_act", save: false, poisonTargetUserId: null })}
               >
                 {t("games.action.skip")}
               </button>
@@ -103,7 +130,7 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
                 {...picker}
                 confirmLabel={t("games.action.poisonConfirm")}
                 onConfirm={(id) =>
-                  onAct({ type: "witch_act", save: false, poisonTargetUserId: id })
+                  submit({ type: "witch_act", save: false, poisonTargetUserId: id })
                 }
               />
             ) : null}
@@ -114,10 +141,10 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
           <TargetPicker
             {...picker}
             confirmLabel={t("games.action.shoot")}
-            onConfirm={(id) => onAct({ type: "hunter_shoot", targetUserId: id })}
+            onConfirm={(id) => submit({ type: "hunter_shoot", targetUserId: id })}
             skip={{
               label: t("games.action.holdFire"),
-              onSkip: () => onAct({ type: "hunter_shoot", targetUserId: null }),
+              onSkip: () => submit({ type: "hunter_shoot", targetUserId: null }),
             }}
           />
         );
@@ -127,9 +154,17 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
             type="button"
             className="party-btn party-btn--primary"
             disabled={busy || prompt.submitted}
-            onClick={() => onAct({ type: "ready" })}
+            onClick={() => submit({ type: "ready" })}
           >
-            {t(prompt.submitted ? "games.action.readyDone" : "games.action.ready")}
+            {t(
+              play.phase === "role_reveal"
+                ? prompt.submitted
+                  ? "games.action.roleSeenDone"
+                  : "games.action.roleSeen"
+                : prompt.submitted
+                  ? "games.action.readyDone"
+                  : "games.action.ready"
+            )}
           </button>
         );
       case "day_vote":
@@ -137,17 +172,16 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
           <TargetPicker
             {...picker}
             confirmLabel={t("games.action.vote")}
-            onConfirm={(id) => onAct({ type: "day_vote", targetUserId: id })}
+            onConfirm={(id) => submit({ type: "day_vote", targetUserId: id })}
             skip={{
               label: t("games.abstain"),
-              onSkip: () => onAct({ type: "day_vote", targetUserId: null }),
+              onSkip: () => submit({ type: "day_vote", targetUserId: null }),
             }}
           />
         );
     }
   };
 
-  const lastCheck = play.seerChecks?.at(-1);
   const wolfVotes = Object.entries(play.wolves?.votes ?? {});
 
   return (
@@ -162,8 +196,26 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
             onReveal={onPeek}
           />
           <div className="game-turn-card__actions">
-            {renderPrompt()}
-            {/* Role knowledge is only shown on request, never at a glance. */}
+            {results.length > 0 ? (
+              <div className="game-result" role="status">
+                <strong>{t("games.newNoteTitle")}</strong>
+                {results.map((note) => (
+                  <p key={note.id} className="game-result__line">
+                    {noteText(note)}
+                  </p>
+                ))}
+                <button
+                  type="button"
+                  className="party-btn party-btn--primary"
+                  onClick={() => setNotesBeforeAct(null)}
+                >
+                  {t("games.noteDismiss")}
+                </button>
+              </div>
+            ) : null}
+            <div key={turnKey} className="game-targets">
+              {renderPrompt()}
+            </div>
             {play.wolves && play.phase === "night_wolf" && wolfVotes.length > 0 ? (
               <ul className="party-list" aria-live="polite">
                 {wolfVotes.map(([voter, target]) => (
@@ -173,28 +225,25 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
                 ))}
               </ul>
             ) : null}
-            {lastCheck || play.wolves ? (
-              <details className="game-private">
-                <summary>{t("games.privateNotes")}</summary>
-                {play.wolves ? (
-                  <p className="party-label">
-                    {t("games.packLabel", {
-                      names: play.wolves.teammateIds.map(name).join(", "),
-                    })}
-                  </p>
-                ) : null}
-                <ul className="party-list">
-                  {play.seerChecks?.map((check) => (
-                    <li key={check.round} className="party-list__item">
-                      {t(check.isWolf ? "games.seerIsWolf" : "games.seerIsGood", {
-                        name: name(check.targetUserId),
-                      })}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
+            {/* Every player has this drawer, so opening it says nothing about the role. */}
+            <details className="game-private">
+              <summary>{t("games.privateNotes")}</summary>
+              {notes.length > 0 ? (
+                noteList(notes)
+              ) : (
+                <p className="party-muted">{t("games.noNotes")}</p>
+              )}
+            </details>
           </div>
+        </section>
+      ) : null}
+
+      {play.myRole === null && notes.length > 0 ? (
+        <section className="party-card">
+          <details className="game-private">
+            <summary>{t("games.privateNotes")}</summary>
+            {noteList(notes)}
+          </details>
         </section>
       ) : null}
 

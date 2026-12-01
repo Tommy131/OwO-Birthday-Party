@@ -12,6 +12,23 @@ export function useCountdown(endsAt: string | null): number | null {
   return endsAt ? Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 1000)) : null;
 }
 
+export interface TimeParts {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+export function splitSeconds(total: number): TimeParts {
+  return {
+    days: Math.floor(total / 86_400),
+    hours: Math.floor((total % 86_400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
+  };
+}
+
+/** `mm:ss` or `h:mm:ss`, for short in-game timers. */
 export function formatClock(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const mm = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");

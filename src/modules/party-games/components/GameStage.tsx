@@ -6,7 +6,7 @@ import {
   resolveBackdropForState,
 } from "@modules/party-games/domain/gameAssets";
 import { GAME_TITLE_KEYS, narrationFor, type TextRef } from "@modules/party-games/domain/gameText";
-import { formatClock, useCountdown } from "./useCountdown";
+import { formatClock, useCountdown } from "@core/ui/useCountdown";
 
 /** Backdrop, phase announcement and countdown; shared by player phones and the TV. */
 export function GameStage({

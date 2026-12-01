@@ -1,27 +1,22 @@
 import { useEffect, useState } from "react";
-import type { GameKind, GameView } from "@domain/gameViews";
+import { slotFor, type GameKind, type GameView } from "@domain/gameViews";
 import type { SupportedLocale, UserProfile } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
-import { ConfirmModal } from "@core/ui/ConfirmModal";
 import type { RoomBus } from "@app/useLiveRoom";
+import type { WakeCue } from "@app/useWakeCue";
 import {
   GAME_BACKGROUNDS,
   resolveBackdropForState,
   resolveBgmForState,
 } from "@modules/party-games/domain/gameAssets";
-import { GAME_DESC_KEYS, GAME_TITLE_KEYS, guidanceFor } from "@modules/party-games/domain/gameText";
-import { MissionsBoard, TriviaBoard } from "./components/CasualBoards";
+import { GAME_DESC_KEYS, GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { GameAudioBar } from "./components/GameAudioBar";
-import { GameLobby } from "./components/GameLobby";
-import { GameStage } from "./components/GameStage";
-import { UndercoverBoard } from "./components/UndercoverBoard";
+import { MatchPanel } from "./components/MatchPanel";
 import { useGameAudio } from "./components/useGameAudio";
-import { useWakeCue } from "./components/useWakeCue";
-import { WerewolfBoard } from "./components/WerewolfBoard";
 import { HowToPlayDialog } from "./tutorial/HowToPlayDialog";
 import { hasSeenTutorial, markTutorialSeen } from "./tutorial/tutorialScripts";
-import { useGameSession, type GameSessionApi } from "./useGameSession";
+import { useGameSession } from "./useGameSession";
 
 interface PartyGamesPageProps {
   locale: SupportedLocale;
@@ -29,6 +24,7 @@ interface PartyGamesPageProps {
   roomCode: string;
   bus: RoomBus;
   onlineIds: string[];
+  wake: WakeCue;
   externalMusicPlaying: boolean;
   onLocaleChange: (locale: SupportedLocale) => void;
 }
@@ -39,19 +35,19 @@ export function PartyGamesPage({
   roomCode,
   bus,
   onlineIds,
+  wake,
   externalMusicPlaying,
   onLocaleChange,
 }: PartyGamesPageProps) {
   const [godView, setGodView] = useState(false);
   const session = useGameSession(roomCode, bus, { godView });
   const [tutorial, setTutorial] = useState<GameKind | null>(null);
-  const [confirmEnd, setConfirmEnd] = useState(false);
-  const { pulsing, cue } = useWakeCue(session.wakeSignal);
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
 
   const envelope = session.data;
   const game = envelope?.game ?? null;
+  const side = envelope?.side ?? null;
   const wolfPhase = game?.play?.kind === "werewolf" ? game.play.phase : undefined;
   const phase =
     game?.play && "phase" in game.play ? game.play.phase : (game?.stage ?? null);
@@ -59,12 +55,12 @@ export function PartyGamesPage({
   const audio = useGameAudio(trackId, game?.kind ?? null, phase, externalMusicPlaying);
 
   // First visit to a game's waiting room: explain it before anything starts.
-  const lobbyKind = game?.stage === "lobby" ? game.kind : null;
+  const lobbyKind =
+    [game, side].find((m) => m?.stage === "lobby" && !hasSeenTutorial(user.id, m.kind))?.kind ??
+    null;
   useEffect(() => {
-    if (lobbyKind && !hasSeenTutorial(user.id, lobbyKind)) {
-      setTutorial(lobbyKind);
-    }
-  }, [lobbyKind, user.id]);
+    if (lobbyKind) setTutorial(lobbyKind);
+  }, [lobbyKind]);
 
   const closeTutorial = () => {
     if (tutorial) markTutorialSeen(user.id, tutorial);
@@ -95,16 +91,6 @@ export function PartyGamesPage({
     </div>
   ) : null;
 
-  const dialog = tutorial ? (
-    <HowToPlayDialog
-      locale={locale}
-      kind={tutorial}
-      limits={limitsOf(tutorial)}
-      onLocaleChange={onLocaleChange}
-      onClose={closeTutorial}
-    />
-  ) : null;
-
   if (!envelope) {
     return (
       <div className="party-container">
@@ -115,6 +101,41 @@ export function PartyGamesPage({
       </div>
     );
   }
+
+  const occupied = (kind: GameKind) => {
+    const current = slotFor(kind) === "side" ? side : game;
+    return current !== null && current.stage !== "finished";
+  };
+
+  const panel = (match: GameView) => (
+    <MatchPanel
+      // A new match starts with fresh selections and dialogs.
+      key={match.gameId}
+      locale={locale}
+      userId={user.id}
+      game={match}
+      session={session}
+      canControl={envelope.canControl}
+      onlineIds={onlineIds}
+      wake={wake}
+      onPeek={() => audio.playSfx("card_flip")}
+      tools={
+        <>
+          {howToButton(match.kind)}
+          {envelope.canUseGodView && match.stage === "playing" && slotFor(match.kind) === "main" ? (
+            <button
+              type="button"
+              className={`party-chip ${godView ? "party-chip--active" : ""}`}
+              aria-pressed={godView}
+              onClick={() => setGodView((g) => !g)}
+            >
+              {t(godView ? "games.godViewOn" : "games.godViewOff")}
+            </button>
+          ) : null}
+        </>
+      }
+    />
+  );
 
   const catalogCards = (
     <div className="party-grid">
@@ -135,7 +156,7 @@ export function PartyGamesPage({
             <span className="party-badge">{t("games.playersNeeded", { ...limits })}</span>
             <div className="party-row">
               {howToButton(kind)}
-              {envelope.canControl ? (
+              {envelope.canControl && !occupied(kind) ? (
                 <button
                   type="button"
                   className="party-btn party-btn--primary"
@@ -152,173 +173,53 @@ export function PartyGamesPage({
     </div>
   );
 
-  if (!game) {
-    return (
-      <div className="party-container">
-        <section className="party-card party-card--highlight">
-          <h1 className="party-h1">{t("games.title")}</h1>
+  // The next board game can be prepared as soon as this one is over.
+  const showCatalog = !game || (game.stage === "finished" && envelope.canControl);
+
+  return (
+    <div className="party-container">
+      <section
+        className={`party-card party-card--highlight ${game || side ? "games-intro--compact" : ""}`}
+      >
+        <h1 className="party-h1">{t("games.title")}</h1>
+        {!game ? (
           <p className="party-muted">
             {t(envelope.canControl ? "games.pickGame" : "games.waitHostOpen")}
           </p>
-          {errorBanner}
-        </section>
-        <GameAudioBar locale={locale} trackId={trackId} audio={audio} />
-        {catalogCards}
-        {dialog}
-      </div>
-    );
-  }
-
-  return (
-    <div className={`party-container ${pulsing ? "party-wake-pulse" : ""}`}>
-      <section className="party-card party-card--locked-bar">
-        <div className="party-row party-row--between">
-          <h1 className="party-h1">{t(GAME_TITLE_KEYS[game.kind])}</h1>
+        ) : null}
+        {/* Missions can start while a board game is running. */}
+        {game && !side && envelope.canControl && !showCatalog ? (
           <div className="party-row">
-            {howToButton(game.kind)}
-            {envelope.canUseGodView && game.stage === "playing" ? (
-              <button
-                type="button"
-                className={`party-chip ${godView ? "party-chip--active" : ""}`}
-                aria-pressed={godView}
-                onClick={() => setGodView((g) => !g)}
-              >
-                {t(godView ? "games.godViewOn" : "games.godViewOff")}
-              </button>
-            ) : null}
-            {envelope.canControl && game.stage === "playing" ? (
-              <button
-                type="button"
-                className="party-btn"
-                disabled={session.busy}
-                onClick={session.advance}
-              >
-                {t(game.kind === "trivia" ? "games.nextBtn" : "games.advanceBtn")}
-              </button>
-            ) : null}
-            {envelope.canControl ? (
-              <button
-                type="button"
-                className="party-btn party-btn--danger"
-                onClick={() => setConfirmEnd(true)}
-              >
-                {t(game.stage === "lobby" ? "games.closeLobbyBtn" : "games.endGameBtn")}
-              </button>
-            ) : null}
-          </div>
-        </div>
-        {errorBanner}
-      </section>
-
-      {game.stage === "lobby" ? (
-        <GameLobby
-          locale={locale}
-          userId={user.id}
-          game={game}
-          onlineIds={onlineIds}
-          canControl={envelope.canControl}
-          busy={session.busy}
-          onJoin={session.joinSeat}
-          onLeave={session.leaveSeat}
-          onRemove={session.removeSeat}
-          onStart={session.start}
-        />
-      ) : (
-        <ActiveMatch
-          locale={locale}
-          userId={user.id}
-          game={game}
-          session={session}
-          onPeek={() => audio.playSfx("card_flip")}
-          onTestCue={cue}
-        />
-      )}
-
-      {/* Below the match, so the action panel stays near the top of a phone screen. */}
-      <GameAudioBar locale={locale} trackId={trackId} audio={audio} />
-
-      {/* The next round can be prepared as soon as this one is over. */}
-      {game.stage === "finished" && envelope.canControl ? catalogCards : null}
-
-      <ConfirmModal
-        open={confirmEnd}
-        title={t("games.confirmEndTitle")}
-        description={t("games.confirmEndDesc")}
-        confirmLabel={t(game.stage === "lobby" ? "games.closeLobbyBtn" : "games.endGameBtn")}
-        cancelLabel={t("common.cancel")}
-        tone="danger"
-        onConfirm={() => {
-          setConfirmEnd(false);
-          session.end();
-        }}
-        onCancel={() => setConfirmEnd(false)}
-      />
-      {dialog}
-    </div>
-  );
-}
-
-function ActiveMatch({
-  locale,
-  userId,
-  game,
-  session,
-  onPeek,
-  onTestCue,
-}: {
-  locale: SupportedLocale;
-  userId: string;
-  game: GameView;
-  session: GameSessionApi;
-  onPeek: () => void;
-  onTestCue: () => void;
-}) {
-  const t = (key: string) => defaultLocalizer.t(locale, key);
-  const play = game.play!;
-  const onAct = game.stage === "playing" ? session.act : undefined;
-  const board = { locale, userId, busy: session.busy, onAct, onPeek };
-  const report = game.reports[locale];
-  const canReport = play.kind === "werewolf" || play.kind === "undercover";
-
-  return (
-    <>
-      <GameStage locale={locale} game={game} guidance={guidanceFor(game, userId)}>
-        {play.kind === "werewolf" && game.stage === "playing" ? (
-          <div className="party-row">
-            <button type="button" className="party-chip" onClick={onTestCue}>
-              {t("games.testCue")}
+            <button
+              type="button"
+              className="party-btn"
+              disabled={session.busy}
+              onClick={() => session.openLobby("missions")}
+            >
+              {t("games.openMissionsBtn")}
             </button>
           </div>
         ) : null}
-      </GameStage>
+        {errorBanner}
+      </section>
 
-      {game.stage === "finished" && canReport ? (
-        <section className="party-card party-card--highlight">
-          <div className="party-row party-row--between">
-            <h2 className="party-h2">{t("games.battleReportTitle")}</h2>
-            {!report ? (
-              <button
-                type="button"
-                className="party-btn party-btn--primary"
-                disabled={session.busy}
-                onClick={() => session.generateReport(locale)}
-              >
-                {t("games.generateReportBtn")}
-              </button>
-            ) : null}
-          </div>
-          {report ? <p role="status">{report}</p> : null}
-        </section>
-      ) : null}
+      {game ? panel(game) : null}
+      {side ? panel(side) : null}
 
-      {play.kind === "werewolf" ? <WerewolfBoard {...board} play={play} /> : null}
-      {play.kind === "undercover" ? <UndercoverBoard {...board} play={play} /> : null}
-      {play.kind === "missions" ? (
-        <MissionsBoard locale={locale} busy={session.busy} onAct={onAct} play={play} />
+      {/* Below the matches, so the action panel stays near the top of a phone screen. */}
+      <GameAudioBar locale={locale} trackId={trackId} audio={audio} />
+
+      {showCatalog ? catalogCards : null}
+
+      {tutorial ? (
+        <HowToPlayDialog
+          locale={locale}
+          kind={tutorial}
+          limits={limitsOf(tutorial)}
+          onLocaleChange={onLocaleChange}
+          onClose={closeTutorial}
+        />
       ) : null}
-      {play.kind === "trivia" ? (
-        <TriviaBoard locale={locale} busy={session.busy} onAct={onAct} play={play} />
-      ) : null}
-    </>
+    </div>
   );
 }

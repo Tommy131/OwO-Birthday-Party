@@ -11,7 +11,6 @@ interface RoomRow {
   status: "open" | "closed";
   schema_version: number;
   created_at: string;
-  cake_time_utc: string | null;
 }
 
 interface MemberJoinedRow {
@@ -137,14 +136,4 @@ export class SqliteRoomStore {
     }));
   }
 
-  getCakeTime(roomId: string): string | null {
-    const row = this.db.prepare("SELECT cake_time_utc FROM rooms WHERE id = ?").get(roomId) as
-      | { cake_time_utc: string | null }
-      | undefined;
-    return row?.cake_time_utc ?? null;
-  }
-
-  setCakeTime(roomId: string, cakeTimeUtc: string | null): void {
-    this.db.prepare("UPDATE rooms SET cake_time_utc = ? WHERE id = ?").run(cakeTimeUtc, roomId);
-  }
 }

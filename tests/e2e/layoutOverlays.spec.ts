@@ -26,6 +26,7 @@ async function openHostView(app: App, prepare?: (page: Page) => Promise<void>): 
     eventTitle: labels,
     eventTimeUtc: "2026-12-05T18:00:00.000Z",
     location: "Marienplatz 1",
+    locationCity: "Munich",
     welcomeMessage: labels,
   });
   const page = await app.openAs(app.party.host, { reducedMotion: "no-preference" });
@@ -89,6 +90,7 @@ test.describe("Overlay positioning", () => {
       })
     );
     await openModule(page, "Polaroid Wall");
+    await page.getByRole("button", { name: "Free wall" }).click();
     await page.getByRole("button", { name: "Full Screen Wall" }).click();
 
     await expectFillsViewport(page, ".polaroid-wall-stage--fullscreen");
@@ -105,6 +107,7 @@ test.describe("Overlay positioning", () => {
   test("confirm dialog stays visible inside native fullscreen", async ({ app }) => {
     const page = await openHostView(app);
     await openModule(page, "Polaroid Wall");
+    await page.getByRole("button", { name: "Free wall" }).click();
     await page.getByRole("button", { name: "Full Screen Wall" }).click();
     await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
 
@@ -134,6 +137,58 @@ test.describe("Overlay positioning", () => {
     expect(dialog.y + dialog.height).toBeLessThanOrEqual(viewport.height);
     // Centred in the viewport, not in the page content.
     expect(Math.abs(dialog.y + dialog.height / 2 - viewport.height / 2)).toBeLessThan(2);
+  });
+});
+
+test.describe("Photo wall height", () => {
+  /** Empty space left under an element, measured from the bottom of the window. */
+  async function gapBelow(page: Page, selector: string): Promise<number> {
+    const box = await boxOf(page.locator(selector));
+    return Math.round(page.viewportSize()!.height - (box.y + box.height));
+  }
+
+  for (const [width, height] of [
+    [1440, 900],
+    [2560, 1300],
+    [1024, 1366],
+  ] as const) {
+    test(`wall reaches the bottom of a ${width}×${height} window`, async ({ app, isMobile }) => {
+      test.skip(isMobile, "phones scroll below the toolbar and keep clear of the bottom bar");
+      const page = await openHostView(app);
+      await page.setViewportSize({ width, height });
+      await openModule(page, "Polaroid Wall");
+
+      // Only the page padding may remain under the board, and nothing may start scrolling.
+      await expect.poll(() => gapBelow(page, ".polaroid-board")).toBeLessThanOrEqual(32);
+      expect(await gapBelow(page, ".polaroid-board")).toBeGreaterThanOrEqual(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollHeight - document.documentElement.clientHeight
+        )
+      ).toBeLessThanOrEqual(0);
+
+      // Opening the composer pushes the board down but keeps it usable.
+      await page.getByRole("button", { name: "Snap & Post Polaroid" }).click();
+      expect((await boxOf(page.locator(".polaroid-board"))).height).toBeGreaterThanOrEqual(360);
+    });
+  }
+
+  test("an empty wall fills the window as well", async ({ app, isMobile }) => {
+    test.skip(isMobile, "phones scroll below the toolbar and keep clear of the bottom bar");
+    await app.party.openRoom([]);
+    const page = await app.openAs(app.party.host);
+    await openModule(page, "Polaroid Wall");
+    await expect.poll(() => gapBelow(page, ".polaroid-empty")).toBeLessThanOrEqual(32);
+  });
+
+  test("phones keep a tall board", async ({ app, isMobile }) => {
+    test.skip(!isMobile, "phone layout only");
+    const page = await openHostView(app);
+    await openModule(page, "Polaroid Wall");
+    // A phone opens the scrolling list; the free wall is one tap away.
+    await expect(page.locator(".polaroid-feed")).toBeVisible();
+    await page.getByRole("button", { name: "Free wall" }).click();
+    expect((await boxOf(page.locator(".polaroid-board"))).height).toBeGreaterThanOrEqual(560);
   });
 });
 

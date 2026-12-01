@@ -70,7 +70,7 @@ export class SqlitePhotoStore {
 
   listPhotosByRoom(roomId: string): StoredPhotoView[] {
     const rows = this.db
-      .prepare("SELECT * FROM photos WHERE room_id = ? ORDER BY z_index ASC, created_at DESC")
+      .prepare("SELECT * FROM photos WHERE room_id = ? ORDER BY created_at DESC, rowid DESC")
       .all(roomId) as unknown as PhotoRow[];
 
     if (rows.length === 0) {

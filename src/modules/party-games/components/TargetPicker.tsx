@@ -10,6 +10,8 @@ interface TargetPickerProps {
   /** Choice already stored on the server. */
   selectedId?: string | null | undefined;
   confirmLabel: string;
+  /** Extra line under a candidate, such as the clue they gave. */
+  hint?: ((userId: string) => string | null) | undefined;
   disabled?: boolean | undefined;
   onConfirm: (userId: string) => void;
   /** Optional second button, such as abstaining or skipping. */
@@ -22,6 +24,7 @@ export function TargetPicker({
   targetIds,
   selectedId = null,
   confirmLabel,
+  hint,
   disabled = false,
   onConfirm,
   skip,
@@ -40,6 +43,7 @@ export function TargetPicker({
           .filter((p) => targetIds.includes(p.userId))
           .map((p) => {
             const active = (choice ?? selectedId) === p.userId;
+            const extra = hint?.(p.userId);
             return (
               <button
                 key={p.userId}
@@ -49,12 +53,15 @@ export function TargetPicker({
                 disabled={disabled}
                 onClick={() => setPicked(p.userId)}
               >
-                <span className="party-mono">#{p.seat}</span> {p.name}
+                <span>
+                  <span className="party-mono">#{p.seat}</span> {p.name}
+                </span>
+                {extra ? <span className="game-targets__hint">{extra}</span> : null}
               </button>
             );
           })}
       </div>
-      <div className="party-row">
+      <div className="party-row game-targets__confirm">
         <button
           type="button"
           className="party-btn party-btn--primary"

@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { ConfirmModal } from "@core/ui/ConfirmModal";
 import {
   formatTimeSeconds,
   type PlayMode,
@@ -114,6 +115,7 @@ export function GlobalMusicDock({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState<{ id: string; title: string } | null>(null);
   const [, setTick] = useState(0);
 
   const hidden = disabled || !state;
@@ -426,7 +428,7 @@ export function GlobalMusicDock({
                           type="button"
                           className="party-chip"
                           aria-label={`${t("music.removeTrack")}: ${track.title}`}
-                          onClick={() => void run(player.removeTrack(track.id))}
+                          onClick={() => setPendingRemove({ id: track.id, title: track.title })}
                         >
                           ×
                         </button>
@@ -530,6 +532,19 @@ export function GlobalMusicDock({
           </div>
         </div>
       ) : null}
+      <ConfirmModal
+        open={pendingRemove !== null}
+        title={t("music.confirmRemoveTitle")}
+        description={t("music.confirmRemoveDesc", { title: pendingRemove?.title ?? "" })}
+        confirmLabel={t("music.removeTrack")}
+        cancelLabel={t("common.cancel")}
+        tone="danger"
+        onConfirm={() => {
+          if (pendingRemove) void run(player.removeTrack(pendingRemove.id));
+          setPendingRemove(null);
+        }}
+        onCancel={() => setPendingRemove(null)}
+      />
     </aside>
   );
 }

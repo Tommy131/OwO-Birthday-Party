@@ -1,0 +1,750 @@
+/* —— Opening the letter ——————————————————————————————————————————— */
+.letter-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-md) max(var(--space-lg), env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, var(--letter-backdrop-glow), var(--letter-backdrop) 68%);
+  animation: letterFadeIn 500ms var(--easing-standard) backwards;
+}
+
+.letter-intro--leaving {
+  animation: letterFadeOut 800ms var(--easing-exit) forwards;
+}
+
+.letter-intro__scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  perspective: 1600px;
+}
+
+.letter-intro__controls {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.letter-intro__skip {
+  color: var(--letter-control-text);
+  border-color: var(--letter-control-border);
+  background: transparent;
+}
+
+.envelope {
+  position: relative;
+  width: min(480px, 84vw);
+  aspect-ratio: 3 / 2;
+  max-height: 62vh;
+  perspective: 1200px;
+  filter: drop-shadow(var(--letter-shadow));
+  animation: envelopeArrive 1100ms var(--easing-spring) backwards;
+}
+
+.letter-intro--sealed .envelope {
+  animation: envelopeArrive 1100ms var(--easing-spring) backwards,
+    envelopeFloat 3.4s ease-in-out 1100ms infinite;
+}
+
+.envelope > * {
+  position: absolute;
+}
+
+.envelope__back {
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--envelope-inside), var(--envelope-shade));
+}
+
+.envelope__note {
+  inset: 9% 7% 12%;
+  z-index: 2;
+  display: grid;
+  place-items: start center;
+  padding: var(--space-md);
+  border-radius: 6px;
+  background: var(--letter-paper);
+  color: var(--letter-ink);
+  font-family: var(--font-family-title);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  transition: transform 1000ms var(--easing-spring);
+}
+
+.envelope__pocket {
+  inset: 0;
+  z-index: 3;
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(32deg, var(--envelope-front) 49.6%, transparent 50%),
+    linear-gradient(-32deg, var(--envelope-front-alt) 49.6%, transparent 50%),
+    linear-gradient(0deg, var(--envelope-shade), var(--envelope-front));
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+}
+
+.envelope__flap {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 62%;
+  z-index: 4;
+  background: linear-gradient(180deg, var(--envelope-front-alt), var(--envelope-shade));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform 850ms var(--easing-emphasized), z-index 0s 420ms;
+}
+
+.envelope__address {
+  left: 0;
+  right: 0;
+  bottom: 8%;
+  z-index: 4;
+  color: var(--envelope-ink);
+  font-family: var(--font-family-title);
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.envelope__seal {
+  left: 50%;
+  top: 60%;
+  z-index: 6;
+  width: clamp(56px, 18%, 84px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.letter-intro--sealed .envelope__seal {
+  animation: sealPulse 1.8s ease-in-out infinite;
+}
+
+.envelope__seal-half,
+.envelope__seal-mark {
+  position: absolute;
+  inset: 0;
+}
+
+.envelope__seal-half {
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, var(--wax-seal-shine), var(--wax-seal) 62%);
+  box-shadow: inset 0 0 0 4px var(--wax-seal-rim);
+  transition: transform 560ms var(--easing-exit), opacity 560ms var(--easing-exit);
+}
+
+.envelope__seal-half--left {
+  clip-path: polygon(0 0, 54% 0, 44% 36%, 58% 62%, 46% 100%, 0 100%);
+}
+
+.envelope__seal-half--right {
+  clip-path: polygon(54% 0, 100% 0, 100% 100%, 46% 100%, 58% 62%, 44% 36%);
+}
+
+.envelope__seal-mark {
+  display: grid;
+  place-items: center;
+  color: var(--wax-seal-mark);
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-bold);
+  transition: opacity 200ms linear;
+}
+
+/* Stage by stage: each rule keeps holding through the later stages. */
+.letter-intro:not(.letter-intro--sealed) .envelope__seal-half--left {
+  transform: translate(-70%, 90%) rotate(-55deg);
+  opacity: 0;
+}
+
+.letter-intro:not(.letter-intro--sealed) .envelope__seal-half--right {
+  transform: translate(70%, 90%) rotate(55deg);
+  opacity: 0;
+}
+
+.letter-intro:not(.letter-intro--sealed) .envelope__seal-mark {
+  opacity: 0;
+}
+
+:is(.letter-intro--opening, .letter-intro--sliding, .letter-intro--unfolding, .letter-intro--leaving)
+  .envelope__flap {
+  z-index: 1;
+  transform: rotateX(180deg);
+}
+
+:is(.letter-intro--sliding, .letter-intro--unfolding, .letter-intro--leaving) .envelope__note {
+  transform: translateY(-72%) scale(1.03);
+}
+
+:is(.letter-intro--unfolding, .letter-intro--leaving) .envelope {
+  animation: envelopeDrop 900ms var(--easing-exit) forwards;
+}
+
+.unfold {
+  position: absolute;
+  display: none;
+  width: min(430px, 88vw);
+  color: var(--letter-ink);
+  text-align: center;
+  transform-style: preserve-3d;
+  filter: drop-shadow(var(--letter-shadow));
+}
+
+:is(.letter-intro--unfolding, .letter-intro--leaving) .unfold {
+  display: grid;
+  animation: sheetRise 700ms var(--easing-spring) backwards;
+}
+
+.letter-intro--leaving .unfold {
+  animation: sheetDepart 800ms var(--easing-exit) forwards;
+}
+
+.unfold__panel {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-xs);
+  min-height: clamp(96px, 18vh, 150px);
+  padding: var(--space-md) var(--space-lg);
+  background: var(--letter-paper);
+  backface-visibility: hidden;
+}
+
+.unfold__panel--top {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-bottom: 1px dashed var(--letter-crease);
+  transform-origin: bottom center;
+}
+
+.unfold__panel--bottom {
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  border-top: 1px dashed var(--letter-crease);
+  transform-origin: top center;
+}
+
+.letter-intro--unfolding .unfold__panel--top {
+  animation: unfoldTop 800ms var(--easing-emphasized) 550ms backwards;
+}
+
+.letter-intro--unfolding .unfold__panel--bottom {
+  animation: unfoldBottom 800ms var(--easing-emphasized) 1200ms backwards;
+}
+
+.unfold__eyebrow,
+.invite-sheet__eyebrow {
+  font-size: var(--font-size-caption);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.unfold__eyebrow {
+  color: var(--letter-accent);
+}
+
+.unfold__title {
+  font-family: var(--font-family-title);
+  font-size: clamp(20px, 5vw, 30px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.unfold__welcome {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* Out of the grid flow, so the scene keeps the whole first row. */
+.letter-intro__sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.letter-intro__sparks span {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 6px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(var(--celebrate-gold), transparent);
+  opacity: 0;
+}
+
+:is(.letter-intro--breaking, .letter-intro--opening) .letter-intro__sparks span {
+  animation: sparkOut 1300ms var(--easing-entrance) calc(var(--i) * 18ms);
+}
+
+/* —— The invitation itself ——————————————————————————————————————— */
+.invite {
+  max-width: 760px;
+}
+
+.invite-sheet {
+  position: relative;
+  display: grid;
+  gap: var(--space-lg);
+  padding: clamp(var(--space-md), 5vw, var(--space-xl));
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-solid);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.invite-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent), var(--color-secondary));
+}
+
+.invite-sheet--enter > * {
+  animation: sheetItemIn 600ms var(--easing-spring) backwards;
+}
+
+.invite-sheet--enter > :nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.invite-sheet--enter > :nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.invite-sheet--enter > :nth-child(n + 4) {
+  animation-delay: 260ms;
+}
+
+.invite-sheet__header {
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: center;
+  text-align: center;
+}
+
+.invite-sheet__eyebrow {
+  color: var(--color-accent);
+}
+
+.invite-sheet__title {
+  margin: 0;
+  font-family: var(--font-family-title);
+  font-size: clamp(28px, 7vw, 44px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.invite-sheet__welcome {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--color-text-secondary);
+}
+
+.invite-facts {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+
+.invite-fact {
+  display: flex;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.invite-fact__icon {
+  font-size: 26px;
+}
+
+.invite-fact__label {
+  margin: 0;
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+}
+
+.invite-fact__value {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.invite-fact__note {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.invite-sheet__note {
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-border-strong);
+}
+
+.invite-sheet__summary {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.invite-sheet__replay {
+  justify-self: center;
+}
+
+.invite-rsvp,
+.invite-rsvp__form {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.invite-rsvp__main {
+  min-height: 56px;
+  font-size: 1.05rem;
+}
+
+.invite-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.invite-choice {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-xs);
+  min-height: 88px;
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-surface);
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard);
+}
+
+.invite-choice:hover {
+  transform: translateY(-2px);
+}
+
+.invite-choice--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-a10);
+}
+
+.invite-choice:focus-within {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.invite-choice__icon {
+  font-size: 30px;
+}
+
+/* —— Host form: wording and the privacy note span the whole row ———— */
+.invite-texts,
+.invite-privacy {
+  grid-column: 1 / -1;
+}
+
+/* —— "See you there" countdown ————————————————————————————————— */
+.celebrate-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  padding: 3px;
+  color: var(--celebrate-text);
+  box-shadow: var(--celebrate-shadow);
+  animation: celebrateIn 800ms var(--easing-spring) backwards;
+}
+
+/* A slowly turning ring of light forms the border. */
+.celebrate-card::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  z-index: -2;
+  background: conic-gradient(
+    var(--celebrate-gold),
+    var(--celebrate-pink),
+    var(--celebrate-violet),
+    var(--celebrate-cyan),
+    var(--celebrate-gold)
+  );
+  animation: celebrateSpin 7s linear infinite;
+}
+
+.celebrate-card::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: calc(var(--radius-lg) - 3px);
+  background: radial-gradient(circle at 50% 0%, var(--celebrate-glow), transparent 62%),
+    linear-gradient(160deg, var(--celebrate-from), var(--celebrate-to));
+}
+
+.celebrate-card__content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-md);
+  padding: var(--space-xl) var(--space-md);
+  text-align: center;
+}
+
+.celebrate-card__eyebrow {
+  font-size: var(--font-size-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--celebrate-gold);
+}
+
+.celebrate-card__title {
+  margin: 0;
+  font-family: var(--font-family-title);
+  font-size: clamp(22px, 5.5vw, 34px);
+  line-height: 1.2;
+}
+
+.celebrate-card__when {
+  margin: 0;
+  color: var(--celebrate-muted);
+}
+
+.celebrate-card__cake {
+  margin: 0;
+  font-size: 76px;
+  animation: celebrateBounce 1.2s ease-in-out infinite;
+}
+
+.celebrate-card__enter {
+  min-height: 52px;
+  border: 0;
+  background: linear-gradient(90deg, var(--celebrate-gold), var(--celebrate-pink));
+  color: var(--celebrate-button-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.celebrate-card__confetti,
+.celebrate-card__fireworks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.celebrate-card__confetti span {
+  position: absolute;
+  top: -12px;
+  left: calc(var(--i) * 3.9%);
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--celebrate-gold);
+  opacity: 0.8;
+  animation: confettiFall calc(4.2s + var(--i) * 0.13s) linear calc(var(--i) * -0.71s) infinite;
+}
+
+.celebrate-card__confetti span:nth-child(4n + 2) {
+  background: var(--celebrate-pink);
+}
+
+.celebrate-card__confetti span:nth-child(4n + 3) {
+  background: var(--celebrate-cyan);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.celebrate-card__confetti span:nth-child(4n) {
+  background: var(--celebrate-violet);
+}
+
+.celebrate-card__burst {
+  position: absolute;
+  left: calc(18% + var(--b) * 32%);
+  top: calc(26% + (var(--b) - 1) * (var(--b) - 1) * 14%);
+}
+
+.celebrate-card__burst i {
+  position: absolute;
+  width: 4px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(var(--celebrate-gold), transparent);
+  opacity: 0;
+  animation: fireworkRay 1.6s var(--easing-entrance) calc(var(--b) * 0.45s) 3;
+}
+
+.celebrate-card__burst:nth-child(2) i {
+  background: linear-gradient(var(--celebrate-pink), transparent);
+}
+
+.celebrate-card__burst:nth-child(3) i {
+  background: linear-gradient(var(--celebrate-cyan), transparent);
+}
+
+.celebrate-card .flip-countdown__label {
+  color: var(--celebrate-muted);
+}
+
+@keyframes letterFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes letterFadeOut {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes envelopeArrive {
+  from {
+    opacity: 0;
+    transform: translate(60vw, -70vh) rotate(38deg) scale(0.35);
+  }
+}
+
+@keyframes envelopeFloat {
+  50% {
+    transform: translateY(-10px) rotate(-1.2deg);
+  }
+}
+
+@keyframes envelopeDrop {
+  to {
+    opacity: 0;
+    transform: translateY(55vh) rotate(6deg) scale(0.8);
+  }
+}
+
+@keyframes sealPulse {
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+@keyframes sheetRise {
+  from {
+    opacity: 0;
+    transform: translateY(-16vh) scale(0.62);
+  }
+}
+
+@keyframes sheetDepart {
+  to {
+    opacity: 0;
+    transform: translateY(-4vh) scale(1.5);
+  }
+}
+
+@keyframes unfoldTop {
+  from {
+    transform: rotateX(-179deg);
+  }
+}
+
+@keyframes unfoldBottom {
+  from {
+    transform: rotateX(179deg);
+  }
+}
+
+@keyframes sparkOut {
+  0% {
+    opacity: 1;
+    transform: rotate(calc(var(--i) * 20deg)) translateY(-20px) scaleY(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 20deg)) translateY(-46vmin) scaleY(1.4);
+  }
+}
+
+@keyframes sheetItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes celebrateIn {
+  from {
+    opacity: 0;
+    transform: scale(0.86) translateY(24px);
+  }
+}
+
+@keyframes celebrateSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes celebrateBounce {
+  50% {
+    transform: translateY(-12px) scale(1.08);
+  }
+}
+
+@keyframes confettiFall {
+  to {
+    transform: translateY(560px) rotate(540deg);
+  }
+}
+
+@keyframes fireworkRay {
+  0% {
+    opacity: 1;
+    transform: rotate(calc(var(--r) * 30deg)) translateY(0) scaleY(0.3);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--r) * 30deg)) translateY(-74px) scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-intro,
+  .invite-sheet--enter > *,
+  .invite-choice,
+  .celebrate-card,
+  .celebrate-card::before,
+  .celebrate-card__cake {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .celebrate-card__confetti,
+  .celebrate-card__fireworks {
+    display: none;
+  }
+}

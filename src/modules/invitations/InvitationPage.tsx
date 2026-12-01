@@ -9,33 +9,53 @@ import type {
 } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
+import { formatDateTime } from "@core/i18n/formatDate";
 import { apiFetch } from "@app/apiClient";
+import { useCakeTime } from "@modules/countdown/useCakeTime";
 import { OsmLocationPreview } from "@modules/invitations/OsmLocationPicker";
+import { EnvelopeIntro, hasOpenedLetter, prefersReducedMotion } from "./EnvelopeIntro";
+import { PartyCountdownCard } from "./PartyCountdownCard";
+import "./invitation.css";
 
 interface InvitationPageProps {
   code: string;
   locale: SupportedLocale;
   user: UserProfile | null;
   onStartSsoLogin: (inviteCode: string) => void;
+  onEnterParty: () => void;
 }
+
+const CHOICES: ReadonlyArray<{ status: RsvpStatus; icon: string; key: string }> = [
+  { status: "attending", icon: "🥳", key: "invite.statusAttending" },
+  { status: "maybe", icon: "🤔", key: "invite.statusMaybe" },
+  { status: "declined", icon: "😢", key: "invite.statusDeclined" },
+];
 
 export function InvitationPage({
   code,
   locale,
   user,
   onStartSsoLogin,
+  onEnterParty,
 }: InvitationPageProps) {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [view, setView] = useState<PublicInvitation | null>(null);
+  const [savedStatus, setSavedStatus] = useState<RsvpStatus | null>(null);
   const [status, setStatus] = useState<RsvpStatus>("attending");
   const [dietaryNote, setDietaryNote] = useState("");
   const [wishMessage, setWishMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [justAccepted, setJustAccepted] = useState(false);
+  const [letterOpen, setLetterOpen] = useState(
+    () => !prefersReducedMotion() && !hasOpenedLetter(code)
+  );
+  const t = (key: string, params?: Record<string, string | number>) =>
+    defaultLocalizer.t(locale, key, params);
+  const userId = user?.id ?? null;
 
   const loadInvitation = useCallback(async () => {
-    setLoading(true);
     setErrorMsg(null);
     const res = await apiFetch<{ view: PublicInvitation; myRsvp: RsvpRecord | null }>(
       `/api/invitations/${encodeURIComponent(code)}`
@@ -48,23 +68,26 @@ export function InvitationPage({
     }
     setView(res.data.view);
     if (res.data.myRsvp) {
+      setSavedStatus(res.data.myRsvp.status);
       setStatus(res.data.myRsvp.status);
       setDietaryNote(res.data.myRsvp.dietaryNote);
       setWishMessage(res.data.myRsvp.wishMessage);
     }
     setLoading(false);
-  }, [code, locale]);
+    // The address depends on who is signed in, so reload when that changes.
+  }, [code, locale, userId]);
 
   useEffect(() => {
     void loadInvitation();
   }, [loadInvitation]);
+
+  const closeLetter = useCallback(() => setLetterOpen(false), []);
 
   const handleRsvpSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setSaveSuccess(false);
     setErrorMsg(null);
-
     const res = await apiFetch<{ rsvp: RsvpRecord }>(
       `/api/invitations/${encodeURIComponent(code)}/rsvp`,
       {
@@ -83,13 +106,19 @@ export function InvitationPage({
       return;
     }
     setSaveSuccess(true);
+    const accepted = status === "attending" && savedStatus !== "attending";
+    setJustAccepted(accepted);
+    setSavedStatus(status);
     await loadInvitation();
+    if (accepted) {
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
   };
 
   if (loading) {
     return (
       <section className="party-card" aria-busy="true">
-        <p role="status">{defaultLocalizer.t(locale, "common.loading")}</p>
+        <p role="status">{t("common.loading")}</p>
       </section>
     );
   }
@@ -97,149 +126,226 @@ export function InvitationPage({
   if (!view) {
     return (
       <section className="party-card">
-        <h1 className="party-h1">{defaultLocalizer.t(locale, "invite.pageTitle")}</h1>
+        <h1 className="party-h1">{t("invite.pageTitle")}</h1>
         <p className="party-banner party-banner--error" role="alert">
-          {errorMsg ?? defaultLocalizer.t(locale, "invite.notFound")}
+          {errorMsg ?? t("invite.notFound")}
         </p>
         <div className="party-row">
           <button type="button" className="party-btn" onClick={() => void loadInvitation()}>
-            {defaultLocalizer.t(locale, "common.retry")}
+            {t("common.retry")}
           </button>
         </div>
       </section>
     );
   }
 
+  const title = defaultLocalizer.pick(view.eventTitle, locale);
+  const welcome = defaultLocalizer.pick(view.welcomeMessage, locale);
+  const when = formatDateTime(locale, view.eventTimeUtc);
+  const { address } = view;
+
   return (
-    <div className="party-container">
-      <section className="party-card party-card--highlight">
-        <span className="party-badge party-mono">{view.code}</span>
-        <h1 className="party-h1">{defaultLocalizer.pick(view.eventTitle, locale)}</h1>
-        <p className="party-muted">{defaultLocalizer.pick(view.welcomeMessage, locale)}</p>
+    <div className="party-container invite">
+      {letterOpen ? (
+        <EnvelopeIntro
+          locale={locale}
+          code={view.code}
+          title={title}
+          welcome={welcome}
+          when={when}
+          city={view.locationCity}
+          onDone={closeLetter}
+        />
+      ) : null}
 
-        {view.customNoteHtml ? (
-          <div
-            className="rich-note-rendered party-banner"
-            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(view.customNoteHtml) }}
-          />
-        ) : null}
+      {user && savedStatus === "attending" && !letterOpen ? (
+        <AcceptedCountdown
+          locale={locale}
+          eventTimeUtc={view.eventTimeUtc}
+          justAccepted={justAccepted}
+          onEnterParty={onEnterParty}
+        />
+      ) : null}
 
-        <div className="party-grid">
-          <div className="party-banner">
-            <div className="party-label">{defaultLocalizer.t(locale, "invite.when")}</div>
-            <div className="party-mono">{new Date(view.eventTimeUtc).toLocaleString()}</div>
+      <article className={`invite-sheet ${letterOpen ? "" : "invite-sheet--enter"}`}>
+        <header className="invite-sheet__header">
+          <span className="invite-sheet__eyebrow">{t("invite.pageTitle")}</span>
+          <h1 className="invite-sheet__title">{title}</h1>
+          <p className="invite-sheet__welcome">{welcome}</p>
+        </header>
+
+        <div className="invite-facts">
+          <div className="invite-fact">
+            <span className="invite-fact__icon" aria-hidden="true">
+              🗓
+            </span>
+            <div>
+              <h2 className="invite-fact__label">{t("invite.when")}</h2>
+              <p className="invite-fact__value">{when}</p>
+            </div>
           </div>
-          <div className="party-banner">
-            <div className="party-label">{defaultLocalizer.t(locale, "invite.where")}</div>
-            <div>{view.location}</div>
-            {view.locationDisplayName && view.locationDisplayName !== view.location ? (
-              <p className="party-muted">{view.locationDisplayName}</p>
-            ) : null}
+          <div className="invite-fact">
+            <span className="invite-fact__icon" aria-hidden="true">
+              📍
+            </span>
+            <div>
+              <h2 className="invite-fact__label">{t("invite.where")}</h2>
+              {address ? (
+                <>
+                  <p className="invite-fact__value">{address.location}</p>
+                  {address.displayName && address.displayName !== address.location ? (
+                    <p className="invite-fact__note">{address.displayName}</p>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <p className="invite-fact__value">
+                    {view.locationCity || t("invite.cityUnknown")}
+                  </p>
+                  <p className="invite-fact__note">🔒 {t("invite.addressLocked")}</p>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
-        {view.locationLat !== null && view.locationLng !== null ? (
+        {address && address.lat !== null && address.lng !== null ? (
           <OsmLocationPreview
-            lat={view.locationLat}
-            lng={view.locationLng}
-            label={view.location}
+            lat={address.lat}
+            lng={address.lng}
+            label={address.location}
             locale={locale}
           />
         ) : null}
 
-        <p className="party-muted" role="status">
-          {defaultLocalizer.t(locale, "invite.summary", view.rsvpSummary)}
+        {view.customNoteHtml ? (
+          <div
+            className="rich-note-rendered invite-sheet__note"
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(view.customNoteHtml) }}
+          />
+        ) : null}
+
+        <p className="invite-sheet__summary" role="status">
+          {t("invite.summary", view.rsvpSummary)}
         </p>
-      </section>
 
-      {!user ? (
-        <section className="party-card">
-          <h2 className="party-h2">{defaultLocalizer.t(locale, "invite.rsvpTitle")}</h2>
-          <p className="party-banner">{defaultLocalizer.t(locale, "invite.registerPrompt")}</p>
-          <div className="party-row">
-            <button
-              type="button"
-              className="party-btn party-btn--primary"
-              onClick={() => onStartSsoLogin(view.code)}
-            >
-              {defaultLocalizer.t(locale, "auth.signInSso")}
-            </button>
-          </div>
-        </section>
-      ) : (
-        <section className="party-card">
-          <h2 className="party-h2">{defaultLocalizer.t(locale, "invite.rsvpTitle")}</h2>
-          {errorMsg ? (
-            <p className="party-banner party-banner--error" role="alert">
-              {errorMsg}
-            </p>
-          ) : null}
-          {saveSuccess ? (
-            <p className="party-banner party-banner--success" role="status">
-              {defaultLocalizer.t(locale, "invite.rsvpSaved")}
-            </p>
-          ) : null}
-
-          <form className="party-container" onSubmit={(e) => void handleRsvpSubmit(e)}>
-            <div className="party-field">
-              <label htmlFor="rsvp-status" className="party-label">
-                {defaultLocalizer.t(locale, "invite.rsvpTitle")}
-              </label>
-              <select
-                id="rsvp-status"
-                className="party-select"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as RsvpStatus)}
+        <section className="invite-rsvp" aria-labelledby="invite-rsvp-title">
+          <h2 id="invite-rsvp-title" className="party-h2">
+            {t("invite.rsvpTitle")}
+          </h2>
+          {!user ? (
+            <>
+              <p className="party-banner">{t("invite.registerPrompt")}</p>
+              <button
+                type="button"
+                className="party-btn party-btn--primary invite-rsvp__main"
+                onClick={() => onStartSsoLogin(view.code)}
               >
-                <option value="attending">
-                  {defaultLocalizer.t(locale, "invite.statusAttending")}
-                </option>
-                <option value="maybe">
-                  {defaultLocalizer.t(locale, "invite.statusMaybe")}
-                </option>
-                <option value="declined">
-                  {defaultLocalizer.t(locale, "invite.statusDeclined")}
-                </option>
-              </select>
-            </div>
-
-            <div className="party-field">
-              <label htmlFor="rsvp-dietary" className="party-label">
-                {defaultLocalizer.t(locale, "invite.dietaryLabel")}
-              </label>
-              <input
-                id="rsvp-dietary"
-                type="text"
-                className="party-input"
-                maxLength={300}
-                value={dietaryNote}
-                onChange={(e) => setDietaryNote(e.target.value)}
-              />
-            </div>
-
-            <div className="party-field">
-              <label htmlFor="rsvp-wish" className="party-label">
-                {defaultLocalizer.t(locale, "invite.wishLabel")}
-              </label>
-              <textarea
-                id="rsvp-wish"
-                className="party-textarea"
-                maxLength={600}
-                value={wishMessage}
-                onChange={(e) => setWishMessage(e.target.value)}
-              />
-            </div>
-
-            <div className="party-row">
-              <button type="submit" className="party-btn party-btn--primary" disabled={saving}>
-                {saving
-                  ? defaultLocalizer.t(locale, "common.loading")
-                  : defaultLocalizer.t(locale, "invite.submitRsvp")}
+                {t("auth.signInSso")}
               </button>
-            </div>
-          </form>
+            </>
+          ) : (
+            <form className="invite-rsvp__form" onSubmit={(e) => void handleRsvpSubmit(e)}>
+              <fieldset className="invite-choices">
+                <legend className="party-visually-hidden">{t("invite.rsvpTitle")}</legend>
+                {CHOICES.map((choice) => (
+                  <label
+                    key={choice.status}
+                    className={`invite-choice ${
+                      status === choice.status ? "invite-choice--active" : ""
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="rsvp-status"
+                      className="party-visually-hidden"
+                      value={choice.status}
+                      checked={status === choice.status}
+                      onChange={() => setStatus(choice.status)}
+                    />
+                    <span className="invite-choice__icon" aria-hidden="true">
+                      {choice.icon}
+                    </span>
+                    <span>{t(choice.key)}</span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <div className="party-field">
+                <label htmlFor="rsvp-dietary" className="party-label">
+                  {t("invite.dietaryLabel")}
+                </label>
+                <input
+                  id="rsvp-dietary"
+                  type="text"
+                  className="party-input"
+                  maxLength={300}
+                  value={dietaryNote}
+                  onChange={(e) => setDietaryNote(e.target.value)}
+                />
+              </div>
+
+              <div className="party-field">
+                <label htmlFor="rsvp-wish" className="party-label">
+                  {t("invite.wishLabel")}
+                </label>
+                <textarea
+                  id="rsvp-wish"
+                  className="party-textarea"
+                  maxLength={600}
+                  value={wishMessage}
+                  onChange={(e) => setWishMessage(e.target.value)}
+                />
+              </div>
+
+              {errorMsg ? (
+                <p className="party-banner party-banner--error" role="alert">
+                  {errorMsg}
+                </p>
+              ) : null}
+              {saveSuccess ? (
+                <p className="party-banner party-banner--success" role="status">
+                  {t("invite.rsvpSaved")}
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                className="party-btn party-btn--primary invite-rsvp__main"
+                disabled={saving}
+              >
+                {saving ? t("common.loading") : t("invite.submitRsvp")}
+              </button>
+              {savedStatus ? (
+                <button type="button" className="party-btn" onClick={onEnterParty}>
+                  {t("countdown.enterParty")}
+                </button>
+              ) : null}
+            </form>
+          )}
         </section>
-      )}
+
+        {!letterOpen && !prefersReducedMotion() ? (
+          <button
+            type="button"
+            className="party-chip invite-sheet__replay"
+            onClick={() => setLetterOpen(true)}
+          >
+            ✉️ {t("invite.replayLetter")}
+          </button>
+        ) : null}
+      </article>
     </div>
   );
+}
+
+/** Separate so the cake time is only requested for a signed-in guest who accepted. */
+function AcceptedCountdown(props: {
+  locale: SupportedLocale;
+  eventTimeUtc: string;
+  justAccepted: boolean;
+  onEnterParty: () => void;
+}) {
+  const { cakeTimeUtc } = useCakeTime();
+  return <PartyCountdownCard {...props} cakeTimeUtc={cakeTimeUtc} />;
 }

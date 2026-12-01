@@ -18,6 +18,7 @@ interface InvitationRow {
   location_lat: number | null;
   location_lng: number | null;
   location_display_name: string | null;
+  location_city: string;
   welcome_message_json: string;
   custom_note_html: string;
   expires_at: string | null;
@@ -50,6 +51,7 @@ function mapInvitation(row: InvitationRow): InvitationEntity {
     locationLat: row.location_lat ?? null,
     locationLng: row.location_lng ?? null,
     locationDisplayName: row.location_display_name ?? null,
+    locationCity: row.location_city ?? "",
     welcomeMessage: JSON.parse(row.welcome_message_json) as LocalizedTextMap,
     customNoteHtml: row.custom_note_html ?? "",
     expiresAt: row.expires_at,
@@ -86,6 +88,7 @@ export class SqliteInvitationStore {
     locationLat: number | null;
     locationLng: number | null;
     locationDisplayName: string | null;
+    locationCity: string;
     welcomeMessage: LocalizedTextMap;
     customNoteHtml: string;
     expiresAt: string | null;
@@ -96,9 +99,9 @@ export class SqliteInvitationStore {
       .prepare(
         `INSERT INTO invitations (
           id, code, host_user_id, event_title_json, event_time_utc, location,
-          location_lat, location_lng, location_display_name,
+          location_lat, location_lng, location_display_name, location_city,
           welcome_message_json, custom_note_html, expires_at, is_active, schema_version, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 3, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 3, ?)`
       )
       .run(
         id,
@@ -110,6 +113,7 @@ export class SqliteInvitationStore {
         input.locationLat,
         input.locationLng,
         input.locationDisplayName,
+        input.locationCity,
         JSON.stringify(input.welcomeMessage),
         input.customNoteHtml,
         input.expiresAt,
@@ -134,16 +138,6 @@ export class SqliteInvitationStore {
       .prepare("SELECT * FROM invitations WHERE host_user_id = ? ORDER BY created_at DESC")
       .all(hostUserId) as unknown as InvitationRow[];
     return rows.map(mapInvitation);
-  }
-
-  /** Event time of the newest active invitation; the default for the cake countdown. */
-  latestEventTime(): string | null {
-    const row = this.db
-      .prepare(
-        "SELECT event_time_utc FROM invitations WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1"
-      )
-      .get() as { event_time_utc: string } | undefined;
-    return row?.event_time_utc ?? null;
   }
 
   countRsvpSummary(invitationId: string): { attending: number; maybe: number; declined: number } {

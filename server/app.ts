@@ -33,6 +33,7 @@ import { SqliteRoomStore } from "./features/rooms/infrastructure/sqliteRoomStore
 import { registerRoomRoutes } from "./features/rooms/interface/httpRoutes.js";
 import { SetupService } from "./features/setup/application/setupService.js";
 import { SqliteSettingsStore } from "./features/setup/infrastructure/sqliteSettingsStore.js";
+import { registerCountdownRoutes } from "./features/setup/interface/countdownRoutes.js";
 import { registerSetupRoutes } from "./features/setup/interface/httpRoutes.js";
 import { loadConfig, type AppConfig } from "./framework/config.js";
 import { CURRENT_SCHEMA_VERSION, openDatabase } from "./framework/database.js";
@@ -100,7 +101,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const geocodingPort = deps.geocodingPort ?? new NominatimGeocodingClient(logger);
 
   const roomStore = new SqliteRoomStore(db);
-  const roomService = new RoomService(roomStore, () => invitationStore.latestEventTime());
+  const roomService = new RoomService(roomStore);
 
   const realtimeHub = new RealtimeHub(logger);
   lifecycle.register({
@@ -206,6 +207,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   }));
 
   registerSetupRoutes(fastify, setupService, authMiddleware);
+  registerCountdownRoutes(fastify, settingsStore, authMiddleware, realtimeHub);
   registerAuthRoutes(fastify, config, oidcService, authMiddleware);
   registerInvitationRoutes(fastify, invitationService, authMiddleware, geocodingPort);
   registerRoomRoutes(fastify, roomService, authMiddleware, realtimeHub, settingsStore, {

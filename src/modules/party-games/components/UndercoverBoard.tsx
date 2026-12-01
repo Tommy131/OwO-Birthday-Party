@@ -29,7 +29,16 @@ export function UndercoverBoard({
 }: UndercoverBoardProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
-  const [clue, setClue] = useState("");
+  // A draft belongs to one round; a timer or the host may move on before it is sent.
+  const [draft, setDraft] = useState({ round: play.round, text: "" });
+  const clue = draft.round === play.round ? draft.text : "";
+  const setClue = (text: string) => setDraft({ round: play.round, text });
+  const clueOf = (id: string) => {
+    const given = play.players
+      .find((p) => p.userId === id)
+      ?.clues.find((c) => c.round === play.round);
+    return given ? t("games.currentClue", { text: given.text || t("games.clueSpoken") }) : null;
+  };
   const prompt = play.prompt;
   const speaker = play.players.find((p) => p.userId === play.currentSpeakerId);
 
@@ -75,6 +84,7 @@ export function UndercoverBoard({
                   value={clue}
                   onChange={(e) => setClue(e.target.value)}
                 />
+                <p className="party-muted">{t("games.clueTimerHint")}</p>
                 <button type="submit" className="party-btn party-btn--primary" disabled={busy}>
                   {t(clue.trim() ? "games.submitClueBtn" : "games.action.saidAloud")}
                 </button>
@@ -82,6 +92,8 @@ export function UndercoverBoard({
             ) : null}
             {onAct && prompt?.action === "vote" ? (
               <TargetPicker
+                key={`${play.round}:${play.voteRound}`}
+                hint={clueOf}
                 locale={locale}
                 players={play.players}
                 targetIds={prompt.targetUserIds}

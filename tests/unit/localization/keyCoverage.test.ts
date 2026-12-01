@@ -61,19 +61,23 @@ describe("Locale coverage", () => {
 
   it("covers every phase, log entry and narration of the engines", () => {
     const phases = [
-      "night_guard", "night_wolf", "night_seer", "night_witch", "hunter_shot", "day_discuss",
+      "role_reveal", "night_guard", "night_wolf", "night_seer", "night_witch", "hunter_shot", "day_discuss",
       "day_vote", "peek", "clue", "vote", "game_over",
     ];
     const logs = [
       "night_deaths", "night_peaceful", "vote_runoff", "vote_none", "vote_out", "hunter_pass",
       "hunter_shot", "winner_good", "winner_werewolf", "winner_civilian", "winner_undercover",
     ];
+    const notes = [
+      "wolf_pack", "wolf_alone", "wolf_attacked", "wolf_no_target", "guard_protected",
+      "guard_skipped", "seer_wolf", "seer_good", "witch_saved", "witch_poisoned", "witch_passed",
+    ];
     const prompts = [
       "guard_protect", "wolf_vote", "seer_check", "witch_act", "hunter_shoot", "ready",
       "day_vote", "peek_done", "clue", "vote",
     ];
     const narrations = [
-      ...phases.slice(0, 7).map((p) => `werewolf.${p}`),
+      ...phases.slice(0, 8).map((p) => `werewolf.${p}`),
       "werewolf.dawnDeaths", "werewolf.dawnPeaceful", "werewolf.goodWins",
       "werewolf.werewolfWins", "undercover.peek", "undercover.clue", "undercover.vote",
       "undercover.civilianWins", "undercover.undercoverWins", "trivia.question",
@@ -84,6 +88,8 @@ describe("Locale coverage", () => {
       missing([
         ...phases.map((p) => `games.phase.${p}`),
         ...logs.map((l) => `games.log.${l}`),
+        ...notes.map((n) => `games.note.${n}`),
+        "games.guide.confirmRole",
         ...prompts.map((p) => `games.guide.${p}`),
         ...narrations.map((n) => `games.narrate.${n}`),
       ])

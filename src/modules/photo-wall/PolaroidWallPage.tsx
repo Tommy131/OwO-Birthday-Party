@@ -6,6 +6,7 @@ import { ConfirmModal } from "@core/ui/ConfirmModal";
 import type { ApiErrorBody } from "@app/apiClient";
 import {
   arrangeGridPolaroids,
+  computePolaroidFrameSize,
   scatterPolaroids,
 } from "@modules/photo-wall/domain/polaroidWallLogic";
 import { PhotoComposer } from "./PhotoComposer";
@@ -24,6 +25,13 @@ const MAX_ZOOM = 1.8;
 const DRAG_THRESHOLD_PX = 6;
 
 const clampZoom = (z: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(z.toFixed(3))));
+
+const HIGHLIGHT_MS = 8000;
+const PHONE_QUERY = "(max-width: 649px)";
+
+type WallView = "wall" | "list";
+
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 interface DragSession {
   kind: "photo" | "canvas";
@@ -46,6 +54,15 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
   const [exportOpen, setExportOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PolaroidPhotoItem | null>(null);
   const [actionError, setActionError] = useState<ApiErrorBody | null>(null);
+  // A phone starts with a scrolling list; the free wall is one tap away.
+  const [view, setView] = useState<WallView>(() =>
+    window.matchMedia(PHONE_QUERY).matches ? "list" : "wall"
+  );
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [pendingLayout, setPendingLayout] = useState<"scatter" | "grid" | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [arrivedId, setArrivedId] = useState<string | null>(null);
+  const knownPhotosRef = useRef<Set<string> | null>(null);
 
   // Fullscreen & virtual canvas pan/zoom
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -58,6 +75,9 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
   /** Active touch points on the board, for pinch zoom. */
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
+  /** Current view for handlers that outlive a render. */
+  const viewRef = useRef({ zoom: 1, pan: { x: 0, y: 0 } });
+  viewRef.current = { zoom, pan };
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
 
@@ -87,6 +107,26 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
     };
   }, [isFullscreen]);
 
+  /** Zooms so that the point under `anchor` (viewport pixels; default the centre) stays put. */
+  const zoomTo = (next: number, anchor?: { x: number; y: number }) => {
+    const rect = board?.getBoundingClientRect();
+    const { zoom: before, pan: origin } = viewRef.current;
+    const after = clampZoom(next);
+    if (!rect) {
+      setZoom(after);
+      return;
+    }
+    const ax = (anchor?.x ?? rect.left + rect.width / 2) - rect.left;
+    const ay = (anchor?.y ?? rect.top + rect.height / 2) - rect.top;
+    setPan({
+      x: Math.round(ax - ((ax - origin.x) / before) * after),
+      y: Math.round(ay - ((ay - origin.y) / before) * after),
+    });
+    setZoom(after);
+  };
+  const zoomToRef = useRef(zoomTo);
+  zoomToRef.current = zoomTo;
+
   // React registers wheel listeners as passive, which cannot stop the page from scrolling.
   useEffect(() => {
     if (!board) {
@@ -94,11 +134,64 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
     }
     const onWheel = (evt: WheelEvent) => {
       evt.preventDefault();
-      setZoom((z) => clampZoom(z * Math.exp(-evt.deltaY * 0.0012)));
+      zoomToRef.current(viewRef.current.zoom * Math.exp(-evt.deltaY * 0.0012), {
+        x: evt.clientX,
+        y: evt.clientY,
+      });
     };
     board.addEventListener("wheel", onWheel, { passive: false });
     return () => board.removeEventListener("wheel", onWheel);
   }, [board]);
+
+  /** Brings a photo into view: centred on the wall, scrolled to in the list. */
+  const focusPhoto = (photoId: string) => {
+    setHighlightId(photoId);
+    setArrivedId(null);
+    const photo = wall.photos.find((p) => p.id === photoId);
+    if (!photo) return;
+    if (view === "list" || !board) {
+      document
+        .getElementById(`polaroid-${photoId}`)
+        ?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      return;
+    }
+    const geom = computePolaroidFrameSize(photo.naturalWidth, photo.naturalHeight);
+    const rect = board.getBoundingClientRect();
+    const { zoom: z } = viewRef.current;
+    setPan({
+      x: Math.round(rect.width / 2 - (photo.x + geom.cardWidth / 2) * z),
+      y: Math.round(rect.height / 2 - (photo.y + geom.cardHeight / 2) * z),
+    });
+  };
+  const focusPhotoRef = useRef(focusPhoto);
+  focusPhotoRef.current = focusPhoto;
+
+  // A photo that arrives while the wall is open is marked; your own is shown right away.
+  useEffect(() => {
+    if (wall.loading) {
+      knownPhotosRef.current = null;
+      return;
+    }
+    const known = knownPhotosRef.current;
+    if (known) {
+      const fresh = wall.photos.find((p) => !known.has(p.id));
+      if (fresh) {
+        setHighlightId(fresh.id);
+        if (fresh.authorUserId === user.id) {
+          window.setTimeout(() => focusPhotoRef.current(fresh.id), 0);
+        } else {
+          setArrivedId(fresh.id);
+        }
+      }
+    }
+    knownPhotosRef.current = new Set(wall.photos.map((p) => p.id));
+  }, [wall.photos, wall.loading, user.id]);
+
+  useEffect(() => {
+    if (!highlightId) return;
+    const id = window.setTimeout(() => setHighlightId(null), HIGHLIGHT_MS);
+    return () => window.clearTimeout(id);
+  }, [highlightId]);
 
   const toggleFullscreen = async () => {
     if (!isFullscreen) {
@@ -142,7 +235,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
     }
     pointersRef.current.set(evt.pointerId, { x: evt.clientX, y: evt.clientY });
     if (pointersRef.current.size === 2) {
-      pinchRef.current = { distance: pinchDistance(), zoom };
+      pinchRef.current = { distance: pinchDistance(), zoom: viewRef.current.zoom };
       dragRef.current = null;
       evt.currentTarget.setPointerCapture(evt.pointerId);
       return;
@@ -169,7 +262,11 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
       pointersRef.current.set(evt.pointerId, { x: evt.clientX, y: evt.clientY });
       const pinch = pinchRef.current;
       if (pinch && pinch.distance > 0) {
-        setZoom(clampZoom(pinch.zoom * (pinchDistance() / pinch.distance)));
+        const [a, b] = [...pointersRef.current.values()];
+        zoomTo(
+          pinch.zoom * (pinchDistance() / pinch.distance),
+          a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : undefined
+        );
         return;
       }
     }
@@ -222,6 +319,16 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
       ? wall.photos
       : wall.photos.filter((p) => p.authorLocale === filterLocale);
   const shownError = actionError ?? wall.error;
+  const filteredOut = wall.photos.length > 0 && visiblePhotos.length === 0;
+
+  const applyLayout = (kind: "scatter" | "grid") => {
+    const layout =
+      kind === "scatter" ? scatterPolaroids(wall.photos) : arrangeGridPolaroids(wall.photos);
+    run(wall.arrange(layout, isHost));
+  };
+  // Rearranging for everybody is a big move; a private tidy-up needs no question.
+  const requestLayout = (kind: "scatter" | "grid") =>
+    isHost ? setPendingLayout(kind) : applyLayout(kind);
 
   return (
     <div
@@ -243,21 +350,40 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
             >
               {t("photoWall.uploadAction")}
             </button>
-            <button
-              type="button"
-              className="party-btn party-btn--accent"
-              onClick={() => void toggleFullscreen()}
-            >
-              {t(isFullscreen ? "photoWall.exitFullscreen" : "photoWall.enterFullscreen")}
-            </button>
+            <div className="party-row" role="group" aria-label={t("photoWall.viewLabel")}>
+              {(["list", "wall"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`party-chip ${view === mode ? "party-chip--active" : ""}`}
+                  aria-pressed={view === mode}
+                  onClick={() => setView(mode)}
+                >
+                  {t(mode === "list" ? "photoWall.viewList" : "photoWall.viewWall")}
+                </button>
+              ))}
+            </div>
+            {view === "wall" || isFullscreen ? (
+              <button
+                type="button"
+                className="party-btn party-btn--accent"
+                onClick={() => void toggleFullscreen()}
+              >
+                {t(isFullscreen ? "photoWall.exitFullscreen" : "photoWall.enterFullscreen")}
+              </button>
+            ) : null}
             <button type="button" className="party-btn" onClick={() => setExportOpen(true)}>
               {t("photoWall.exportAlbum")}
             </button>
           </div>
         </div>
 
-        <div className="party-row" style={{ justifyContent: "space-between" }}>
-          <div className="party-row" role="group" aria-label={t("common.language")}>
+        <div className="polaroid-toolbar__filters">
+          <div
+            className="party-row polaroid-filter"
+            role="group"
+            aria-label={t("photoWall.filterLabel")}
+          >
             <button
               type="button"
               className={`party-chip ${filterLocale === "all" ? "party-chip--active" : ""}`}
@@ -277,12 +403,26 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
             ))}
           </div>
 
-          <div className="party-row">
+          {view === "wall" ? (
+            <button
+              type="button"
+              className="party-chip polaroid-tools-toggle"
+              aria-expanded={toolsOpen}
+              onClick={() => setToolsOpen((open) => !open)}
+            >
+              {t("photoWall.viewTools")}
+            </button>
+          ) : null}
+
+          <div
+            className={`party-row polaroid-tools ${toolsOpen ? "" : "polaroid-tools--collapsed"}`}
+            hidden={view !== "wall"}
+          >
             <button
               type="button"
               className="party-chip"
               aria-label={t("photoWall.zoomOut")}
-              onClick={() => setZoom((z) => clampZoom(z - 0.15))}
+              onClick={() => zoomTo(viewRef.current.zoom - 0.15)}
             >
               −
             </button>
@@ -291,7 +431,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
               type="button"
               className="party-chip"
               aria-label={t("photoWall.zoomIn")}
-              onClick={() => setZoom((z) => clampZoom(z + 0.15))}
+              onClick={() => zoomTo(viewRef.current.zoom + 0.15)}
             >
               +
             </button>
@@ -309,7 +449,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
               type="button"
               className="party-chip"
               title={t(isHost ? "photoWall.layoutShared" : "photoWall.layoutLocal")}
-              onClick={() => run(wall.arrange(scatterPolaroids(wall.photos), isHost))}
+              onClick={() => requestLayout("scatter")}
             >
               {t("photoWall.scatterBtn")}
             </button>
@@ -317,7 +457,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
               type="button"
               className="party-chip"
               title={t(isHost ? "photoWall.layoutShared" : "photoWall.layoutLocal")}
-              onClick={() => run(wall.arrange(arrangeGridPolaroids(wall.photos), isHost))}
+              onClick={() => requestLayout("grid")}
             >
               {t("photoWall.gridBtn")}
             </button>
@@ -350,12 +490,50 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
         ) : null}
       </header>
 
+      {arrivedId ? (
+        <div className="polaroid-arrival" role="status">
+          <span>📸 {t("photoWall.newArrival")}</span>
+          <button
+            type="button"
+            className="party-btn party-btn--primary"
+            onClick={() => focusPhoto(arrivedId)}
+          >
+            {t("photoWall.showNewArrival")}
+          </button>
+        </div>
+      ) : null}
+
       {visiblePhotos.length === 0 ? (
-        <section className="party-card" style={{ margin: "var(--space-lg)" }}>
+        <section className="party-card polaroid-empty">
           <p className="party-muted" role="status">
-            {t(wall.loading ? "common.loading" : "photoWall.empty")}
+            {t(wall.loading ? "common.loading" : filteredOut ? "photoWall.emptyFilter" : "photoWall.empty")}
           </p>
+          {filteredOut ? (
+            <div className="party-row">
+              <button type="button" className="party-btn" onClick={() => setFilterLocale("all")}>
+                {t("photoWall.filterAll")}
+              </button>
+            </div>
+          ) : null}
         </section>
+      ) : view === "list" ? (
+        <div className="polaroid-feed">
+          {visiblePhotos.map((photo) => (
+            <PolaroidCard
+              key={photo.id}
+              locale={locale}
+              user={user}
+              photo={photo}
+              flow
+              highlight={highlightId === photo.id}
+              flipped={Boolean(flippedIds[photo.id])}
+              dragging={false}
+              onFlip={() => setFlippedIds((prev) => ({ ...prev, [photo.id]: !prev[photo.id] }))}
+              onReact={(reaction) => run(wall.react(photo.id, reaction))}
+              onDelete={() => setPendingDelete(photo)}
+            />
+          ))}
+        </div>
       ) : (
         <div
           ref={setBoard}
@@ -375,6 +553,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
                 locale={locale}
                 user={user}
                 photo={photo}
+                highlight={highlightId === photo.id}
                 flipped={Boolean(flippedIds[photo.id])}
                 dragging={draggingId === photo.id}
                 onPointerDown={(e) => handlePhotoPointerDown(e, photo)}
@@ -390,6 +569,20 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={pendingLayout !== null}
+        title={t("photoWall.confirmLayoutTitle")}
+        description={t("photoWall.confirmLayoutDesc")}
+        confirmLabel={t(pendingLayout === "scatter" ? "photoWall.scatterBtn" : "photoWall.gridBtn")}
+        cancelLabel={t("common.cancel")}
+        tone="danger"
+        onConfirm={() => {
+          if (pendingLayout) applyLayout(pendingLayout);
+          setPendingLayout(null);
+        }}
+        onCancel={() => setPendingLayout(null)}
+      />
 
       <ConfirmModal
         open={pendingDelete !== null}

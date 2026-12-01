@@ -14,6 +14,8 @@ export interface InvitationEntity {
   locationLat: number | null;
   locationLng: number | null;
   locationDisplayName: string | null;
+  /** The only part of the address that anonymous visitors may see. */
+  locationCity: string;
   welcomeMessage: LocalizedTextMap;
   customNoteHtml: string;
   expiresAt: string | null;
@@ -35,14 +37,35 @@ export interface RsvpRecord {
   updatedAt: string;
 }
 
+export interface InvitationAddress {
+  location: string;
+  lat: number | null;
+  lng: number | null;
+  displayName: string | null;
+}
+
+/** Detailed address data leaves the server only for signed-in viewers. */
+export function addressFor(
+  invitation: InvitationEntity,
+  signedIn: boolean
+): InvitationAddress | null {
+  return signedIn
+    ? {
+        location: invitation.location,
+        lat: invitation.locationLat,
+        lng: invitation.locationLng,
+        displayName: invitation.locationDisplayName,
+      }
+    : null;
+}
+
 export interface PublicInvitationView {
   code: string;
   eventTitle: LocalizedTextMap;
   eventTimeUtc: string;
-  location: string;
-  locationLat: number | null;
-  locationLng: number | null;
-  locationDisplayName: string | null;
+  locationCity: string;
+  /** Street-level address: `null` until the viewer is signed in. */
+  address: InvitationAddress | null;
   welcomeMessage: LocalizedTextMap;
   customNoteHtml: string;
   isExpired: boolean;

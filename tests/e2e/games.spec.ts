@@ -30,6 +30,8 @@ async function takeSeat(player: Page): Promise<void> {
   await expect(player.getByRole("button", { name: "Leave the game" })).toBeVisible();
 }
 
+const results = { count: 0 };
+
 /** Performs whatever the player's screen currently asks for. Returns false if nothing is open. */
 async function actIfAsked(player: Page): Promise<boolean> {
   const panel = player.locator(".game-turn-card__actions");
@@ -41,7 +43,15 @@ async function actIfAsked(player: Page): Promise<boolean> {
     }
     return false;
   };
+  // A private result is shown right after acting; dismissing it is part of playing.
+  const result = panel.locator(".game-result");
+  if (await result.count()) {
+    results.count += 1;
+    await result.getByRole("button", { name: "Got it" }).click();
+    return true;
+  }
   for (const name of [
+    "I have seen my role",
     "I have seen my word",
     "I said it out loud",
     "I am ready to vote",
@@ -74,7 +84,13 @@ async function playToTheEnd(host: Page, players: Page[]): Promise<void> {
     if (!acted) {
       await host.waitForTimeout(250);
       if (!(await report.isVisible())) {
+        // Skipping a phase asks for a second tap.
         await skip.click({ timeout: 2000 }).catch(() => {});
+        await host
+          .getByRole("dialog")
+          .getByRole("button", { name: "Skip waiting / next phase" })
+          .click({ timeout: 1000 })
+          .catch(() => {});
       }
     }
   }
@@ -116,9 +132,25 @@ test.describe("Party games", () => {
     await openLobby(host, "werewolf");
     for (const player of players) await takeSeat(player);
     await host.getByRole("button", { name: "Start game" }).click();
-    await expect(players[0]!.getByText("Night · Werewolves")).toBeVisible();
+
+    // Nobody is sent into the night before everyone has read their role.
+    for (const player of players) {
+      await expect(player.getByText("Read your role").first()).toBeVisible();
+      // Every role has the same private drawer, so having one gives nothing away.
+      await expect(player.locator(".game-private")).toHaveCount(1);
+    }
+    for (const player of players.slice(0, 5)) {
+      await player.getByRole("button", { name: "I have seen my role" }).click();
+    }
+    await expect(players[5]!.getByRole("button", { name: "I have seen my role" })).toBeEnabled();
+    await expect(players[0]!.getByText("Night · Werewolves")).toHaveCount(0);
+    await players[5]!.getByRole("button", { name: "I have seen my role" }).click();
+    await expect(players[0]!.getByText("Night · Werewolves").first()).toBeVisible();
+
+    results.count = 0;
     await playToTheEnd(host, players);
-    await expect(players[0]!.getByRole("heading", { level: 2 }).first()).toContainText(/win/i);
+    expect(results.count).toBeGreaterThan(0);
+    await expect(players[0]!.locator(".game-stage-hero h2")).toContainText(/win/i);
     expect(app.errors).toEqual([]);
   });
 

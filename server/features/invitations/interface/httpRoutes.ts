@@ -19,6 +19,7 @@ const createInvitationSchema = z.object({
   locationLat: z.number().min(-90).max(90).nullable().optional(),
   locationLng: z.number().min(-180).max(180).nullable().optional(),
   locationDisplayName: z.string().max(400).nullable().optional(),
+  locationCity: z.string().trim().min(1).max(80),
   welcomeMessage: localizedTextSchema,
   customNoteHtml: z.string().max(8000).optional(),
   expiresAt: z.string().datetime().nullable().optional(),

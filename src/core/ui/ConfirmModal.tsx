@@ -39,6 +39,7 @@ export function ConfirmModal({
   const titleId = useId();
   const descId = useId();
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const overlayHost = useSyncExternalStore(subscribeFullscreenChange, getOverlayHost);
 
@@ -56,6 +57,28 @@ export function ConfirmModal({
       if (evt.key === "Escape" && !busy) {
         evt.preventDefault();
         onCancel();
+        return;
+      }
+      // Tab stays inside the dialog: the page behind is inert while it is open.
+      if (evt.key !== "Tab") return;
+      const focusable = [
+        ...(dialogRef.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])"
+        ) ?? []),
+      ];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      if (!dialogRef.current?.contains(active)) {
+        evt.preventDefault();
+        first.focus();
+      } else if (evt.shiftKey && active === first) {
+        evt.preventDefault();
+        last.focus();
+      } else if (!evt.shiftKey && active === last) {
+        evt.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -81,6 +104,7 @@ export function ConfirmModal({
       }}
     >
       <div
+        ref={dialogRef}
         className="party-modal"
         role="dialog"
         aria-modal="true"

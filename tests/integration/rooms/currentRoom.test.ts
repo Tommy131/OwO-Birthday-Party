@@ -65,16 +65,19 @@ describe("Current party room, membership and presence", () => {
     );
   });
 
-  it("shares a countdown that defaults to the invitation time", async () => {
-    const code = await party.openRoom();
-    const url = `/api/rooms/${code}/countdown`;
-    expect((await party.call(party.guests[0]!, "GET", url)).json().data.source).toBe("none");
-    const refused = await party.call(party.guests[0]!, "PUT", url, { cakeTimeUtc: null });
-    expect(refused.statusCode).toBe(403);
+  it("shares one cake countdown that only the host sets", async () => {
+    const url = "/api/countdown";
+    const guest = party.guests[0]!;
+    expect((await party.call(guest, "GET", url)).json().data).toEqual({ cakeTimeUtc: null });
+    expect((await party.call(guest, "PUT", url, { cakeTimeUtc: null })).statusCode).toBe(403);
     const set = await party.call(party.host, "PUT", url, {
       cakeTimeUtc: "2026-12-05T21:00:00+01:00",
     });
-    expect(set.json().data).toEqual({ cakeTimeUtc: "2026-12-05T20:00:00.000Z", source: "room" });
+    expect(set.json().data).toEqual({ cakeTimeUtc: "2026-12-05T20:00:00.000Z" });
+    expect((await party.call(guest, "GET", url)).json().data.cakeTimeUtc).toBe(
+      "2026-12-05T20:00:00.000Z"
+    );
+    expect((await party.built.fastify.inject({ method: "GET", url })).statusCode).toBe(401);
   });
 
   it("reports who is online and rejects foreign origins", async () => {

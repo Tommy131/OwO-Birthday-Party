@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { stripPlaceholderTranslations } from "../features/photo-wall/domain/photo.js";
 
-export const CURRENT_SCHEMA_VERSION = 8;
+export const CURRENT_SCHEMA_VERSION = 9;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -187,6 +187,12 @@ export function migrateDatabase(db: DatabaseSync): void {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS side_game_sessions (
+      room_id TEXT PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE,
+      state_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS room_removed_members (
       room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -258,6 +264,9 @@ export function migrateDatabase(db: DatabaseSync): void {
   // v8 (expand only: an older release ignores these columns after a rollback)
   ensureColumn(db, "system_settings", "game_control_policy", "TEXT NOT NULL DEFAULT 'admin_only'");
   ensureColumn(db, "rooms", "cake_time_utc", "TEXT");
+  // v9: the city is public, the cake time belongs to the whole party (rooms.cake_time_utc unused)
+  ensureColumn(db, "invitations", "location_city", "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, "system_settings", "cake_time_utc", "TEXT");
 
   removePlaceholderTranslations(db);
 

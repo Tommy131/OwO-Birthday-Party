@@ -4,6 +4,7 @@ import { appError, err, ok, type Result } from "../../../framework/result.js";
 import type { AuthUser, SupportedLocale } from "../../auth/domain/types.js";
 import type { SqliteAuthStore } from "../../auth/infrastructure/sqliteAuthStore.js";
 import {
+  addressFor,
   generateInvitationCode,
   isInvitationExpired,
   type InvitationEntity,
@@ -21,6 +22,7 @@ export interface CreateInvitationInput {
   locationLat?: number | null | undefined;
   locationLng?: number | null | undefined;
   locationDisplayName?: string | null | undefined;
+  locationCity: string;
   welcomeMessage: LocalizedTextMap;
   customNoteHtml?: string | undefined;
   expiresAt?: string | null | undefined;
@@ -61,6 +63,7 @@ export class InvitationService {
       locationLat: input.locationLat ?? null,
       locationLng: input.locationLng ?? null,
       locationDisplayName: input.locationDisplayName?.trim() || null,
+      locationCity: input.locationCity.trim(),
       welcomeMessage: input.welcomeMessage,
       customNoteHtml: sanitizeRichHtml(input.customNoteHtml ?? ""),
       expiresAt: input.expiresAt ?? null,
@@ -93,10 +96,8 @@ export class InvitationService {
         code: invitation.code,
         eventTitle: invitation.eventTitle,
         eventTimeUtc: invitation.eventTimeUtc,
-        location: invitation.location,
-        locationLat: invitation.locationLat,
-        locationLng: invitation.locationLng,
-        locationDisplayName: invitation.locationDisplayName,
+        locationCity: invitation.locationCity,
+        address: addressFor(invitation, currentUser !== null),
         welcomeMessage: invitation.welcomeMessage,
         customNoteHtml: invitation.customNoteHtml,
         isExpired: isInvitationExpired(invitation.expiresAt),

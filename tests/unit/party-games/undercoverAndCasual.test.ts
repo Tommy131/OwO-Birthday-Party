@@ -18,6 +18,7 @@ import {
   type UndercoverState,
 } from "../../../server/features/party-games/domain/undercover.js";
 import { projectGame } from "../../../server/features/party-games/domain/views.js";
+import type { WerewolfState } from "../../../server/features/party-games/domain/werewolf.js";
 import { loadGameContent } from "../../../server/features/party-games/infrastructure/gameContentLoader.js";
 
 const content = loadGameContent();
@@ -83,11 +84,48 @@ describe("Lobby", () => {
       takeSeat(session, { userId: "late", name: "Late" }, playerLimits("undercover", content))
     ).toEqual({ ok: false, reason: "notInLobby" });
   });
+
+  it("lets late arrivals pick up missions while the board runs", () => {
+    const session = started("missions", 1);
+    const joined = takeSeat(
+      session,
+      { userId: "late", name: "Late" },
+      playerLimits("missions", content)
+    );
+    if (!joined.ok) throw new Error(joined.reason);
+    const claimed = applyEngineAction(
+      joined.session.engine!,
+      "late",
+      { type: "mission_toggle", missionId: content.missions[0]!.id },
+      env
+    );
+    expect(claimed.ok).toBe(true);
+  });
+
+  it("keeps the seats of the last match for the next lobby", () => {
+    const next = openLobby("g2", "undercover", [
+      { userId: "u3", name: "P3" },
+      { userId: "u1", name: "P1" },
+    ]);
+    expect(next.seats.map((s) => [s.userId, s.seat])).toEqual([
+      ["u3", 1],
+      ["u1", 2],
+    ]);
+  });
 });
 
 describe("Undercover rules", () => {
   it("scales the number of undercover players", () => {
     expect([4, 6, 7, 10, 11, 15].map(undercoverCountFor)).toEqual([1, 1, 2, 2, 3, 3]);
+  });
+
+  it("passes the turn on when the clue timer runs out", () => {
+    const s = peekAll(newMatch(4));
+    expect(s.autoAdvanceAt).toBe(s.timerEndsAt);
+    expect(s.autoAdvanceAt).toBeGreaterThan(env.now);
+    const next = advanceUndercover(s, env);
+    expect(next.turnIndex).toBe(1);
+    expect(finishClues(next).autoAdvanceAt).toBeNull();
   });
 
   it("enforces the speaking order", () => {
@@ -179,7 +217,7 @@ describe("Per-viewer privacy", () => {
     }).play!;
     if (wolfGame.kind !== "werewolf") throw new Error("wrong game");
     expect(wolfGame.players.every((p) => p.role === null)).toBe(true);
-    expect(wolfGame).toMatchObject({ wolves: null, seerChecks: null, witch: null, prompt: null });
+    expect(wolfGame).toMatchObject({ wolves: null, myNotes: null, witch: null, prompt: null });
     expect(JSON.stringify(wolfGame)).not.toMatch(/lastTargetId|savedTonight|wolfTargetId/);
   });
 
@@ -195,6 +233,18 @@ describe("Per-viewer privacy", () => {
           ? players.filter((p) => p.role === "werewolf").map((p) => p.userId)
           : [player.userId];
       expect(visible).toEqual(expected);
+    }
+  });
+
+  it("gives every player a notes list holding nothing of anybody else", () => {
+    const session = started("werewolf", 8);
+    const engine = session.engine as WerewolfState;
+    for (const player of engine.players) {
+      const play = projectGame(session, content, { userId: player.userId, godView: false }).play!;
+      if (play.kind !== "werewolf") throw new Error("wrong game");
+      const own = engine.notes.filter((n) => n.userId === player.userId);
+      expect(play.myNotes?.map((n) => n.id)).toEqual(own.map((n) => n.id));
+      expect(play.myNotes?.some((n) => "userId" in n || "ownerName" in n)).toBe(false);
     }
   });
 

@@ -12,9 +12,16 @@ import type {
 export const GAME_KINDS = ["werewolf", "undercover", "missions", "trivia"] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 export type GameStage = "lobby" | "playing" | "finished";
+/** Missions run beside the board games, so a room holds one match per slot. */
+export type GameSlot = "main" | "side";
+
+export function slotFor(kind: GameKind): GameSlot {
+  return kind === "missions" ? "side" : "main";
+}
 
 export type WerewolfRole = "werewolf" | "seer" | "witch" | "guard" | "hunter" | "villager";
 export type WerewolfPhase =
+  | "role_reveal"
   | "night_guard"
   | "night_wolf"
   | "night_seer"
@@ -87,6 +94,17 @@ export interface WerewolfPrompt {
   selectedUserId: string | null;
 }
 
+/** Something only its owner may read: a night result, or who the other wolves are. */
+export interface WerewolfNote {
+  id: string;
+  round: number;
+  /** Suffix of the `games.note.*` locale key. */
+  key: string;
+  names: string[];
+  /** Only set in the referee view. */
+  ownerName?: string;
+}
+
 export interface WerewolfView {
   kind: "werewolf";
   phase: WerewolfPhase;
@@ -97,9 +115,10 @@ export interface WerewolfView {
   myRole: WerewolfRole | null;
   prompt: WerewolfPrompt | null;
   wolves: { teammateIds: string[]; votes: Record<string, string> } | null;
-  seerChecks: Array<{ round: number; targetUserId: string; isWolf: boolean }> | null;
+  /** Every seated player has this list, so owning one reveals nothing; `null` for onlookers. */
+  myNotes: WerewolfNote[] | null;
   witch: { victimUserId: string | null; canSave: boolean; canPoison: boolean } | null;
-  /** Day-vote progress only; night progress would reveal who is still alive in a role. */
+  /** Day and role-confirmation progress only; night progress would reveal who is alive. */
   voteProgress: { submitted: number; total: number } | null;
   voteCandidateIds: string[] | null;
   lastVote: VoteResult | null;
@@ -197,7 +216,10 @@ export interface GameCatalogEntry {
 }
 
 export interface GameEnvelope {
+  /** The board game or quiz. */
   game: GameView | null;
+  /** The mission board, running alongside. */
+  side: GameView | null;
   catalog: GameCatalogEntry[];
   controlPolicy: GameControlPolicy;
   canControl: boolean;

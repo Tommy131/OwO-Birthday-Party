@@ -44,6 +44,20 @@ export class SqliteSettingsStore {
     return mapSettings(row);
   }
 
+  /** When the cake is cut; one moment for the whole party. */
+  getCakeTime(): string | null {
+    const row = this.db.prepare("SELECT cake_time_utc FROM system_settings WHERE id = 1").get() as
+      | { cake_time_utc: string | null }
+      | undefined;
+    return row?.cake_time_utc ?? null;
+  }
+
+  setCakeTime(cakeTimeUtc: string | null): void {
+    this.db
+      .prepare("UPDATE system_settings SET cake_time_utc = ? WHERE id = 1")
+      .run(cakeTimeUtc);
+  }
+
   saveSetup(input: UpdateSetupInput, markCompleted = true): SystemSettings {
     const now = new Date().toISOString();
     this.db

@@ -11,10 +11,6 @@ const createRoomSchema = z.object({
   name: z.string().min(1).max(100),
 });
 
-const countdownSchema = z.object({
-  cakeTimeUtc: z.string().datetime({ offset: true }).nullable(),
-});
-
 /** Lets other features clean up their room-scoped state. */
 export interface RoomLifecycleHooks {
   onClosed(room: RoomEntity): void;
@@ -121,27 +117,5 @@ export function registerRoomRoutes(
     return send(reply, res);
   });
 
-  app.get("/api/rooms/:code/countdown", guard, async (request, reply) =>
-    send(reply, roomService.getCountdown(request.authUser!, codeOf(request)))
-  );
 
-  app.put("/api/rooms/:code/countdown", guard, async (request, reply) => {
-    const parsed = countdownSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({
-        ok: false,
-        error: {
-          code: "VALIDATION_ERROR",
-          messageKey: "tv.invalidCakeTime",
-          message: "Invalid countdown time",
-        },
-      });
-    }
-    const code = codeOf(request);
-    const res = roomService.setCountdown(request.authUser!, code, parsed.data.cakeTimeUtc);
-    if (res.ok) {
-      realtimeHub.broadcastPublic(code, { type: "countdown.updated", payload: { ...res.data } });
-    }
-    return send(reply, res);
-  });
 }

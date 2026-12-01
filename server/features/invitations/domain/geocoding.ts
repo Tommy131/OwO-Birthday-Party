@@ -6,6 +6,8 @@ export interface GeoPlace {
   lat: number;
   lng: number;
   shortLabel: string;
+  /** City-level name, safe to show before sign-in. Empty if the map does not know it. */
+  city: string;
 }
 
 export interface GeocodingPort {

@@ -34,7 +34,9 @@ const [W1, W2, W3, W4, GUARD, SEER, WITCH, HUNTER, V1, V2, V3] = ROLES.map(
 
 function fixedGame(): WerewolfState {
   const state = createWerewolf(seats(11), findPreset(werewolfPresets, 11)!, env);
-  return { ...state, players: state.players.map((p, i) => ({ ...p, role: ROLES[i]! })) };
+  const players = state.players.map((p, i) => ({ ...p, role: ROLES[i]! }));
+  // Past the role confirmation, at the start of the first night.
+  return advanceWerewolf({ ...state, players, notes: [] }, env);
 }
 
 function act(state: WerewolfState, actor: string, action: GameAction): WerewolfState {
@@ -97,7 +99,50 @@ describe("Werewolf rules", () => {
 
   it("skips roles the preset does not use", () => {
     const state = createWerewolf(seats(6), findPreset(werewolfPresets, 6)!, env);
-    expect(state.phase).toBe("night_wolf");
+    expect(advanceWerewolf(state, env).phase).toBe("night_wolf");
+  });
+
+  it("starts the first night only after everyone confirmed their role", () => {
+    let s = createWerewolf(seats(6), findPreset(werewolfPresets, 6)!, env);
+    expect(s.phase).toBe("role_reveal");
+    expect(s.autoAdvanceAt).toBeNull();
+    for (const p of s.players.slice(0, 5)) {
+      s = act(s, p.userId, { type: "ready" });
+      expect(s.phase).toBe("role_reveal");
+    }
+    expect(refused(s, "u1", { type: "ready" })).toBe("alreadyDone");
+    s = act(s, "u6", { type: "ready" });
+    expect(s.phase).toBe("night_wolf");
+    expect(s.round).toBe(1);
+    expect(s.readyIds).toEqual([]);
+  });
+
+  it("introduces the wolves to each other in their private notes", () => {
+    const s = createWerewolf(seats(8), findPreset(werewolfPresets, 8)!, env);
+    const wolves = s.players.filter((p) => p.role === "werewolf");
+    expect(s.notes.map((n) => n.userId).sort()).toEqual(wolves.map((p) => p.userId).sort());
+    for (const note of s.notes) {
+      expect(note.key).toBe("wolf_pack");
+      expect(note.names).toHaveLength(wolves.length - 1);
+    }
+  });
+
+  it("writes each night result into its owner's notes only", () => {
+    const s = night(fixedGame(), { guard: V2, wolf: V1, save: true });
+    const keys = (id: string) => s.notes.filter((n) => n.userId === id).map((n) => n.key);
+    expect(keys(GUARD)).toEqual(["guard_protected"]);
+    expect(keys(W1)).toEqual(["wolf_attacked"]);
+    expect(keys(SEER)).toEqual(["seer_wolf"]);
+    expect(keys(WITCH)).toEqual(["witch_saved"]);
+    expect(keys(V3)).toEqual([]);
+    expect(s.notes.find((n) => n.userId === WITCH)!.names).toEqual(["P9"]);
+  });
+
+  it("ends the discussion by itself when the time is up", () => {
+    const s = night(fixedGame(), { wolf: V1 });
+    expect(s.phase).toBe("day_discuss");
+    expect(s.autoAdvanceAt).toBe(s.timerEndsAt);
+    expect(advanceWerewolf(s, env).phase).toBe("day_vote");
   });
 
   it("only lets the right living player act in the right phase", () => {

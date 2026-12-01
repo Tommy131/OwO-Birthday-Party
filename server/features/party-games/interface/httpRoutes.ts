@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { GAME_KINDS } from "../../../../src/domain/gameViews.js";
+import { GAME_KINDS, type GameSlot } from "../../../../src/domain/gameViews.js";
 import type { Result } from "../../../framework/result.js";
 import type { AuthMiddleware } from "../../auth/interface/httpRoutes.js";
 import type { PartyGameService, ViewOptions } from "../application/partyGameService.js";
@@ -34,6 +34,10 @@ const reportSchema = z.object({ locale: z.enum(["de", "en", "zh-CN", "id"]) });
 function viewOptions(request: FastifyRequest): ViewOptions {
   const query = (request.query ?? {}) as { godView?: string; audience?: string };
   return { godView: query.godView === "1", audience: query.audience === "1" };
+}
+
+function slotOf(request: FastifyRequest): GameSlot {
+  return (request.query as { slot?: string } | undefined)?.slot === "side" ? "side" : "main";
 }
 
 function send<T>(reply: FastifyReply, result: Result<T>, status = 200) {
@@ -82,23 +86,38 @@ export function registerPartyGameRoutes(
   });
 
   app.post("/api/rooms/:code/game/seat", guard, async (request, reply) =>
-    send(reply, games.joinSeat(request.authUser!, code(request), viewOptions(request)))
+    send(
+      reply,
+      games.joinSeat(request.authUser!, code(request), slotOf(request), viewOptions(request))
+    )
   );
 
   app.delete("/api/rooms/:code/game/seat", guard, async (request, reply) =>
-    send(reply, games.leaveSeat(request.authUser!, code(request), viewOptions(request)))
+    send(
+      reply,
+      games.leaveSeat(request.authUser!, code(request), slotOf(request), viewOptions(request))
+    )
   );
 
   app.delete("/api/rooms/:code/game/seats/:userId", guard, async (request, reply) => {
     const target = (request.params as { userId: string }).userId;
     return send(
       reply,
-      games.removeSeat(request.authUser!, code(request), target, viewOptions(request))
+      games.removeSeat(
+        request.authUser!,
+        code(request),
+        target,
+        slotOf(request),
+        viewOptions(request)
+      )
     );
   });
 
   app.post("/api/rooms/:code/game/start", guard, async (request, reply) =>
-    send(reply, games.start(request.authUser!, code(request), viewOptions(request)))
+    send(
+      reply,
+      games.start(request.authUser!, code(request), slotOf(request), viewOptions(request))
+    )
   );
 
   app.post("/api/rooms/:code/game/actions", guard, async (request, reply) => {
@@ -115,12 +134,18 @@ export function registerPartyGameRoutes(
     if (!body) return reply;
     return send(
       reply,
-      games.advance(request.authUser!, code(request), body.seq, viewOptions(request))
+      games.advance(
+        request.authUser!,
+        code(request),
+        body.seq,
+        slotOf(request),
+        viewOptions(request)
+      )
     );
   });
 
   app.post("/api/rooms/:code/game/end", guard, async (request, reply) =>
-    send(reply, games.end(request.authUser!, code(request), viewOptions(request)))
+    send(reply, games.end(request.authUser!, code(request), slotOf(request), viewOptions(request)))
   );
 
   app.post("/api/rooms/:code/game/report", guard, async (request, reply) => {

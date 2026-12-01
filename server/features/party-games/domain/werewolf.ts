@@ -1,6 +1,7 @@
 /**
  * Deterministic Werewolf rules.
  *
+ * Everyone first confirms having read their role.
  * Night: guard → werewolves → seer → witch (only roles present in the preset). A wolf victim dies
  * when guard and antidote agree (both or neither); guard plus antidote cancel each other out.
  * The witch uses at most one potion per night and may save herself only on the first night.
@@ -12,6 +13,7 @@ import type {
   GameLogEntry,
   GameSeat,
   VoteResult,
+  WerewolfNote,
   WerewolfPhase,
   WerewolfRole,
 } from "../../../../src/domain/gameViews.js";
@@ -57,6 +59,7 @@ export interface WerewolfState {
   wolfVotes: Record<string, string>;
   wolfTargetId: string | null;
   seerChecks: Array<{ round: number; targetUserId: string; isWolf: boolean }>;
+  notes: Array<WerewolfNote & { userId: string }>;
   witch: { saveUsed: boolean; poisonUsed: boolean; savedTonight: boolean; poisonTargetId: string | null };
   readyIds: string[];
   dayVotes: Record<string, string | null>;
@@ -66,7 +69,7 @@ export interface WerewolfState {
   pendingHunter: { userId: string; resume: "day" | "night" } | null;
   winner: "good" | "werewolf" | null;
   log: GameLogEntry[];
-  /** Set for night phases whose role cannot act, so timing does not reveal who is gone. */
+  /** The discussion limit, or a random delay for a night role that cannot act (hides who is gone). */
   autoAdvanceAt: number | null;
   timerEndsAt: number | null;
 }
@@ -134,6 +137,7 @@ export function createWerewolf(
     wolfVotes: {},
     wolfTargetId: null,
     seerChecks: [],
+    notes: [],
     witch: { saveUsed: false, poisonUsed: false, savedTonight: false, poisonTargetId: null },
     readyIds: [],
     dayVotes: {},
@@ -146,13 +150,33 @@ export function createWerewolf(
     autoAdvanceAt: null,
     timerEndsAt: null,
   };
-  return startNight(base, 1, env);
+  const wolves = base.players.filter((p) => p.role === "werewolf");
+  const briefed = wolves.reduce((state, wolf) => {
+    const mates = wolves.filter((p) => p.userId !== wolf.userId).map((p) => p.name);
+    return addNote(state, [wolf.userId], mates.length ? "wolf_pack" : "wolf_alone", mates);
+  }, base);
+  return enterPhase(briefed, "role_reveal", env);
+}
+
+function addNote(
+  state: WerewolfState,
+  userIds: readonly string[],
+  key: string,
+  names: string[] = []
+): WerewolfState {
+  const notes = [...state.notes];
+  for (const userId of userIds) {
+    notes.push({ id: `note-${notes.length + 1}`, userId, round: state.round, key, names });
+  }
+  return { ...state, notes };
 }
 
 /** Living players who can still do something in the given phase. */
 export function actorsFor(state: WerewolfState): WerewolfPlayer[] {
   const alive = state.players.filter((p) => p.alive);
   switch (state.phase) {
+    case "role_reveal":
+      return alive;
     case "night_guard":
       return alive.filter((p) => p.role === "guard");
     case "night_wolf":
@@ -181,6 +205,7 @@ function enterPhase(state: WerewolfState, phase: WerewolfPhase, env: EngineEnv):
     autoAdvanceAt: null,
     timerEndsAt: phase === "day_discuss" ? env.now + DISCUSSION_MS : null,
   };
+  next.autoAdvanceAt = next.timerEndsAt;
   if (isNightPhase(phase) && actorsFor(next).length === 0) {
     next.autoAdvanceAt =
       env.now + IDLE_PHASE_MIN_MS + Math.floor(env.rng() * IDLE_PHASE_SPREAD_MS);
@@ -282,7 +307,14 @@ function resolveNight(state: WerewolfState, env: EngineEnv): WerewolfState {
 
 function resolveWolfVote(state: WerewolfState, env: EngineEnv): WerewolfState {
   const { leaders } = tallyVotes(state.wolfVotes);
-  return nextNightPhase({ ...state, wolfTargetId: pickRandom(leaders, env.rng) ?? null }, env);
+  const wolfTargetId = pickRandom(leaders, env.rng) ?? null;
+  const noted = addNote(
+    { ...state, wolfTargetId },
+    actorsFor(state).map((p) => p.userId),
+    wolfTargetId ? "wolf_attacked" : "wolf_no_target",
+    wolfTargetId ? namesOf(state.players, [wolfTargetId]) : []
+  );
+  return nextNightPhase(noted, env);
 }
 
 function resolveDayVote(state: WerewolfState, env: EngineEnv): WerewolfState {
@@ -380,9 +412,13 @@ export function applyWerewolfAction(
       if (target && (!aliveTarget(target) || target === state.guard.lastTargetId)) {
         return reject("invalidTarget");
       }
-      return accept(
-        nextNightPhase({ ...state, guard: { targetId: target, lastTargetId: target } }, env)
+      const noted = addNote(
+        { ...state, guard: { targetId: target, lastTargetId: target } },
+        [actorId],
+        target ? "guard_protected" : "guard_skipped",
+        target ? namesOf(state.players, [target]) : []
       );
+      return accept(nextNightPhase(noted, env));
     }
     case "wolf_vote": {
       if (!allowed("night_wolf")) return reject("wrongPhase");
@@ -404,7 +440,13 @@ export function applyWerewolfAction(
         targetUserId: target.userId,
         isWolf: target.role === "werewolf",
       };
-      return accept(nextNightPhase({ ...state, seerChecks: [...state.seerChecks, check] }, env));
+      const noted = addNote(
+        { ...state, seerChecks: [...state.seerChecks, check] },
+        [actorId],
+        check.isWolf ? "seer_wolf" : "seer_good",
+        [target.name]
+      );
+      return accept(nextNightPhase(noted, env));
     }
     case "witch_act": {
       if (!allowed("night_witch")) return reject("wrongPhase");
@@ -415,20 +457,23 @@ export function applyWerewolfAction(
         if (state.witch.poisonUsed) return reject("potionUnavailable");
         if (!aliveTarget(poison) || poison === actorId) return reject("invalidTarget");
       }
-      return accept(
-        nextNightPhase(
-          {
-            ...state,
-            witch: {
-              saveUsed: state.witch.saveUsed || action.save,
-              poisonUsed: state.witch.poisonUsed || Boolean(poison),
-              savedTonight: action.save,
-              poisonTargetId: poison,
-            },
-          },
-          env
-        )
+      const used: WerewolfState = {
+        ...state,
+        witch: {
+          saveUsed: state.witch.saveUsed || action.save,
+          poisonUsed: state.witch.poisonUsed || Boolean(poison),
+          savedTonight: action.save,
+          poisonTargetId: poison,
+        },
+      };
+      const potionTarget = action.save ? state.wolfTargetId : poison;
+      const noted = addNote(
+        used,
+        [actorId],
+        action.save ? "witch_saved" : poison ? "witch_poisoned" : "witch_passed",
+        potionTarget ? namesOf(state.players, [potionTarget]) : []
       );
+      return accept(nextNightPhase(noted, env));
     }
     case "hunter_shoot": {
       if (!allowed("hunter_shot")) return reject("wrongPhase");
@@ -436,12 +481,15 @@ export function applyWerewolfAction(
       return accept(resolveHunterShot(state, action.targetUserId, env));
     }
     case "ready": {
-      if (!allowed("day_discuss")) return reject("wrongPhase");
+      const revealing = allowed("role_reveal");
+      if (!revealing && !allowed("day_discuss")) return reject("wrongPhase");
       if (state.readyIds.includes(actorId)) return reject("alreadyDone");
       const readyIds = [...state.readyIds, actorId];
       const next = { ...state, readyIds };
-      const everyone = actorsFor(next).every((p) => readyIds.includes(p.userId));
-      return accept(everyone ? enterPhase(next, "day_vote", env) : next);
+      if (!actorsFor(next).every((p) => readyIds.includes(p.userId))) return accept(next);
+      return accept(
+        revealing ? startNight(next, next.round, env) : enterPhase(next, "day_vote", env)
+      );
     }
     case "day_vote": {
       if (!allowed("day_vote")) return reject("wrongPhase");
@@ -469,6 +517,8 @@ export function applyWerewolfAction(
 /** Skip whoever has not acted yet and move on (host override or idle-phase timeout). */
 export function advanceWerewolf(state: WerewolfState, env: EngineEnv): WerewolfState {
   switch (state.phase) {
+    case "role_reveal":
+      return startNight(state, state.round, env);
     case "night_guard":
       return nextNightPhase({ ...state, guard: { targetId: null, lastTargetId: null } }, env);
     case "night_wolf":

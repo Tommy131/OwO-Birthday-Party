@@ -131,7 +131,7 @@ export function resolveBackdropForState(
   wolfPhase?: WerewolfPhase
 ): GameBackdropId {
   if (activeGame === "werewolf") {
-    if (wolfPhase?.startsWith("night_")) {
+    if (wolfPhase === "role_reveal" || wolfPhase?.startsWith("night_")) {
       return "werewolf_night";
     }
     return "werewolf_day";
@@ -153,7 +153,7 @@ export function resolveBgmForState(
     return "lobby";
   }
   if (activeGame === "werewolf") {
-    if (wolfPhase?.startsWith("night_")) {
+    if (wolfPhase === "role_reveal" || wolfPhase?.startsWith("night_")) {
       return "werewolf_night";
     }
     return "werewolf_day";

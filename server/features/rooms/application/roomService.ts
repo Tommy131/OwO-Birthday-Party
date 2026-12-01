@@ -15,19 +15,11 @@ export interface CurrentRooms {
   openRooms: RoomEntity[];
 }
 
-export interface CakeCountdown {
-  cakeTimeUtc: string | null;
-  source: "room" | "invitation" | "none";
-}
-
 const hostRequired = () =>
   err(appError("FORBIDDEN", "rooms.hostRequired", "Host permission required", 403));
 
 export class RoomService {
-  constructor(
-    private readonly roomStore: SqliteRoomStore,
-    private readonly defaultCakeTime: () => string | null = () => null
-  ) {}
+  constructor(private readonly roomStore: SqliteRoomStore) {}
 
   createRoom(hostUser: AuthUser, name: string): Result<RoomEntity> {
     const trimmed = name.trim();
@@ -107,31 +99,5 @@ export class RoomService {
     }
     this.roomStore.removeMember(room.data.id, targetUserId);
     return ok({ room: room.data, members: this.roomStore.listMembers(room.data.id) });
-  }
-
-  getCountdown(user: AuthUser, code: string): Result<CakeCountdown> {
-    const room = resolveRoomAccess(this.roomStore, user, code, "read");
-    if (!room.ok) return room;
-    return ok(this.countdownOf(room.data.id));
-  }
-
-  setCountdown(user: AuthUser, code: string, cakeTimeUtc: string | null): Result<CakeCountdown> {
-    if (user.role !== "host") return hostRequired();
-    const room = resolveRoomAccess(this.roomStore, user, code, "write");
-    if (!room.ok) return room;
-    this.roomStore.setCakeTime(
-      room.data.id,
-      cakeTimeUtc ? new Date(cakeTimeUtc).toISOString() : null
-    );
-    return ok(this.countdownOf(room.data.id));
-  }
-
-  private countdownOf(roomId: string): CakeCountdown {
-    const own = this.roomStore.getCakeTime(roomId);
-    if (own) return { cakeTimeUtc: own, source: "room" };
-    const fallback = this.defaultCakeTime();
-    return fallback
-      ? { cakeTimeUtc: fallback, source: "invitation" }
-      : { cakeTimeUtc: null, source: "none" };
   }
 }

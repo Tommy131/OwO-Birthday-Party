@@ -80,6 +80,9 @@ export function guidanceFor(game: GameView, viewerId: string): TextRef | null {
   }
   if (play.phase === "game_over") return null;
   if (play.prompt) {
+    if (play.kind === "werewolf" && play.phase === "role_reveal") {
+      return { key: play.prompt.submitted ? "games.guide.waitOthers" : "games.guide.confirmRole" };
+    }
     return { key: `games.guide.${play.prompt.action}` };
   }
   if (play.players.some((p) => p.userId === viewerId && !p.alive)) {

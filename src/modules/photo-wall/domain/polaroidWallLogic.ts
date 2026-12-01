@@ -9,7 +9,7 @@ export interface PolaroidFrameGeometry {
 
 const FRAME_PADDING_SIDE = 14;
 const FRAME_PADDING_TOP = 14;
-const FRAME_CHIN_HEIGHT = 110;
+const FRAME_CHIN_HEIGHT = 136;
 const MIN_PHOTO_DIM = 145;
 const MAX_PHOTO_WIDTH = 310;
 const MAX_PHOTO_HEIGHT = 310;
@@ -111,7 +111,7 @@ export function arrangeGridPolaroids(
   const startX = 70;
   const startY = 80;
   const colGap = 355;
-  const rowGap = 430;
+  const rowGap = 500;
   return photos.map((p, idx) => {
     const col = idx % columns;
     const row = Math.floor(idx / columns);
@@ -141,7 +141,7 @@ export function scatterPolaroids(
     const baseCol = idx % 3;
     const baseRow = Math.floor(idx / 3);
     const x = Math.round(60 + baseCol * 360 + (nextRand() - 0.5) * 110);
-    const y = Math.round(60 + baseRow * 410 + (nextRand() - 0.5) * 90);
+    const y = Math.round(60 + baseRow * 500 + (nextRand() - 0.5) * 90);
     const tiltDeg = Number(((nextRand() - 0.5) * 10).toFixed(1));
     return {
       ...p,

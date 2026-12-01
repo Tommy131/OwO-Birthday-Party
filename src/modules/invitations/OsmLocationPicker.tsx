@@ -10,6 +10,7 @@ export interface SelectedLocationValue {
   lat: number | null;
   lng: number | null;
   displayName: string | null;
+  city: string;
 }
 
 interface OsmLocationPickerProps {
@@ -74,6 +75,7 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
         location:
           latestValueRef.current.location ||
           `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+        city: latestValueRef.current.city,
         lat,
         lng,
         displayName: latestValueRef.current.displayName,
@@ -84,6 +86,7 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
       suppressSearchRef.current = true;
       latestOnChangeRef.current({
         location: res.data.place.displayName || res.data.place.shortLabel,
+        city: res.data.place.city,
         lat: res.data.place.lat,
         lng: res.data.place.lng,
         displayName: res.data.place.displayName,
@@ -92,6 +95,7 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
       suppressSearchRef.current = true;
       latestOnChangeRef.current({
         location: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+        city: "",
         lat,
         lng,
         displayName: null,
@@ -168,6 +172,7 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
     placeMarker(place.lat, place.lng, true);
     onChange({
       location: place.displayName || place.shortLabel,
+      city: place.city,
       lat: place.lat,
       lng: place.lng,
       displayName: place.displayName,
@@ -259,6 +264,21 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
           {geoWarning}
         </p>
       ) : null}
+
+      <div className="party-field">
+        <label htmlFor="invite-city" className="party-label">
+          {defaultLocalizer.t(locale, "hostInvite.cityLabel")}
+        </label>
+        <input
+          id="invite-city"
+          type="text"
+          className="party-input"
+          required
+          maxLength={80}
+          value={value.city}
+          onChange={(e) => onChange({ ...value, city: e.target.value })}
+        />
+      </div>
 
       <p className="party-muted">{defaultLocalizer.t(locale, "hostInvite.mapHint")}</p>
       <div ref={mapContainerRef} className="party-osm-map" />

@@ -106,11 +106,13 @@ export function createUndercover(
 }
 
 function enterPhase(state: UndercoverState, phase: UndercoverPhase, env: EngineEnv): UndercoverState {
+  const deadline = phase === "clue" ? env.now + CLUE_MS : null;
   return {
     ...state,
     phase,
     step: state.step + 1,
-    timerEndsAt: phase === "clue" ? env.now + CLUE_MS : null,
+    timerEndsAt: deadline,
+    autoAdvanceAt: deadline,
   };
 }
 

@@ -57,7 +57,7 @@ describe("polaroidWallLogic", () => {
 
     for (const geom of [portrait, square, landscape, wide]) {
       expect(geom.cardWidth).toBe(geom.photoWidth + 28);
-      expect(geom.cardHeight).toBe(geom.photoHeight + 124);
+      expect(geom.cardHeight).toBe(geom.photoHeight + 150);
     }
   });
 

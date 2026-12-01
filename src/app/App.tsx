@@ -18,8 +18,12 @@ import {
   subscribeSystemThemeChange,
 } from "@core/theme/themeStore";
 import { apiFetch, onSessionLost } from "@app/apiClient";
+import { AppAlerts } from "@app/AppAlerts";
 import { AppShell } from "@app/AppShell";
+import { extractCode, MODULE_PATHS, moduleFromPath } from "@app/routes";
 import { useLiveRoom } from "@app/useLiveRoom";
+import { useOpenLobby } from "@app/useOpenLobby";
+import { useWakeCue } from "@app/useWakeCue";
 import { HostInvitationsPanel } from "@modules/invitations/HostInvitationsPanel";
 import { InvitationPage } from "@modules/invitations/InvitationPage";
 import { GlobalMusicDock } from "@modules/music-player/GlobalMusicDock";
@@ -30,11 +34,6 @@ import { usePhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { PartyLobbyPage } from "@modules/rooms/PartyLobbyPage";
 import { SetupWizardPage } from "@modules/setup/SetupWizardPage";
 import { TvStagePage } from "@modules/tv-stage/TvStagePage";
-
-function extractCode(pathname: string, prefix: "invite" | "join"): string | null {
-  const match = new RegExp(`^/${prefix}/([A-Za-z0-9_-]+)`).exec(pathname);
-  return match?.[1] ?? null;
-}
 
 export function App() {
   const [queryParams] = useState(() => new URLSearchParams(window.location.search));
@@ -53,7 +52,9 @@ export function App() {
   const [joinCode] = useState<string | null>(() =>
     extractCode(window.location.pathname, "join")
   );
-  const [activeModule, setActiveModule] = useState<ModuleId>("lobby");
+  const [activeModule, setActiveModule] = useState<ModuleId>(() =>
+    moduleFromPath(window.location.pathname)
+  );
   const [globalMusicPlaying, setGlobalMusicPlaying] = useState(false);
   const [openJamSignal, setOpenJamSignal] = useState(0);
 
@@ -61,6 +62,8 @@ export function App() {
   const live = useLiveRoom(user, joinCode);
   const roomCode = live.room?.code ?? null;
   const wall = usePhotoWall(roomCode, live.bus);
+  const wake = useWakeCue(live.bus);
+  const openLobby = useOpenLobby(user ? roomCode : null, live.bus);
   const userRef = useRef(user);
   userRef.current = user;
 
@@ -103,7 +106,12 @@ export function App() {
   // Drop one-time query parameters and the join path once they have been read.
   useEffect(() => {
     if (queryParams.has("authError") || joinCode) {
-      window.history.replaceState({}, "", joinCode && !user ? `/join/${joinCode}` : "/");
+      const path = joinCode
+        ? user
+          ? "/"
+          : `/join/${joinCode}`
+        : window.location.pathname;
+      window.history.replaceState({}, "", path);
     }
   }, [queryParams, joinCode, user]);
 
@@ -117,6 +125,16 @@ export function App() {
       }),
     []
   );
+
+  // Back and forward move between pages without reloading the app.
+  useEffect(() => {
+    const handlePopState = () => {
+      setInviteCode(extractCode(window.location.pathname, "invite"));
+      setActiveModule(moduleFromPath(window.location.pathname));
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const handleLocaleChange = async (next: SupportedLocale) => {
     setLocale(next);
@@ -133,7 +151,7 @@ export function App() {
       ? `/invite/${targetInviteCode}`
       : joinCode
         ? `/join/${joinCode}`
-        : "/";
+        : MODULE_PATHS[activeModule];
     const params = new URLSearchParams({ lang: locale, returnTo });
     if (targetInviteCode) {
       params.set("invite", targetInviteCode);
@@ -152,11 +170,11 @@ export function App() {
   };
 
   const handleSelectModule = (id: ModuleId) => {
-    if (inviteCode) {
-      setInviteCode(null);
-      window.history.pushState({}, "", "/");
-    }
+    setInviteCode(null);
     setActiveModule(id);
+    if (window.location.pathname !== MODULE_PATHS[id]) {
+      window.history.pushState({}, "", MODULE_PATHS[id]);
+    }
   };
 
   const isInitialSetupActive =
@@ -184,7 +202,7 @@ export function App() {
               <button
                 type="button"
                 className="party-btn party-btn--primary"
-                onClick={() => setActiveModule("lobby")}
+                onClick={() => handleSelectModule("lobby")}
               >
                 {defaultLocalizer.t(locale, "rooms.gateButton")}
               </button>
@@ -211,6 +229,7 @@ export function App() {
           locale={locale}
           user={user}
           onStartSsoLogin={(code) => handleStartSsoLogin(code)}
+          onEnterParty={() => handleSelectModule("lobby")}
         />
       );
     }
@@ -265,6 +284,7 @@ export function App() {
             roomCode={roomCode}
             bus={live.bus}
             onlineIds={live.onlineIds}
+            wake={wake}
             externalMusicPlaying={globalMusicPlaying}
             onLocaleChange={(next) => void handleLocaleChange(next)}
           />
@@ -309,12 +329,24 @@ export function App() {
       onStartLogin={() => handleStartSsoLogin(inviteCode ?? undefined)}
       onSignOut={() => void handleSignOut()}
       sidebarLocked={isInitialSetupActive}
+      disconnected={Boolean(roomCode) && live.wsState !== "connected"}
       notice={
-        bootError ? (
-          <p className="party-banner party-banner--error" role="alert">
-            {errorText(locale, { messageKey: bootError })}
-          </p>
-        ) : null
+        <>
+          {bootError ? (
+            <p className="party-banner party-banner--error" role="alert">
+              {errorText(locale, { messageKey: bootError })}
+            </p>
+          ) : null}
+          <AppAlerts
+            locale={locale}
+            disconnected={Boolean(roomCode) && live.wsState !== "connected"}
+            onGamesPage={activeModule === "party-games" && !inviteCode}
+            wake={wake}
+            lobby={openLobby.lobby}
+            onDismissLobby={openLobby.dismiss}
+            onOpenGames={() => handleSelectModule("party-games")}
+          />
+        </>
       }
       floatingDock={
         <GlobalMusicDock

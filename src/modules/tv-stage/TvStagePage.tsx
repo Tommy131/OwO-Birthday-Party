@@ -8,13 +8,16 @@ import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import type { SharedPlayer } from "@modules/music-player/useSharedPlayer";
 import { MissionsBoard, TriviaBoard } from "@modules/party-games/components/CasualBoards";
 import { GameStage } from "@modules/party-games/components/GameStage";
-import { formatClock, useCountdown } from "@modules/party-games/components/useCountdown";
+import { FlipCountdown } from "@core/ui/FlipCountdown";
+import { useCountdown } from "@core/ui/useCountdown";
+import { CakeTimeEditor } from "@modules/countdown/CakeTimeEditor";
+import { useCakeTime } from "@modules/countdown/useCakeTime";
 import { UndercoverBoard } from "@modules/party-games/components/UndercoverBoard";
 import { WerewolfBoard } from "@modules/party-games/components/WerewolfBoard";
 import { GAME_TITLE_KEYS, narrationFor } from "@modules/party-games/domain/gameText";
 import { useGameSession } from "@modules/party-games/useGameSession";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
-import { useCakeCountdown } from "./useCakeCountdown";
+import { TvPresentation } from "./TvPresentation";
 import { useNarrator } from "./useNarrator";
 
 interface TvStagePageProps {
@@ -45,19 +48,21 @@ export function TvStagePage({
   const [flyingId, setFlyingId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(true);
   const [danmuText, setDanmuText] = useState("");
-  const [cakeInput, setCakeInput] = useState("");
   const [error, setError] = useState<ApiErrorBody | null>(null);
   const knownPhotosRef = useRef<Set<string> | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [presenting, setPresenting] = useState(false);
 
   const { photos, danmu } = wall;
   // The shared screen always shows the audience view, whoever is signed in on it.
   const { data } = useGameSession(roomCode, bus, { audience: true });
   const game = data?.game ?? null;
+  const side = data?.side ?? null;
   const narration = game ? narrationFor(game) : null;
   const narrationText = narration ? t(narration.key, narration.params) : null;
   const narrator = useNarrator(narrationText, locale);
-  const cake = useCakeCountdown(roomCode, bus);
-  const remaining = useCountdown(cake.countdown?.cakeTimeUtc ?? null);
+  const cake = useCakeTime(bus);
+  const remaining = useCountdown(cake.cakeTimeUtc);
 
   // A freshly posted Polaroid flies onto the stage immediately.
   useEffect(() => {
@@ -96,6 +101,31 @@ export function TvStagePage({
 
   const run = (outcome: Promise<ApiErrorBody | null>) => void outcome.then(setError);
 
+  // Presenting uses the browser's fullscreen where it exists and a fixed layer elsewhere (iOS).
+  const stopPresenting = () => {
+    setPresenting(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  };
+  const startPresenting = () => {
+    setPresenting(true);
+    void stageRef.current?.requestFullscreen?.().catch(() => {});
+  };
+  useEffect(() => {
+    if (!presenting) return;
+    const onChange = () => {
+      if (!document.fullscreenElement) setPresenting(false);
+    };
+    const onKey = (evt: KeyboardEvent) => {
+      if (evt.key === "Escape") stopPresenting();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [presenting]);
+
   const handleSubmitDanmu = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = danmuText.trim();
@@ -116,10 +146,34 @@ export function TvStagePage({
   const board = { locale, userId: "", busy: false };
 
   return (
-    <div className="party-container tv-stage">
+    <div
+      ref={stageRef}
+      className={`party-container tv-stage ${presenting ? "tv-stage--presenting" : ""}`}
+    >
+      {presenting ? (
+        <TvPresentation
+          locale={locale}
+          roomCode={roomCode}
+          game={game}
+          side={side}
+          photo={currentPhoto ?? null}
+          flying={flyingId === currentPhoto?.id}
+          remaining={remaining}
+          danmu={danmu}
+          exit={
+            <button type="button" className="party-btn" onClick={stopPresenting}>
+              {t("tv.exitPresent")}
+            </button>
+          }
+        />
+      ) : null}
+
       <section className="party-card party-card--highlight">
         <div className="party-row party-row--between">
           <h1 className="party-h1">{t("tv.title")}</h1>
+          <button type="button" className="party-btn party-btn--accent" onClick={startPresenting}>
+            {t("tv.present")}
+          </button>
           <button
             type="button"
             className={`party-chip ${narrator.enabled ? "party-chip--active" : ""}`}
@@ -151,8 +205,8 @@ export function TvStagePage({
       ) : null}
       {play?.kind === "werewolf" ? <WerewolfBoard {...board} play={play} /> : null}
       {play?.kind === "undercover" ? <UndercoverBoard {...board} play={play} /> : null}
-      {play?.kind === "missions" ? (
-        <MissionsBoard locale={locale} busy={false} play={play} />
+      {side?.play?.kind === "missions" ? (
+        <MissionsBoard locale={locale} busy={false} play={side.play} />
       ) : null}
       {play?.kind === "trivia" ? <TriviaBoard locale={locale} busy={false} play={play} /> : null}
 
@@ -208,46 +262,16 @@ export function TvStagePage({
 
         <section className="party-card">
           <h2 className="party-h2">{t("tv.countdownTitle")}</h2>
-          <div
-            className={`tv-countdown-clock party-mono ${remaining === 0 ? "party-wake-pulse" : ""}`}
-            role="timer"
-          >
-            {remaining === null
-              ? t("tv.countdownUnset")
-              : remaining === 0
-                ? `🎂 ${t("tv.cakeTimeBanner")}`
-                : formatClock(remaining)}
-          </div>
-          {isHost ? (
-            <form
-              className="party-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (cakeInput) run(cake.set(new Date(cakeInput).toISOString()));
-              }}
-            >
-              <input
-                type="datetime-local"
-                className="party-input tv-cake-input"
-                aria-label={t("tv.setCountdown")}
-                value={cakeInput}
-                onChange={(e) => setCakeInput(e.target.value)}
-              />
-              <button type="submit" className="party-chip" disabled={!cakeInput}>
-                {t("tv.setCountdown")}
-              </button>
-              <button
-                type="button"
-                className="party-chip"
-                onClick={() => run(cake.set(new Date().toISOString()))}
-              >
-                🎂 {t("tv.celebrateNow")}
-              </button>
-              <button type="button" className="party-chip" onClick={() => run(cake.set(null))}>
-                ↻ {t("tv.resetCountdown")}
-              </button>
-            </form>
-          ) : null}
+          {remaining === null ? (
+            <p className="party-banner">{t("tv.countdownUnset")}</p>
+          ) : remaining === 0 ? (
+            <div className="tv-countdown-clock party-mono party-wake-pulse" role="status">
+              🎂 {t("tv.cakeTimeBanner")}
+            </div>
+          ) : (
+            <FlipCountdown locale={locale} seconds={remaining} label={t("tv.countdownTitle")} />
+          )}
+          {isHost ? <CakeTimeEditor locale={locale} cake={cake} /> : null}
 
           <h3 className="party-label">{t("tv.danmuTitle")}</h3>
           <ul className="party-list" aria-live="polite">

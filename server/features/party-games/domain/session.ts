@@ -41,7 +41,7 @@ import {
   type WerewolfState,
 } from "./werewolf.js";
 
-export const SESSION_VERSION = 2;
+export const SESSION_VERSION = 3;
 
 export type EngineState = WerewolfState | UndercoverState | MissionsState | TriviaState;
 
@@ -83,20 +83,25 @@ export function playerLimits(kind: GameKind, content: GameContent): PlayerLimits
   }
 }
 
-export function openLobby(gameId: string, kind: GameKind): GameSession {
+/** `previous` are the players of the last match, who keep their seats for the next one. */
+export function openLobby(
+  gameId: string,
+  kind: GameKind,
+  previous: ReadonlyArray<{ userId: string; name: string }> = []
+): GameSession {
   return {
     version: SESSION_VERSION,
     gameId,
     kind,
     stage: "lobby",
-    seats: [],
+    seats: renumber(previous),
     startedAt: null,
     engine: null,
     reports: {},
   };
 }
 
-function renumber(seats: Array<{ userId: string; name: string }>): GameSeat[] {
+function renumber(seats: ReadonlyArray<{ userId: string; name: string }>): GameSeat[] {
   return seats.map((s, idx) => ({ userId: s.userId, name: s.name, seat: idx + 1 }));
 }
 
@@ -105,20 +110,37 @@ export function takeSeat(
   player: { userId: string; name: string },
   limits: PlayerLimits
 ): SessionResult {
-  if (session.stage !== "lobby") return { ok: false, reason: "notInLobby" };
+  if (!seatsAreOpen(session)) return { ok: false, reason: "notInLobby" };
   if (session.seats.some((s) => s.userId === player.userId)) return { ok: true, session };
   if (session.seats.length >= limits.max) return { ok: false, reason: "lobbyFull" };
-  return {
-    ok: true,
-    session: { ...session, seats: renumber([...session.seats, player]) },
-  };
+  return { ok: true, session: withSeats(session, [...session.seats, player]) };
+}
+
+/** Late arrivals may still pick up missions; every other game locks its seats at the start. */
+function seatsAreOpen(session: GameSession): boolean {
+  return (
+    session.stage === "lobby" || (session.stage === "playing" && session.kind === "missions")
+  );
+}
+
+function withSeats(
+  session: GameSession,
+  players: ReadonlyArray<{ userId: string; name: string }>
+): GameSession {
+  const seats = renumber(players);
+  const engine =
+    session.engine?.kind === "missions" ? { ...session.engine, players: seats } : session.engine;
+  return { ...session, seats, engine };
 }
 
 export function leaveSeat(session: GameSession, userId: string): SessionResult {
-  if (session.stage !== "lobby") return { ok: false, reason: "notInLobby" };
+  if (!seatsAreOpen(session)) return { ok: false, reason: "notInLobby" };
   return {
     ok: true,
-    session: { ...session, seats: renumber(session.seats.filter((s) => s.userId !== userId)) },
+    session: withSeats(
+      session,
+      session.seats.filter((s) => s.userId !== userId)
+    ),
   };
 }
 
