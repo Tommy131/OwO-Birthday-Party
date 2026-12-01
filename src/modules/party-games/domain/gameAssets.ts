@@ -25,6 +25,9 @@ export type GameSfxId =
   | "card_flip"
   | "clue_turn"
   | "spy_reveal"
+  | "mission_join"
+  | "mission_complete"
+  | "countdown_go"
   | "victory";
 
 export interface RoleVisualMeta {
@@ -35,6 +38,10 @@ export interface RoleVisualMeta {
 }
 
 export const GAME_CARD_BACK_URL = "/assets/games/roles/card-back.webp";
+export const MISSIONS_ASSETS = {
+  photoGoal: "/assets/games/missions/photo-goal.svg",
+  messageGoal: "/assets/games/missions/message-goal.svg",
+};
 export const UNDERCOVER_CARD_BACK_URL = "/assets/games/roles/undercover-card-back.webp";
 export const UNDERCOVER_WORD_CARD_URL = "/assets/games/roles/undercover-word-card.webp";
 
@@ -136,6 +143,9 @@ export const GAME_SFX_CLIPS: Record<GameSfxId, string> = {
   card_flip: "/assets/games/audio/sfx-card-flip.mp3",
   clue_turn: "/assets/games/audio/sfx-clue-turn.mp3",
   spy_reveal: "/assets/games/audio/sfx-spy-reveal.mp3",
+  mission_join: "/assets/games/audio/sfx-mission-join.wav",
+  mission_complete: "/assets/games/audio/sfx-mission-complete.wav",
+  countdown_go: "/assets/games/audio/sfx-countdown-go.wav",
   victory: "/assets/games/audio/sfx-victory.mp3",
 };
 
