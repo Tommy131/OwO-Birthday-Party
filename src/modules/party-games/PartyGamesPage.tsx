@@ -210,8 +210,6 @@ export function PartyGamesPage({
         {errorBanner}
       </section>
 
-      <GameAudioBar locale={locale} trackId={trackId} audio={audio} />
-
       {game.stage === "lobby" ? (
         <GameLobby
           locale={locale}
@@ -235,6 +233,9 @@ export function PartyGamesPage({
           onTestCue={cue}
         />
       )}
+
+      {/* Below the match, so the action panel stays near the top of a phone screen. */}
+      <GameAudioBar locale={locale} trackId={trackId} audio={audio} />
 
       {/* The next round can be prepared as soon as this one is over. */}
       {game.stage === "finished" && envelope.canControl ? catalogCards : null}
