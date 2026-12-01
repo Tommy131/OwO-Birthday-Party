@@ -1,0 +1,171 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const MOBILE_MAX_WIDTH = 649;
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+async function openHostView(page: Page): Promise<void> {
+  await page.goto("/?demo=1&lang=en");
+  await page.getByRole("button", { name: /2\. Host View/i }).click();
+  await expect(page.getByText(/BDAY26/)).toBeVisible();
+}
+
+async function openModule(page: Page, name: RegExp): Promise<void> {
+  await page.locator("nav").getByRole("button", { name }).click();
+}
+
+async function boxOf(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  return box as Box;
+}
+
+function intersects(a: Box, b: Box): boolean {
+  return (
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.height &&
+    b.y < a.y + a.height
+  );
+}
+
+/** True when every viewport corner hit-tests into the given layer. */
+async function coversViewportCorners(page: Page, selector: string): Promise<boolean> {
+  return page.evaluate((target) => {
+    const right = document.documentElement.clientWidth - 2;
+    const bottom = window.innerHeight - 2;
+    return [
+      [2, 2],
+      [right, 2],
+      [2, bottom],
+      [right, bottom],
+    ].every(([x, y]) => Boolean(document.elementFromPoint(x!, y!)?.closest(target)));
+  }, selector);
+}
+
+async function expectFillsViewport(page: Page, selector: string): Promise<void> {
+  const viewport = page.viewportSize()!;
+  await expect
+    .poll(async () => {
+      const box = await boxOf(page.locator(selector));
+      return [box.x, box.y, box.height].map(Math.round);
+    })
+    .toEqual([0, 0, viewport.height]);
+  expect(await coversViewportCorners(page, selector)).toBe(true);
+}
+
+test.describe("Overlay positioning", () => {
+  test("fallback fullscreen wall covers the viewport and keeps a usable board", async ({
+    page,
+  }) => {
+    // iPhone Safari has no element fullscreen: force the CSS fallback path.
+    await page.addInitScript(() => {
+      Element.prototype.requestFullscreen = () => Promise.reject(new Error("unsupported"));
+    });
+    await openHostView(page);
+    await openModule(page, /Polaroid Wall/i);
+    await page.getByRole("button", { name: "Full Screen Wall" }).click();
+
+    await expectFillsViewport(page, ".polaroid-wall-stage--fullscreen");
+    expect((await boxOf(page.locator(".polaroid-board"))).height).toBeGreaterThanOrEqual(320);
+
+    await page.getByRole("button", { name: "Export Memory Album" }).click();
+    await expectFillsViewport(page, ".party-modal-backdrop");
+    await page.locator(".party-modal").getByRole("button", { name: "Cancel" }).click();
+
+    await page.getByRole("button", { name: "Exit Full Screen" }).click();
+    await expect(page.locator(".polaroid-wall-stage--fullscreen")).toHaveCount(0);
+  });
+
+  test("confirm dialog stays visible inside native fullscreen", async ({ page }) => {
+    await openHostView(page);
+    await openModule(page, /Polaroid Wall/i);
+    await page.getByRole("button", { name: "Full Screen Wall" }).click();
+    await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+
+    await page.getByRole("button", { name: "Export Memory Album" }).click();
+    await expect(page.locator(".party-modal")).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        Boolean(document.fullscreenElement?.querySelector(".party-modal-backdrop"))
+      )
+    ).toBe(true);
+
+    await page.locator(".party-modal").getByRole("button", { name: "Cancel" }).click();
+    await expect(page.locator(".party-modal")).toHaveCount(0);
+  });
+
+  test("confirm dialog on a scrolled page covers the viewport and its chrome", async ({
+    page,
+  }) => {
+    await openHostView(page);
+    await openModule(page, /Invitations/i);
+    await page.getByRole("button", { name: "Void / Delete" }).first().click();
+
+    await expectFillsViewport(page, ".party-modal-backdrop");
+    const viewport = page.viewportSize()!;
+    const dialog = await boxOf(page.locator(".party-modal"));
+    expect(dialog.y).toBeGreaterThanOrEqual(0);
+    expect(dialog.y + dialog.height).toBeLessThanOrEqual(viewport.height);
+    // Centred in the viewport, not in the page content.
+    expect(Math.abs(dialog.y + dialog.height / 2 - viewport.height / 2)).toBeLessThan(2);
+  });
+});
+
+test.describe("Music dock footprint", () => {
+  test("collapsed dock stays out of the way and expands on demand", async ({ page }) => {
+    await openHostView(page);
+    const viewport = page.viewportSize()!;
+    const isMobile = viewport.width <= MOBILE_MAX_WIDTH;
+    const bar = page.locator(".music-dock__bar");
+    const volume = page.getByRole("slider", { name: "Music Volume" });
+
+    await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+    await expect(volume).toBeHidden();
+
+    const collapsed = await boxOf(bar);
+    if (isMobile) {
+      expect(collapsed.width).toBeLessThanOrEqual(120);
+      expect(collapsed.height).toBeLessThanOrEqual(64);
+      expect(intersects(collapsed, await boxOf(page.locator(".party-sidebar")))).toBe(false);
+    } else {
+      const main = await boxOf(page.locator(".party-main"));
+      expect(collapsed.x + collapsed.width).toBeLessThanOrEqual(main.x);
+      for (const navButton of await page.locator(".party-nav-btn").all()) {
+        expect(intersects(collapsed, await boxOf(navButton))).toBe(false);
+      }
+    }
+
+    const axeResults = await new AxeBuilder({ page })
+      .include(".music-dock")
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    expect(axeResults.violations).toEqual([]);
+
+    await page.getByRole("button", { name: /Playlist \/ Add/i }).click();
+    await expect(page.getByRole("button", { name: "Previous Track" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Next Track" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Spotify QR$/i })).toBeVisible();
+    if (!isMobile) {
+      await expect(volume).toBeVisible();
+    }
+
+    await page.getByRole("button", { name: "Collapse" }).click();
+    await expect(volume).toBeHidden();
+  });
+
+  test("short landscape screens keep every nav item clear of the dock", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openHostView(page);
+    const dock = await boxOf(page.locator(".music-dock__bar"));
+    for (const navButton of await page.locator(".party-nav-btn").all()) {
+      expect(intersects(dock, await boxOf(navButton))).toBe(false);
+    }
+  });
+});

@@ -65,6 +65,26 @@ interface GlobalMusicDockProps {
   autoOpenSpotifySignal?: number | undefined;
 }
 
+/** Shown in place of the text label while the dock is collapsed. */
+function DockIcon({ path }: { path: string }) {
+  return (
+    <svg
+      className="music-dock__btn-icon"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
 export function GlobalMusicDock({
   locale,
   disabled = false,
@@ -370,9 +390,12 @@ export function GlobalMusicDock({
         ? defaultLocalizer.t(locale, "music.modeShuffle")
         : defaultLocalizer.t(locale, "music.modeSequence");
 
+  // Collapsed by default so the floating player stays clear of page content.
+  const expanded = drawerOpen && !disabled;
+
   return (
     <aside
-      className={`music-dock ${disabled ? "music-dock--hidden" : ""}`}
+      className={`music-dock ${expanded ? "music-dock--expanded" : ""} ${disabled ? "music-dock--hidden" : ""}`}
       aria-label={defaultLocalizer.t(locale, "music.dockTitle")}
       aria-hidden={disabled ? "true" : undefined}
     >
@@ -387,7 +410,7 @@ export function GlobalMusicDock({
         onPause={() => setIsPlaying(false)}
       />
 
-      {drawerOpen && !disabled ? (
+      {expanded ? (
         <section className="music-dock__drawer" aria-label={defaultLocalizer.t(locale, "music.playlistBtn")}>
           <div className="music-sheet-handle" aria-hidden="true" />
           <div className="party-row" style={{ justifyContent: "space-between" }}>
@@ -603,7 +626,7 @@ export function GlobalMusicDock({
           <div className="music-dock__controls">
             <button
               type="button"
-              className="party-chip"
+              className="party-chip music-dock__skip"
               aria-label={defaultLocalizer.t(locale, "music.prev")}
               onClick={handlePrev}
             >
@@ -619,13 +642,16 @@ export function GlobalMusicDock({
               }
               onClick={handleTogglePlay}
             >
-              {isPlaying
-                ? defaultLocalizer.t(locale, "music.pause")
-                : defaultLocalizer.t(locale, "music.play")}
+              <DockIcon path={isPlaying ? "M8 5v14M16 5v14" : "M7 5l12 7-12 7z"} />
+              <span className="music-dock__btn-text">
+                {isPlaying
+                  ? defaultLocalizer.t(locale, "music.pause")
+                  : defaultLocalizer.t(locale, "music.play")}
+              </span>
             </button>
             <button
               type="button"
-              className="party-chip"
+              className="party-chip music-dock__skip"
               aria-label={defaultLocalizer.t(locale, "music.next")}
               onClick={handleNext}
             >
@@ -644,7 +670,7 @@ export function GlobalMusicDock({
             />
             <button
               type="button"
-              className={`party-chip party-chip--spotify ${drawerOpen && activeTab === "spotify" ? "party-chip--active" : ""}`}
+              className={`party-chip party-chip--spotify music-dock__spotify ${drawerOpen && activeTab === "spotify" ? "party-chip--active" : ""}`}
               aria-expanded={drawerOpen && activeTab === "spotify"}
               onClick={() => {
                 if (drawerOpen && activeTab === "spotify") {
@@ -670,7 +696,10 @@ export function GlobalMusicDock({
                 }
               }}
             >
-              {defaultLocalizer.t(locale, "music.playlistBtn")} ({tracks.length})
+              <DockIcon path="M4 6h11M4 12h11M4 18h7M19 17V8l2 1.5M19 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" />
+              <span className="music-dock__btn-text">
+                {defaultLocalizer.t(locale, "music.playlistBtn")} ({tracks.length})
+              </span>
             </button>
           </div>
         </div>

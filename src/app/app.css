@@ -222,11 +222,11 @@ body {
   font-weight: var(--font-weight-semibold);
 }
 
+/* No z-index here: a stacking context would trap fullscreen layers under the chrome. */
 .party-main {
   position: relative;
-  z-index: 5;
   grid-area: main;
-  padding: var(--space-lg) var(--space-lg) 112px;
+  padding: var(--space-lg);
   min-width: 0;
 }
 
@@ -749,7 +749,10 @@ body {
   inset: 0;
   z-index: 55;
   padding: var(--space-md);
-  background: var(--wall-board-bg);
+  background-color: var(--color-background);
+  background-image: linear-gradient(var(--wall-board-bg), var(--wall-board-bg));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .polaroid-toolbar {
@@ -787,8 +790,9 @@ body {
   user-select: none;
 }
 
+/* Short screens scroll the stage instead of squeezing the board away. */
 .polaroid-wall-stage--fullscreen .polaroid-board {
-  flex: 1 1 auto;
+  flex: 1 0 320px;
   height: auto;
 }
 
@@ -1209,12 +1213,13 @@ body {
 }
 
 /* Global Persistent Background Music Dock */
+/* Anchored to the sidebar side: collapsed it sits inside the chrome, never over content. */
 .music-dock {
   position: fixed;
-  right: var(--space-lg);
+  left: var(--space-md);
   bottom: var(--space-md);
   z-index: 45;
-  width: min(520px, calc(100vw - var(--space-lg) * 2));
+  width: min(520px, calc(100vw - var(--space-md) * 2));
   display: grid;
   gap: var(--space-sm);
   pointer-events: auto;
@@ -1670,13 +1675,17 @@ body {
   box-shadow: 0 0 14px var(--color-accent);
 }
 
+/*
+ * Entrance animations use `backwards`, never `both`/`forwards`: a retained transform
+ * or filter turns the element into the containing block of its fixed descendants.
+ */
 .party-view-transition {
-  animation: viewStageEnter 380ms var(--easing-spring) both;
+  animation: viewStageEnter 380ms var(--easing-spring) backwards;
 }
 
 .party-view-transition .party-container > .party-card,
 .party-view-transition .party-grid > * {
-  animation: cardCascadeIn 440ms var(--easing-spring) both;
+  animation: cardCascadeIn 440ms var(--easing-spring) backwards;
 }
 
 .party-view-transition .party-container > .party-card:nth-child(1),
@@ -1733,6 +1742,35 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs);
+}
+
+.music-dock__controls .party-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.music-dock__btn-icon {
+  display: none;
+}
+
+.music-dock:not(.music-dock--expanded) .music-dock__volume {
+  display: none;
+}
+
+.music-dock:not(.music-dock--expanded) .music-dock__btn-icon {
+  display: block;
+}
+
+/* Visually hidden, still part of the button's accessible name. */
+.music-dock:not(.music-dock--expanded) .music-dock__btn-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .music-dock__drawer {
@@ -1885,6 +1923,69 @@ body {
   }
 }
 
+/* Tablet / desktop: the collapsed player lives at the foot of the sidebar column. */
+@media (min-width: 650px) {
+  /* Lets the last nav items scroll clear of the player on short screens. */
+  .party-shell:has(.music-dock__bar) .party-sidebar {
+    padding-bottom: 168px;
+  }
+
+  .music-dock:not(.music-dock--expanded) {
+    width: calc(var(--sidebar-expanded) - var(--space-md) * 2);
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__bar {
+    padding: var(--space-sm);
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__info {
+    flex-basis: 100%;
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__time {
+    display: none;
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__controls .party-chip {
+    padding-inline: 0;
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__spotify {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Short landscape screens: a single row of controls leaves room for every nav item. */
+@media (min-width: 650px) and (max-height: 560px) {
+  .party-sidebar__title {
+    display: none;
+  }
+
+  .party-shell:has(.music-dock__bar) .party-sidebar {
+    padding-block: var(--space-sm) 80px;
+  }
+
+  .party-nav-list {
+    gap: var(--space-1);
+  }
+
+  .music-dock:not(.music-dock--expanded) {
+    bottom: var(--space-sm);
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__info,
+  .music-dock:not(.music-dock--expanded) .music-dock__spotify {
+    display: none;
+  }
+}
+
 @media (max-width: 649px) {
   .party-shell {
     grid-template-columns: minmax(0, 1fr);
@@ -2015,7 +2116,7 @@ body {
   }
 
   .party-main {
-    padding: 12px 12px 186px;
+    padding: 12px 12px 152px;
   }
 
   .party-card {
@@ -2049,6 +2150,27 @@ body {
     min-height: 36px;
     padding: 4px 9px;
     font-size: var(--font-size-caption);
+  }
+
+  /* Collapsed on phones: a two-button capsule above the bottom navigation. */
+  .music-dock:not(.music-dock--expanded) {
+    left: auto;
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__bar {
+    padding: var(--space-xs);
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__info,
+  .music-dock:not(.music-dock--expanded) .music-dock__skip,
+  .music-dock:not(.music-dock--expanded) .music-dock__spotify {
+    display: none;
+  }
+
+  .music-dock:not(.music-dock--expanded) .music-dock__controls .party-chip {
+    width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    padding: 0;
   }
 
   .music-dock__drawer {

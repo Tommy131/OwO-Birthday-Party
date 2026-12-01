@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 interface ConfirmModalProps {
   open: boolean;
@@ -11,6 +12,16 @@ interface ConfirmModalProps {
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
+}
+
+function subscribeFullscreenChange(onChange: () => void): () => void {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => document.removeEventListener("fullscreenchange", onChange);
+}
+
+/** Only the fullscreen element's subtree is painted, so the dialog must live inside it. */
+function getOverlayHost(): Element {
+  return document.fullscreenElement ?? document.body;
 }
 
 export function ConfirmModal({
@@ -29,6 +40,7 @@ export function ConfirmModal({
   const descId = useId();
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const overlayHost = useSyncExternalStore(subscribeFullscreenChange, getOverlayHost);
 
   useEffect(() => {
     if (!open) {
@@ -52,13 +64,13 @@ export function ConfirmModal({
       window.removeEventListener("keydown", handleKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, busy, onCancel]);
+  }, [open, busy, onCancel, overlayHost]);
 
   if (!open) {
     return null;
   }
 
-  return (
+  return createPortal(
     <div
       className="party-modal-backdrop"
       role="presentation"
@@ -106,6 +118,7 @@ export function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    overlayHost
   );
 }

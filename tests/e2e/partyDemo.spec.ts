@@ -42,7 +42,13 @@ test.describe("OwO Birthday Party Frontend Demo E2E", () => {
     await page.getByRole("button", { name: /Collapse/i }).click();
 
     // 2c. Open Spotify QR Jukebox: defaults to public Spotify App / Jam URL + official Spotify Code SVG (no 127.0.0.1), supports binding Jam link & LAN Web Queue origin
-    await page.getByRole("button", { name: /^Spotify QR$/i }).click();
+    // Phones collapse the dock to play + playlist, so Spotify is reached through the drawer tab.
+    if (page.viewportSize()!.width < 650) {
+      await page.getByRole("button", { name: /Playlist \/ Add/i }).click();
+      await page.getByRole("tab", { name: /Spotify/i }).click();
+    } else {
+      await page.getByRole("button", { name: /^Spotify QR$/i }).click();
+    }
     await expect(page.locator(".spotify-qr-img")).toHaveAttribute("src", /^data:image\/png/);
     await expect(page.locator(".spotify-qr-url")).toContainText("https://open.spotify.com/track/");
     await expect(page.locator(".spotify-code-img")).toHaveAttribute(
