@@ -52,7 +52,7 @@ export function MissionsBoard({
             const completed = play.completedIds.includes(mission.id);
             const progress = play.progress[mission.id];
             return (
-              <section key={mission.id} className="party-card">
+              <section key={mission.id} className={`party-card mission-goal-card${completed ? " mission-goal-card--complete" : ""}`}>
                 <h2 className="party-h2">{defaultLocalizer.pick(mission.title, locale)}</h2>
                 <p className="party-muted">{defaultLocalizer.pick(mission.detail, locale)}</p>
                 <div className="party-row">

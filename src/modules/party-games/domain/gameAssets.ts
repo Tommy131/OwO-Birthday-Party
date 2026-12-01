@@ -203,6 +203,9 @@ export function resolvePhaseSfx(
         return null;
     }
   }
+  if (activeGame === "missions" && nextPhase === "game_over") {
+    return "victory";
+  }
   if (nextPhase === "game_over") {
     return "victory";
   }

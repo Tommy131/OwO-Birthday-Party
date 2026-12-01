@@ -114,6 +114,23 @@ export function TvPresentation({
           </section>
 
           {board ? <Leaderboard locale={locale} entries={board.leaderboard.slice(0, 5)} /> : null}
+          {board ? (
+            <section className="party-card tv-presentation__missions" aria-live="polite">
+              <h2 className="party-h2">{t("games.missions")}</h2>
+              {board.missions.map((mission) => {
+                const progress = board.progress[mission.id];
+                const complete = board.completedIds.includes(mission.id);
+                return (
+                  <div key={mission.id} className={complete ? "mission-goal-card--complete" : ""}>
+                    <strong>{defaultLocalizer.pick(mission.title, locale)}</strong>
+                    <p className="party-muted">
+                      {complete ? t("games.missionGoalDone") : t("games.missionProgress", progress)}
+                    </p>
+                  </div>
+                );
+              })}
+            </section>
+          ) : null}
 
           <section className="party-card tv-presentation__danmu">
             <h2 className="party-h2">{t("tv.danmuTitle")}</h2>
