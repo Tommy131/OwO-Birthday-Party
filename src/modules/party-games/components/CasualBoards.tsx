@@ -1,6 +1,7 @@
 import type { GameAction, LeaderboardEntry, MissionsView, TriviaView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { missionAssetForId } from "@modules/party-games/domain/gameAssets";
 
 export function Leaderboard({
   locale,
@@ -53,6 +54,12 @@ export function MissionsBoard({
             const progress = play.progress[mission.id];
             return (
               <section key={mission.id} className={`party-card mission-goal-card${completed ? " mission-goal-card--complete" : ""}`}>
+                <img
+                  src={missionAssetForId(mission.id)}
+                  alt=""
+                  className="mission-goal-card__art"
+                  aria-hidden="true"
+                />
                 <h2 className="party-h2">{defaultLocalizer.pick(mission.title, locale)}</h2>
                 <p className="party-muted">{defaultLocalizer.pick(mission.detail, locale)}</p>
                 <div className="party-row">

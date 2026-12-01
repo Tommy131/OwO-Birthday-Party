@@ -14,6 +14,11 @@ import { GAME_DESC_KEYS, GAME_TITLE_KEYS } from "@modules/party-games/domain/gam
 import { GameAudioBar } from "./components/GameAudioBar";
 import { MatchPanel } from "./components/MatchPanel";
 import { useGameAudio } from "./components/useGameAudio";
+import {
+  checkMicPermission,
+  requestMicPermission,
+  type MicPermissionState,
+} from "./components/useVoiceInput";
 import { HowToPlayDialog } from "./tutorial/HowToPlayDialog";
 import { hasSeenTutorial, markTutorialSeen } from "./tutorial/tutorialScripts";
 import { useGameSession } from "./useGameSession";
@@ -40,22 +45,53 @@ export function PartyGamesPage({
   onLocaleChange,
 }: PartyGamesPageProps) {
   const [godView, setGodView] = useState(false);
-  const session = useGameSession(roomCode, bus, { godView });
+  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
+  const [micPermission, setMicPermission] = useState<MicPermissionState>("prompt");
+  const session = useGameSession(roomCode, bus, { godView, gameId: selectedGameId });
   const [tutorial, setTutorial] = useState<GameKind | null>(null);
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
 
+  useEffect(() => {
+    void checkMicPermission().then(setMicPermission);
+  }, []);
+
+  const ensureMicPermission = () => {
+    if (micPermission === "prompt") {
+      void requestMicPermission().then(setMicPermission);
+    }
+  };
+
   const envelope = session.data;
-  const game = envelope?.game ?? null;
+  const allGames = envelope?.games ?? [];
+  const boardGames = allGames.filter((g) => g.kind !== "missions");
   const side = envelope?.side ?? null;
+
+  const myActiveBoardGame = boardGames.find((g) => g.seated && g.stage !== "finished") ?? null;
+  const selectedGame = selectedGameId
+    ? allGames.find((g) => g.gameId === selectedGameId) ?? null
+    : null;
+  const singleOpenLobby =
+    !myActiveBoardGame &&
+    !selectedGame &&
+    boardGames.length === 1 &&
+    boardGames[0]!.stage === "lobby"
+      ? boardGames[0]!
+      : null;
+  const focusedGame = myActiveBoardGame ?? selectedGame ?? singleOpenLobby;
+
+  const audioGame = focusedGame ?? side;
   const activePhase =
-    game?.play?.kind === "werewolf" || game?.play?.kind === "undercover"
-      ? game.play.phase
+    audioGame?.play?.kind === "werewolf" || audioGame?.play?.kind === "undercover"
+      ? audioGame.play.phase
       : undefined;
   const phase =
-    game?.play && "phase" in game.play ? game.play.phase : (game?.stage ?? null);
-  const trackId = resolveBgmForState(game?.kind ?? null, activePhase);
-  const audio = useGameAudio(trackId, game?.kind ?? null, phase, externalMusicPlaying);
+    audioGame?.play && "phase" in audioGame.play
+      ? audioGame.play.phase
+      : (audioGame?.stage ?? null);
+  const trackId = resolveBgmForState(audioGame?.kind ?? null, activePhase);
+  const audio = useGameAudio(trackId, audioGame?.kind ?? null, phase, externalMusicPlaying);
+
   const missionStateRef = useRef<{ submitted: number; completed: number } | null>(null);
   useEffect(() => {
     const play = side?.play;
@@ -71,10 +107,10 @@ export function PartyGamesPage({
     missionStateRef.current = { submitted, completed };
   }, [side?.play, audio]);
 
-  // First visit to a game's waiting room: explain it before anything starts.
+  // First visit to a focused game's waiting room: explain it before anything starts.
   const lobbyKind =
-    [game, side].find((m) => m?.stage === "lobby" && !hasSeenTutorial(user.id, m.kind))?.kind ??
-    null;
+    [focusedGame, side].find((m) => m?.stage === "lobby" && !hasSeenTutorial(user.id, m.kind))
+      ?.kind ?? null;
   useEffect(() => {
     if (lobbyKind) setTutorial(lobbyKind);
   }, [lobbyKind]);
@@ -119,99 +155,200 @@ export function PartyGamesPage({
     );
   }
 
-  const occupied = (kind: GameKind) => {
-    const current = slotFor(kind) === "side" ? side : game;
-    return current !== null && current.stage !== "finished";
+  // Only missions has a single active slot per room; board games can run concurrently.
+  const isMissionsOccupied = side !== null && side.stage !== "finished";
+
+  const handleOpenLobby = async (kind: GameKind, playAgainGameId?: string) => {
+    if (kind === "werewolf" || kind === "undercover") {
+      ensureMicPermission();
+    }
+    const createdId = await session.openLobby(kind, playAgainGameId);
+    if (createdId && kind !== "missions") {
+      setSelectedGameId(createdId);
+    }
   };
 
-  const panel = (match: GameView) => (
-    <MatchPanel
-      // A new match starts with fresh selections and dialogs.
-      key={match.gameId}
-      locale={locale}
-      userId={user.id}
-      game={match}
-      session={session}
-      canControl={envelope.canControl}
-      onlineIds={onlineIds}
-      wake={wake}
-      onPeek={() => audio.playSfx("card_flip")}
-      tools={
-        <>
-          {howToButton(match.kind)}
-          {envelope.canUseGodView && match.stage === "playing" && slotFor(match.kind) === "main" ? (
-            <button
-              type="button"
-              className={`party-chip ${godView ? "party-chip--active" : ""}`}
-              aria-pressed={godView}
-              onClick={() => setGodView((g) => !g)}
-            >
-              {t(godView ? "games.godViewOn" : "games.godViewOff")}
-            </button>
-          ) : null}
-        </>
-      }
-    />
-  );
+  const panel = (match: GameView) => {
+    const canGodView = match.canUseGodView ?? envelope.canUseGodView;
+    return (
+      <MatchPanel
+        // A new match starts with fresh selections and dialogs.
+        key={match.gameId}
+        locale={locale}
+        userId={user.id}
+        game={match}
+        session={session}
+        canControl={envelope.canControl}
+        onlineIds={onlineIds}
+        wake={wake}
+        micPermission={micPermission}
+        onMicPermissionChange={setMicPermission}
+        onEnsureMicPermission={ensureMicPermission}
+        onOpenPlayAgain={(kind, finishedId) => void handleOpenLobby(kind, finishedId)}
+        onEnded={() => {
+          if (selectedGameId === match.gameId) setSelectedGameId(null);
+        }}
+        onPeek={() => audio.playSfx("card_flip")}
+        tools={
+          <>
+            {howToButton(match.kind)}
+            {canGodView && match.stage === "playing" && slotFor(match.kind) === "main" ? (
+              <button
+                type="button"
+                className={`party-chip ${godView ? "party-chip--active" : ""}`}
+                aria-pressed={godView}
+                onClick={() => setGodView((g) => !g)}
+              >
+                {t(godView ? "games.godViewOn" : "games.godViewOff")}
+              </button>
+            ) : null}
+          </>
+        }
+      />
+    );
+  };
 
   const catalogCards = (
     <div className="party-grid">
-      {envelope.catalog.map(({ kind, limits }) => (
-        <section key={kind} className="party-card game-lobby-card" data-game={kind}>
-          <img
-            src={
-              GAME_BACKGROUNDS[
-                resolveBackdropForState(kind, kind === "werewolf" ? "night_wolf" : undefined)
-              ]
-            }
-            alt=""
-            className="game-lobby-card__art"
-          />
-          <div className="game-lobby-card__body">
-            <h2 className="party-h2">{t(GAME_TITLE_KEYS[kind])}</h2>
-            <p className="party-muted">{t(GAME_DESC_KEYS[kind])}</p>
-            <span className="party-badge">{t("games.playersNeeded", { ...limits })}</span>
-            <div className="party-row">
-              {howToButton(kind)}
-              {envelope.canControl && !occupied(kind) ? (
-                <button
-                  type="button"
-                  className="party-btn party-btn--primary"
-                  disabled={session.busy}
-                  onClick={() => session.openLobby(kind)}
-                >
-                  {t("games.openLobbyBtn")}
-                </button>
-              ) : null}
+      {envelope.catalog.map(({ kind, limits }) => {
+        const occupied = kind === "missions" && isMissionsOccupied;
+        return (
+          <section key={kind} className="party-card game-lobby-card" data-game={kind}>
+            <img
+              src={
+                GAME_BACKGROUNDS[
+                  resolveBackdropForState(kind, kind === "werewolf" ? "night_wolf" : undefined)
+                ]
+              }
+              alt=""
+              className="game-lobby-card__art"
+            />
+            <div className="game-lobby-card__body">
+              <h2 className="party-h2">{t(GAME_TITLE_KEYS[kind])}</h2>
+              <p className="party-muted">{t(GAME_DESC_KEYS[kind])}</p>
+              <span className="party-badge">{t("games.playersNeeded", { ...limits })}</span>
+              <div className="party-row">
+                {howToButton(kind)}
+                {envelope.canControl && !occupied ? (
+                  <button
+                    type="button"
+                    className="party-btn party-btn--primary"
+                    disabled={session.busy}
+                    onClick={() => void handleOpenLobby(kind)}
+                  >
+                    {t("games.openLobbyBtn")}
+                  </button>
+                ) : null}
+              </div>
             </div>
-          </div>
-        </section>
-      ))}
+          </section>
+        );
+      })}
     </div>
   );
 
-  // The next board game can be prepared as soon as this one is over.
-  const showCatalog = !game || (game.stage === "finished" && envelope.canControl);
+  const activeHubCards =
+    !focusedGame && boardGames.length > 0 ? (
+      <section className="party-card">
+        <h2 className="party-h2">{t("games.activeMatchesTitle")}</h2>
+        <ul className="party-list">
+          {boardGames.map((g) => (
+            <li key={g.gameId} className="party-list__item games-hub-item">
+              <div className="games-hub-item__info">
+                <div className="party-row">
+                  <strong>{t(GAME_TITLE_KEYS[g.kind])}</strong>
+                  <span
+                    className={`party-badge ${
+                      g.stage === "playing"
+                        ? "party-badge--playing"
+                        : g.stage === "lobby"
+                          ? "party-badge--ok"
+                          : ""
+                    }`}
+                  >
+                    {t(`games.stage.${g.stage}`)}
+                  </span>
+                  <span className="party-badge party-mono">
+                    {t("games.playerRange", { count: g.seats.length, ...g.limits })}
+                  </span>
+                </div>
+                {g.seats.length > 0 ? (
+                  <p className="party-muted">{g.seats.map((s) => s.name).join(" · ")}</p>
+                ) : null}
+              </div>
+              <div className="party-row">
+                {g.stage === "lobby" && !g.seated ? (
+                  <button
+                    type="button"
+                    className="party-btn party-btn--accent"
+                    disabled={session.busy || g.seats.length >= g.limits.max}
+                    onClick={async () => {
+                      if (g.kind === "werewolf" || g.kind === "undercover") {
+                        ensureMicPermission();
+                      }
+                      await session.joinSeat(g.gameId);
+                      setSelectedGameId(g.gameId);
+                    }}
+                  >
+                    {t("games.joinSeat")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="party-btn"
+                  onClick={() => setSelectedGameId(g.gameId)}
+                >
+                  {t(
+                    g.stage === "lobby"
+                      ? "games.viewLobby"
+                      : g.stage === "playing"
+                        ? "games.watchLive"
+                        : "games.viewResults"
+                  )}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
+  // Unseated players can browse/open other games unless they are actively playing in one.
+  const showCatalog =
+    !myActiveBoardGame &&
+    (!focusedGame || focusedGame.stage === "lobby" || focusedGame.stage === "finished") &&
+    (boardGames.length === 0 || envelope.canControl);
 
   return (
     <div className="party-container">
       <section
-        className={`party-card party-card--highlight ${game || side ? "games-intro--compact" : ""}`}
+        className={`party-card party-card--highlight ${focusedGame || side ? "games-intro--compact" : ""}`}
       >
-        <h1 className="party-h1">{t("games.title")}</h1>
-        {!game ? (
+        <div className="party-row party-row--between">
+          <h1 className="party-h1">{t("games.title")}</h1>
+          {!myActiveBoardGame && selectedGame ? (
+            <button
+              type="button"
+              className="party-btn"
+              onClick={() => setSelectedGameId(null)}
+            >
+              ← {t("games.backToHub")}
+            </button>
+          ) : null}
+        </div>
+        {!focusedGame && boardGames.length === 0 ? (
           <p className="party-muted">
             {t(envelope.canControl ? "games.pickGame" : "games.waitHostOpen")}
           </p>
         ) : null}
         {/* Missions can start while a board game is running. */}
-        {game && !side && envelope.canControl && !showCatalog ? (
+        {focusedGame && !side && envelope.canControl && !showCatalog ? (
           <div className="party-row">
             <button
               type="button"
               className="party-btn"
               disabled={session.busy}
-              onClick={() => session.openLobby("missions")}
+              onClick={() => void handleOpenLobby("missions")}
             >
               {t("games.openMissionsBtn")}
             </button>
@@ -220,8 +357,9 @@ export function PartyGamesPage({
         {errorBanner}
       </section>
 
-      {game ? panel(game) : null}
-      {side ? panel(side) : null}
+      {activeHubCards}
+      {focusedGame ? panel(focusedGame) : null}
+      {side && focusedGame?.gameId !== side.gameId ? panel(side) : null}
 
       {/* Below the matches, so the action panel stays near the top of a phone screen. */}
       <GameAudioBar locale={locale} trackId={trackId} audio={audio} />

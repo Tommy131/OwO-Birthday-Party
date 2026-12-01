@@ -10,6 +10,7 @@ import { FlipCountdown } from "@core/ui/FlipCountdown";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import { Leaderboard } from "@modules/party-games/components/CasualBoards";
 import { GameStage } from "@modules/party-games/components/GameStage";
+import { missionAssetForId } from "@modules/party-games/domain/gameAssets";
 
 interface TvPresentationProps {
   locale: SupportedLocale;
@@ -122,6 +123,7 @@ export function TvPresentation({
                 const complete = board.completedIds.includes(mission.id);
                 return (
                   <div key={mission.id} className={complete ? "mission-goal-card--complete" : ""}>
+                    <img src={missionAssetForId(mission.id)} alt="" className="mission-goal-card__art" aria-hidden="true" />
                     <strong>{defaultLocalizer.pick(mission.title, locale)}</strong>
                     <p className="party-muted">
                       {complete ? t("games.missionGoalDone") : t("games.missionProgress", progress)}

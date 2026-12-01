@@ -1,6 +1,6 @@
-/** The viewer's own projection of the room's match, refreshed whenever the server says so. */
+/** The viewer's own projection of the room's matches, refreshed whenever the server says so. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { GameAction, GameEnvelope, GameKind, GameSlot } from "@domain/gameViews";
+import type { GameAction, GameEnvelope, GameKind } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { apiFetch, apiSend, type ApiErrorBody } from "@app/apiClient";
 import type { RoomBus } from "@app/useLiveRoom";
@@ -11,22 +11,22 @@ export interface GameSessionApi {
   busy: boolean;
   refresh(): void;
   dismissError(): void;
-  openLobby(kind: GameKind): void;
-  joinSeat(slot: GameSlot): void;
-  leaveSeat(slot: GameSlot): void;
-  removeSeat(slot: GameSlot, userId: string): void;
-  start(slot: GameSlot): void;
-  setSpeechSeconds(seconds: number): void;
-  act(action: GameAction): void;
-  advance(slot: GameSlot): void;
-  end(slot: GameSlot): void;
-  generateReport(locale: SupportedLocale): void;
+  openLobby(kind: GameKind, playAgainGameId?: string): Promise<string | null>;
+  joinSeat(gameId: string): Promise<void>;
+  leaveSeat(gameId: string): Promise<void>;
+  removeSeat(gameId: string, userId: string): Promise<void>;
+  start(gameId: string): Promise<void>;
+  setSpeechSeconds(gameId: string, seconds: number): Promise<void>;
+  act(gameId: string, action: GameAction): Promise<void>;
+  advance(gameId: string): Promise<void>;
+  end(gameId: string): Promise<void>;
+  generateReport(gameId: string, locale: SupportedLocale): Promise<void>;
 }
 
 export function useGameSession(
   roomCode: string,
   bus: RoomBus,
-  options: { godView?: boolean; audience?: boolean } = {}
+  options: { godView?: boolean; audience?: boolean; gameId?: string | null } = {}
 ): GameSessionApi {
   const [data, setData] = useState<GameEnvelope | null>(null);
   const [error, setError] = useState<ApiErrorBody | null>(null);
@@ -34,11 +34,21 @@ export function useGameSession(
   const requestRef = useRef(0);
 
   const base = `/api/rooms/${encodeURIComponent(roomCode)}/game`;
-  const query = options.audience ? "?audience=1" : options.godView ? "?godView=1" : "";
+  const buildQuery = useCallback(
+    (overrideGameId?: string | null) => {
+      const params = new URLSearchParams();
+      if (options.audience) params.set("audience", "1");
+      else if (options.godView) params.set("godView", "1");
+      const gid = overrideGameId !== undefined ? overrideGameId : options.gameId;
+      if (gid) params.set("gameId", gid);
+      return params.size > 0 ? `?${params.toString()}` : "";
+    },
+    [options.audience, options.godView, options.gameId]
+  );
 
   const refresh = useCallback(async () => {
     const request = ++requestRef.current;
-    const res = await apiFetch<GameEnvelope>(`${base}${query}`);
+    const res = await apiFetch<GameEnvelope>(`${base}${buildQuery()}`);
     // A slower, older response must not overwrite a newer one.
     if (request !== requestRef.current) return;
     if (res.ok) {
@@ -46,7 +56,7 @@ export function useGameSession(
     } else {
       setError(res.error);
     }
-  }, [base, query]);
+  }, [base, buildQuery]);
 
   useEffect(() => {
     void refresh();
@@ -72,26 +82,30 @@ export function useGameSession(
     suffix: string,
     method: "POST" | "DELETE",
     body?: object,
-    slot: GameSlot = "main"
-  ) => {
+    targetGameId?: string
+  ): Promise<GameEnvelope | null> => {
     setBusy(true);
     const request = ++requestRef.current;
-    const params = new URLSearchParams(query);
-    if (slot === "side") params.set("slot", "side");
-    const search = params.size > 0 ? `?${params.toString()}` : "";
+    const search = buildQuery(targetGameId);
     const res = await apiSend<GameEnvelope>(`${base}${suffix}${search}`, method, body);
     setBusy(false);
     if (res.ok) {
       setError(null);
       if (request === requestRef.current) setData(res.data);
+      return res.data;
     } else {
       setError(res.error);
       // The usual cause is that the match moved on; show where it is now.
       void refresh();
+      return null;
     }
   };
 
-  const seqOf = (slot: GameSlot) => (slot === "side" ? data?.side : data?.game)?.seq ?? 0;
+  const seqOf = (gameId: string) =>
+    data?.games.find((g) => g.gameId === gameId)?.seq ??
+    (data?.game?.gameId === gameId ? data.game.seq : undefined) ??
+    (data?.side?.gameId === gameId ? data.side.seq : undefined) ??
+    0;
 
   return {
     data,
@@ -99,19 +113,43 @@ export function useGameSession(
     busy,
     refresh: () => void refresh(),
     dismissError: () => setError(null),
-    openLobby: (kind) => void send("/lobby", "POST", { kind }),
-    joinSeat: (slot) => void send("/seat", "POST", undefined, slot),
-    leaveSeat: (slot) => void send("/seat", "DELETE", undefined, slot),
-    removeSeat: (slot, userId) =>
-      void send(`/seats/${encodeURIComponent(userId)}`, "DELETE", undefined, slot),
-    start: (slot) => void send("/start", "POST", undefined, slot),
-    setSpeechSeconds: (speechSeconds) => void send("/options", "POST", { speechSeconds }),
-    act: (action) => {
-      const slot: GameSlot = action.type === "mission_submit" || action.type === "mission_toggle" ? "side" : "main";
-      void send("/actions", "POST", { seq: seqOf(slot), action });
+    async openLobby(kind, playAgainGameId) {
+      const next = await send(
+        "/lobby",
+        "POST",
+        playAgainGameId ? { kind, playAgainGameId } : { kind },
+        null
+      );
+      if (!next) return null;
+      if (kind === "missions") return next.side?.gameId ?? null;
+      return next.game?.gameId ?? next.games.find((g) => g.kind === kind && g.stage === "lobby")?.gameId ?? null;
     },
-    advance: (slot) => void send("/advance", "POST", { seq: seqOf(slot) }, slot),
-    end: (slot) => void send("/end", "POST", undefined, slot),
-    generateReport: (locale) => void send("/report", "POST", { locale }),
+    async joinSeat(gameId) {
+      await send("/seat", "POST", undefined, gameId);
+    },
+    async leaveSeat(gameId) {
+      await send("/seat", "DELETE", undefined, gameId);
+    },
+    async removeSeat(gameId, userId) {
+      await send(`/seats/${encodeURIComponent(userId)}`, "DELETE", undefined, gameId);
+    },
+    async start(gameId) {
+      await send("/start", "POST", undefined, gameId);
+    },
+    async setSpeechSeconds(gameId, speechSeconds) {
+      await send("/options", "POST", { speechSeconds }, gameId);
+    },
+    async act(gameId, action) {
+      await send("/actions", "POST", { seq: seqOf(gameId), action, gameId }, gameId);
+    },
+    async advance(gameId) {
+      await send("/advance", "POST", { seq: seqOf(gameId) }, gameId);
+    },
+    async end(gameId) {
+      await send("/end", "POST", undefined, gameId);
+    },
+    async generateReport(gameId, locale) {
+      await send("/report", "POST", { locale }, gameId);
+    },
   };
 }

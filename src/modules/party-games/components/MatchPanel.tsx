@@ -1,6 +1,6 @@
 /** One running match: its host controls, then the waiting room or the board. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { GameView } from "@domain/gameViews";
+import type { GameKind, GameView } from "@domain/gameViews";
 import { slotFor } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
@@ -15,6 +15,7 @@ import { GameStage } from "./GameStage";
 import { GameTable } from "./GameTable";
 import { UndercoverBoard } from "./UndercoverBoard";
 import { useGameEffects } from "./useGameEffects";
+import type { MicPermissionState } from "./useVoiceInput";
 import { WerewolfBoard } from "./WerewolfBoard";
 
 interface MatchPanelProps {
@@ -25,6 +26,11 @@ interface MatchPanelProps {
   canControl: boolean;
   onlineIds: string[];
   wake: WakeCue;
+  micPermission: MicPermissionState;
+  onMicPermissionChange: (next: MicPermissionState) => void;
+  onEnsureMicPermission: () => void;
+  onOpenPlayAgain?: (kind: GameKind, finishedGameId: string) => void;
+  onEnded?: () => void;
   /** "How to play" and other page-level buttons. */
   tools: ReactNode;
   onPeek: () => void;
@@ -43,6 +49,11 @@ export function MatchPanel({
   canControl,
   onlineIds,
   wake,
+  micPermission,
+  onMicPermissionChange,
+  onEnsureMicPermission,
+  onOpenPlayAgain,
+  onEnded,
   tools,
   onPeek,
 }: MatchPanelProps) {
@@ -60,16 +71,23 @@ export function MatchPanel({
   const effect = useGameEffects(game, window.matchMedia(REDUCED_QUERY).matches);
 
   const reportable = play?.kind === "werewolf" || play?.kind === "undercover";
+  // Request microphone permission once a seated player enters a voice-enabled match.
+  useEffect(() => {
+    if (reportable && game.stage === "playing" && game.seated) {
+      onEnsureMicPermission();
+    }
+  }, [reportable, game.stage, game.seated, onEnsureMicPermission]);
+
   // The report is written in the language each player reads, so switching language writes
   // (and shows) the report in the new one without another tap.
   const requested = useRef(new Set<string>());
   useEffect(() => {
     const key = `${game.gameId}:${locale}`;
-    if (game.stage !== "finished" || !reportable || game.reports[locale] || requested.current.has(key)) return;
+    if (game.stage !== "finished" || !reportable || game.reports[locale] || requested.current.has(key))
+      return;
     requested.current.add(key);
-    session.generateReport(locale);
+    void session.generateReport(game.gameId, locale);
   }, [game.gameId, game.stage, reportable, game.reports, locale, session]);
-
 
   // The quiz is host-paced, so its next step needs no second tap.
   const advanceLabel = () => {
@@ -114,7 +132,9 @@ export function MatchPanel({
           type="button"
           className="party-btn"
           disabled={session.busy}
-          onClick={() => (game.kind === "trivia" ? session.advance(slot) : setPending("advance"))}
+          onClick={() =>
+            game.kind === "trivia" ? void session.advance(game.gameId) : setPending("advance")
+          }
         >
           {t(advanceLabel())}
         </button>
@@ -124,13 +144,21 @@ export function MatchPanel({
           type="button"
           className="party-btn party-btn--primary"
           disabled={session.busy}
-          onClick={() => session.openLobby(game.kind)}
+          onClick={() =>
+            onOpenPlayAgain
+              ? onOpenPlayAgain(game.kind, game.gameId)
+              : void session.openLobby(game.kind, game.gameId)
+          }
         >
           {t("games.playAgainBtn")}
         </button>
       ) : null}
       {canControl ? (
-        <button type="button" className="party-btn party-btn--danger" onClick={() => setPending("end")}>
+        <button
+          type="button"
+          className="party-btn party-btn--danger"
+          onClick={() => setPending("end")}
+        >
           {t(endCopy.button)}
         </button>
       ) : null}
@@ -146,8 +174,11 @@ export function MatchPanel({
       cancelLabel={t("common.cancel")}
       tone="danger"
       onConfirm={() => {
-        if (pending === "end") session.end(slot);
-        else session.advance(slot);
+        if (pending === "end") {
+          void session.end(game.gameId).then(() => onEnded?.());
+        } else {
+          void session.advance(game.gameId);
+        }
         setPending(null);
       }}
       onCancel={() => setPending(null)}
@@ -163,30 +194,77 @@ export function MatchPanel({
           game={game}
           play={tablePlay}
           busy={session.busy}
-          onAct={game.stage === "playing" ? session.act : undefined}
+          micPermission={micPermission}
+          onMicPermissionChange={onMicPermissionChange}
+          onAct={
+            game.stage === "playing"
+              ? (action) => void session.act(game.gameId, action)
+              : undefined
+          }
           onPeek={onPeek}
           onClose={() => setTableOpen(false)}
           menu={
             <div className="gt-menu">
-              {controls}
-              {game.stage === "playing" && game.seated ? (
-                <>
-                  <button type="button" className="party-chip" onClick={wake.cue}>
-                    {t("games.testCue")}
+              <div className="gt-menu__section">
+                <div className="gt-menu__row">
+                  {tools}
+                  <button type="button" className="party-btn" onClick={() => setTableOpen(false)}>
+                    {t("games.table.classic")}
                   </button>
+                </div>
+              </div>
+              {game.stage === "playing" && game.seated ? (
+                <div className="gt-menu__section">
+                  <div className="gt-menu__row">
+                    <button type="button" className="party-chip" onClick={wake.cue}>
+                      {t("games.testCue")}
+                    </button>
+                    <button
+                      type="button"
+                      className={`party-chip ${wake.muted ? "party-chip--active" : ""}`}
+                      aria-pressed={wake.muted}
+                      onClick={wake.toggleMuted}
+                    >
+                      {t("games.muteWake")}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {canControl ? (
+                <div className="gt-menu__section gt-menu__section--host">
+                  {game.stage === "playing" ? (
+                    <button
+                      type="button"
+                      className="party-btn"
+                      disabled={session.busy}
+                      onClick={() => setPending("advance")}
+                    >
+                      {t(advanceLabel())}
+                    </button>
+                  ) : null}
+                  {game.stage === "finished" ? (
+                    <button
+                      type="button"
+                      className="party-btn party-btn--primary"
+                      disabled={session.busy}
+                      onClick={() =>
+                        onOpenPlayAgain
+                          ? onOpenPlayAgain(game.kind, game.gameId)
+                          : void session.openLobby(game.kind, game.gameId)
+                      }
+                    >
+                      {t("games.playAgainBtn")}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
-                    className={`party-chip ${wake.muted ? "party-chip--active" : ""}`}
-                    aria-pressed={wake.muted}
-                    onClick={wake.toggleMuted}
+                    className="party-btn party-btn--danger"
+                    onClick={() => setPending("end")}
                   >
-                    {t("games.muteWake")}
+                    {t(endCopy.button)}
                   </button>
-                </>
+                </div>
               ) : null}
-              <button type="button" className="party-btn" onClick={() => setTableOpen(false)}>
-                {t("games.table.classic")}
-              </button>
             </div>
           }
         />
@@ -203,7 +281,11 @@ export function MatchPanel({
           <h2 className="party-h2">{t(GAME_TITLE_KEYS[game.kind])}</h2>
           <div className="party-row">
             {tablePlay ? (
-              <button type="button" className="party-btn party-btn--accent" onClick={() => setTableOpen(true)}>
+              <button
+                type="button"
+                className="party-btn party-btn--accent"
+                onClick={() => setTableOpen(true)}
+              >
                 {t("games.table.open")}
               </button>
             ) : null}
@@ -211,7 +293,6 @@ export function MatchPanel({
           </div>
         </div>
       </section>
-
 
       {game.stage === "lobby" || !play ? (
         <GameLobby
@@ -221,11 +302,21 @@ export function MatchPanel({
           onlineIds={onlineIds}
           canControl={canControl}
           busy={session.busy}
-          onJoin={() => session.joinSeat(slot)}
-          onLeave={() => session.leaveSeat(slot)}
-          onRemove={(target) => session.removeSeat(slot, target)}
-          onStart={() => session.start(slot)}
-          onSpeechSeconds={session.setSpeechSeconds}
+          onJoin={() => {
+            if (game.kind === "werewolf" || game.kind === "undercover") {
+              onEnsureMicPermission();
+            }
+            void session.joinSeat(game.gameId);
+          }}
+          onLeave={() => void session.leaveSeat(game.gameId)}
+          onRemove={(target) => void session.removeSeat(game.gameId, target)}
+          onStart={() => {
+            if (game.kind === "werewolf" || game.kind === "undercover") {
+              onEnsureMicPermission();
+            }
+            void session.start(game.gameId);
+          }}
+          onSpeechSeconds={(seconds) => void session.setSpeechSeconds(game.gameId, seconds)}
         />
       ) : (
         <ActiveMatch
@@ -234,6 +325,8 @@ export function MatchPanel({
           game={game}
           session={session}
           wake={wake}
+          micPermission={micPermission}
+          onMicPermissionChange={onMicPermissionChange}
           onPeek={onPeek}
         />
       )}
@@ -250,6 +343,8 @@ function ActiveMatch({
   game,
   session,
   wake,
+  micPermission,
+  onMicPermissionChange,
   onPeek,
 }: {
   locale: SupportedLocale;
@@ -257,12 +352,25 @@ function ActiveMatch({
   game: GameView;
   session: GameSessionApi;
   wake: WakeCue;
+  micPermission: MicPermissionState;
+  onMicPermissionChange: (next: MicPermissionState) => void;
   onPeek: () => void;
 }) {
   const t = (key: string) => defaultLocalizer.t(locale, key);
   const play = game.play!;
-  const onAct = game.stage === "playing" ? session.act : undefined;
-  const board = { locale, userId, busy: session.busy, onAct, onPeek };
+  const onAct =
+    game.stage === "playing"
+      ? (action: Parameters<GameSessionApi["act"]>[1]) => void session.act(game.gameId, action)
+      : undefined;
+  const board = {
+    locale,
+    userId,
+    busy: session.busy,
+    onAct,
+    onPeek,
+    micPermission,
+    onMicPermissionChange,
+  };
   const report = game.reports[locale];
   const canReport = play.kind === "werewolf" || play.kind === "undercover";
   const missions = play.kind === "missions";
@@ -280,7 +388,7 @@ function ActiveMatch({
           type="button"
           className="party-btn party-btn--accent"
           disabled={session.busy}
-          onClick={() => session.joinSeat("side")}
+          onClick={() => void session.joinSeat(game.gameId)}
         >
           {t("games.joinMissionsBtn")}
         </button>
@@ -295,7 +403,7 @@ function ActiveMatch({
                 type="button"
                 className="party-btn party-btn--primary"
                 disabled={session.busy}
-                onClick={() => session.generateReport(locale)}
+                onClick={() => void session.generateReport(game.gameId, locale)}
               >
                 {t("games.generateReportBtn")}
               </button>

@@ -42,7 +42,16 @@ export const GAME_CARD_BACK_URL = "/assets/games/roles/card-back.webp";
 export const MISSIONS_ASSETS = {
   photoGoal: "/assets/games/missions/photo-goal.svg",
   messageGoal: "/assets/games/missions/message-goal.svg",
+  wordGoal: "/assets/games/missions/message-goal.svg",
+  countdownGoal: "/assets/games/missions/photo-goal.svg",
 };
+
+export function missionAssetForId(id: string): string {
+  if (id.includes("photo")) return MISSIONS_ASSETS.photoGoal;
+  if (id.includes("message")) return MISSIONS_ASSETS.messageGoal;
+  if (id.includes("word")) return MISSIONS_ASSETS.wordGoal;
+  return MISSIONS_ASSETS.countdownGoal;
+}
 export const UNDERCOVER_CARD_BACK_URL = "/assets/games/roles/undercover-card-back.webp";
 export const UNDERCOVER_WORD_CARD_URL = "/assets/games/roles/undercover-word-card.webp";
 

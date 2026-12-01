@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SupportedLocale, UserProfile } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
-import type { ApiErrorBody } from "@app/apiClient";
 import type { RoomBus } from "@app/useLiveRoom";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import type { SharedPlayer } from "@modules/music-player/useSharedPlayer";
@@ -49,16 +48,19 @@ export function TvStagePage({
   const [slideId, setSlideId] = useState<string | null>(null);
   const [flyingId, setFlyingId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(true);
-  const [danmuText, setDanmuText] = useState("");
-  const [error, setError] = useState<ApiErrorBody | null>(null);
   const knownPhotosRef = useRef<Set<string> | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [presenting, setPresenting] = useState(false);
+  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
 
   const { photos, danmu } = wall;
   // The shared screen always shows the audience view, whoever is signed in on it.
-  const { data } = useGameSession(roomCode, bus, { audience: true });
-  const game = data?.game ?? null;
+  const { data } = useGameSession(roomCode, bus, { audience: true, gameId: selectedGameId });
+  const boardGames = (data?.games ?? []).filter((g) => g.kind !== "missions");
+  const game =
+    (selectedGameId ? boardGames.find((g) => g.gameId === selectedGameId) : undefined) ??
+    data?.game ??
+    null;
   const side = data?.side ?? null;
   const effect = useGameEffects(game, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const narration = game ? narrationFor(game) : null;
@@ -102,8 +104,6 @@ export function TvStagePage({
     return () => window.clearTimeout(id);
   }, [playing, photos.length, slideId]);
 
-  const run = (outcome: Promise<ApiErrorBody | null>) => void outcome.then(setError);
-
   // Presenting uses the browser's fullscreen where it exists and a fixed layer elsewhere (iOS).
   const stopPresenting = () => {
     setPresenting(false);
@@ -128,16 +128,6 @@ export function TvStagePage({
       window.removeEventListener("keydown", onKey);
     };
   }, [presenting]);
-
-  const handleSubmitDanmu = (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = danmuText.trim();
-    if (!trimmed) return;
-    void wall.sendDanmu(trimmed, locale).then((failure) => {
-      setError(failure);
-      if (!failure) setDanmuText("");
-    });
-  };
 
   const jam = player.state?.jam ?? null;
   const trackIndex = player.tracks.findIndex((track) => track.id === player.state?.trackId);
@@ -173,27 +163,49 @@ export function TvStagePage({
       ) : null}
 
       <section className="party-card party-card--highlight">
-        <div className="party-row party-row--between">
-          <h1 className="party-h1">{t("tv.title")}</h1>
-          <button type="button" className="party-btn party-btn--accent" onClick={startPresenting}>
-            {t("tv.present")}
-          </button>
-          <button
-            type="button"
-            className={`party-chip ${narrator.enabled ? "party-chip--active" : ""}`}
-            aria-pressed={narrator.enabled}
-            onClick={narrator.toggle}
-          >
-            {t(narrator.enabled ? "tv.narratorOn" : "tv.narratorOff")}
-          </button>
+        <div className="party-row party-row--between tv-stage-header">
+          <div className="tv-stage-header__title">
+            <h1 className="party-h1">{t("tv.title")}</h1>
+            <p className="party-muted">{t("tv.subtitle")}</p>
+          </div>
+          <div className="party-row tv-stage-header__actions">
+            <button type="button" className="party-btn party-btn--accent" onClick={startPresenting}>
+              {t("tv.present")}
+            </button>
+            <button
+              type="button"
+              className={`party-chip ${narrator.enabled ? "party-chip--active" : ""}`}
+              aria-pressed={narrator.enabled}
+              onClick={narrator.toggle}
+            >
+              {t(narrator.enabled ? "tv.narratorOn" : "tv.narratorOff")}
+            </button>
+          </div>
         </div>
-        <p className="party-muted">{t("tv.subtitle")}</p>
-        {error ? (
+        {wall.error ? (
           <p className="party-banner party-banner--error" role="alert">
-            {errorText(locale, error)}
+            {errorText(locale, wall.error)}
           </p>
         ) : null}
       </section>
+
+      {boardGames.length > 1 ? (
+        <section className="party-card">
+          <div className="party-row">
+            {boardGames.map((g) => (
+              <button
+                key={g.gameId}
+                type="button"
+                className={`party-chip ${game?.gameId === g.gameId ? "party-chip--active" : ""}`}
+                aria-pressed={game?.gameId === g.gameId}
+                onClick={() => setSelectedGameId(g.gameId)}
+              >
+                {t(GAME_TITLE_KEYS[g.kind])} ({g.seats.length})
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {game && play ? <GameStage locale={locale} game={game} /> : null}
       {game && !play ? (
@@ -215,7 +227,7 @@ export function TvStagePage({
       {play?.kind === "trivia" ? <TriviaBoard locale={locale} busy={false} play={play} /> : null}
 
       <div className="tv-stage-grid">
-        <section className="party-card">
+        <section className="party-card tv-stage-card">
           <div className="party-row party-row--between">
             <h2 className="party-h2">{t("tv.slideshowTitle")}</h2>
             <div className="party-row">
@@ -260,11 +272,13 @@ export function TvStagePage({
               </div>
             </div>
           ) : (
-            <p className="party-muted">{t("photoWall.empty")}</p>
+            <div className="tv-spotlight-empty">
+              <p className="party-muted">{t("photoWall.empty")}</p>
+            </div>
           )}
         </section>
 
-        <section className="party-card">
+        <section className="party-card tv-stage-card">
           <h2 className="party-h2">{t("tv.countdownTitle")}</h2>
           {remaining === null ? (
             <p className="party-banner">{t("tv.countdownUnset")}</p>
@@ -276,46 +290,6 @@ export function TvStagePage({
             <FlipCountdown locale={locale} seconds={remaining} label={t("tv.countdownTitle")} />
           )}
           {isHost ? <CakeTimeEditor locale={locale} cake={cake} /> : null}
-
-          <h3 className="party-label">{t("tv.danmuTitle")}</h3>
-          <ul className="party-list" aria-live="polite">
-            {danmu.slice(0, 6).map((item) => (
-              <li key={item.id} className="party-list__item">
-                <span>
-                  <strong>{item.author}</strong>: {item.text}
-                </span>
-                <span className="party-row">
-                  <span className="party-badge">{item.locale}</span>
-                  {isHost ? (
-                    <button
-                      type="button"
-                      className="party-chip"
-                      aria-label={t("tv.deleteDanmu", { author: item.author })}
-                      onClick={() => run(wall.removeDanmu(item.id))}
-                    >
-                      ✕
-                    </button>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <form className="party-row" onSubmit={handleSubmitDanmu}>
-            <input
-              type="text"
-              className="party-input"
-              style={{ flex: "1 1 200px" }}
-              maxLength={200}
-              aria-label={t("tv.danmuPlaceholder")}
-              placeholder={t("tv.danmuPlaceholder")}
-              value={danmuText}
-              onChange={(e) => setDanmuText(e.target.value)}
-            />
-            <button type="submit" className="party-btn party-btn--primary">
-              {t("tv.sendDanmu")}
-            </button>
-          </form>
         </section>
       </div>
 
