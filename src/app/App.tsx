@@ -10,8 +10,6 @@ import type {
   RoomMember,
   RsvpRecord,
   RsvpStatus,
-  SpotifyQueueItem,
-  SpotifySessionConfig,
   SupportedLocale,
   ThemePreference,
   UserProfile,
@@ -37,7 +35,6 @@ import {
   DEMO_MEMBERS,
   DEMO_POLAROIDS,
   DEMO_ROOM,
-  DEMO_SPOTIFY_QUEUE,
 } from "@core/demo/mockData";
 import { apiFetch } from "@app/apiClient";
 import { AppShell } from "@app/AppShell";
@@ -56,13 +53,7 @@ import { PartyLobbyPage } from "@modules/rooms/PartyLobbyPage";
 import { SetupWizardPage } from "@modules/setup/SetupWizardPage";
 import { TvStagePage } from "@modules/tv-stage/TvStagePage";
 import { GlobalMusicDock } from "@modules/music-player/GlobalMusicDock";
-import {
-  CURATED_SPOTIFY_HITS,
-  buildSpotifyCodeSvgUrl,
-  parseSpotifyInput,
-  parseSpotifySessionLink,
-  sortSpotifyQueue,
-} from "@modules/music-player/domain/spotifyParser";
+import { useSharedPlayer } from "@modules/music-player/useSharedPlayer";
 import {
   mergeDanmuAdded,
   mergePhotoAdded,
@@ -74,11 +65,6 @@ import { useRoomRealtime } from "@core/realtime/useRoomRealtime";
 function extractInviteCodeFromPath(pathname: string): string | null {
   const match = /^\/invite\/([A-Za-z0-9_-]+)/.exec(pathname);
   return match?.[1] ?? null;
-}
-
-function extractJukeboxCodeFromPath(pathname: string): string | null {
-  const match = /^\/jukebox\/([A-Za-z0-9_-]+)/.exec(pathname);
-  return match?.[1]?.toUpperCase() ?? null;
 }
 
 export function App() {
@@ -100,9 +86,6 @@ export function App() {
   const [demoInvitations, setDemoInvitations] = useState<HostInvitationItem[]>(DEMO_INVITATIONS);
   const [demoPhotos, setDemoPhotos] = useState<PolaroidPhotoItem[]>(DEMO_POLAROIDS);
   const [demoDanmu, setDemoDanmu] = useState<DanmuMessage[]>(DEMO_DANMU_INITIAL);
-  const [demoSpotifyQueue, setDemoSpotifyQueue] =
-    useState<SpotifyQueueItem[]>(DEMO_SPOTIFY_QUEUE);
-  const [demoSpotifySession, setDemoSpotifySession] = useState<SpotifySessionConfig | null>(null);
   const [demoMyRsvp, setDemoMyRsvp] = useState<RsvpRecord | null>(null);
   const [globalMusicPlaying, setGlobalMusicPlaying] = useState(false);
 
@@ -111,24 +94,10 @@ export function App() {
   const [liveMembers, setLiveMembers] = useState<RoomMember[]>([]);
   const [livePhotos, setLivePhotos] = useState<PolaroidPhotoItem[]>([]);
   const [liveDanmu, setLiveDanmu] = useState<DanmuMessage[]>([]);
-  const [liveSpotifyQueue, setLiveSpotifyQueue] = useState<SpotifyQueueItem[]>([]);
-  const [liveSpotifySession, setLiveSpotifySession] = useState<SpotifySessionConfig | null>(null);
-  const [lanOriginCandidates, setLanOriginCandidates] = useState<string[]>([]);
-  const [customWebOrigin, setCustomWebOrigin] = useState<string>(() => {
-    try {
-      return window.localStorage.getItem("owo.party.scanBaseUrl") ?? "";
-    } catch {
-      return "";
-    }
-  });
   const [liveGameRevision, setLiveGameRevision] = useState(0);
   const [liveWakeSignal, setLiveWakeSignal] = useState(0);
-  const [openSpotifySignal, setOpenSpotifySignal] = useState(() => {
-    const hasSpotifyParam =
-      queryParams.get("spotify") === "1" ||
-      extractJukeboxCodeFromPath(window.location.pathname) !== null;
-    return hasSpotifyParam ? 1 : 0;
-  });
+  const [openJamSignal, setOpenJamSignal] = useState(0);
+  const player = useSharedPlayer({ demoMode, user, locale });
 
   const { wsState: liveWsState } = useRoomRealtime({
     enabled: !demoMode && Boolean(user) && Boolean(liveRoom?.code),
@@ -151,12 +120,6 @@ export function App() {
     },
     onDanmuAdded: (danmu) => {
       setLiveDanmu((prev) => mergeDanmuAdded(prev, danmu));
-    },
-    onSpotifyQueueUpdated: (queue) => {
-      setLiveSpotifyQueue(queue);
-    },
-    onSpotifySessionUpdated: (session) => {
-      setLiveSpotifySession(session);
     },
     onGameStateUpdated: () => {
       setLiveGameRevision((n) => n + 1);
@@ -260,51 +223,7 @@ export function App() {
         setLiveDanmu(res.data.danmu);
       }
     });
-    void apiFetch<{ queue: SpotifyQueueItem[]; session?: SpotifySessionConfig | null }>(
-      `/api/rooms/${code}/spotify/queue`
-    ).then((res) => {
-      if (res.ok) {
-        setLiveSpotifyQueue(res.data.queue);
-        setLiveSpotifySession(res.data.session ?? null);
-      }
-    });
-    void apiFetch<{ lanOrigins: string[]; publicServerUrl: string }>(
-      "/api/network/lan-info"
-    ).then((res) => {
-      if (res.ok) {
-        const merged = Array.from(
-          new Set([
-            ...res.data.lanOrigins,
-            ...(res.data.publicServerUrl && !res.data.publicServerUrl.includes("127.0.0.1")
-              ? [res.data.publicServerUrl]
-              : []),
-          ])
-        );
-        setLanOriginCandidates(merged);
-      }
-    });
   }, [demoMode, liveRoom]);
-
-  // Auto-join target room when scanning a live /jukebox/:roomCode QR code
-  useEffect(() => {
-    if (demoMode || !user || liveRoom) {
-      return;
-    }
-    const targetCode = extractJukeboxCodeFromPath(window.location.pathname);
-    if (!targetCode) {
-      return;
-    }
-    void apiFetch<{ room: RoomInfo; members: RoomMember[] }>(
-      `/api/rooms/${encodeURIComponent(targetCode)}/join`,
-      { method: "POST" }
-    ).then((res) => {
-      if (res.ok) {
-        setLiveRoom(res.data.room);
-        setLiveMembers(res.data.members);
-        setOpenSpotifySignal((s) => s + 1);
-      }
-    });
-  }, [demoMode, user, liveRoom]);
 
   const handleLocaleChange = async (next: SupportedLocale) => {
     setLocale(next);
@@ -420,174 +339,6 @@ export function App() {
       updatedAt: new Date().toISOString(),
     };
     setDemoMyRsvp(rsvp);
-  };
-
-  const activeSpotifyQueue = demoMode ? demoSpotifyQueue : liveSpotifyQueue;
-  const activeSpotifySession = demoMode ? demoSpotifySession : liveSpotifySession;
-  const topQueuedTrack = activeSpotifyQueue[0] ?? null;
-  const tvSpotifyQrUrl =
-    activeSpotifySession?.sessionUrl ??
-    topQueuedTrack?.spotifyUrl ??
-    CURATED_SPOTIFY_HITS[0]?.url ??
-    "https://open.spotify.com/track/32OlwWuMpZ6b0aN2RZOeMS";
-  const tvSpotifyCodeUrl = activeSpotifySession
-    ? activeSpotifySession.spotifyCodeUrl
-    : topQueuedTrack
-      ? buildSpotifyCodeSvgUrl(`spotify:${topQueuedTrack.spotifyType}:${topQueuedTrack.spotifyId}`)
-      : buildSpotifyCodeSvgUrl("spotify:track:32OlwWuMpZ6b0aN2RZOeMS");
-  const tvSpotifyLabel = activeSpotifySession?.label || undefined;
-
-  const handleCustomWebOriginChange = (origin: string) => {
-    setCustomWebOrigin(origin);
-    try {
-      if (origin.trim()) {
-        window.localStorage.setItem("owo.party.scanBaseUrl", origin);
-      } else {
-        window.localStorage.removeItem("owo.party.scanBaseUrl");
-      }
-    } catch {
-      // ignore storage errors
-    }
-  };
-
-  const handleBindSpotifySession = async (input: {
-    url: string;
-    label?: string;
-  }): Promise<{ ok: boolean; error?: string }> => {
-    if (!demoMode && liveRoom) {
-      const res = await apiFetch<{ session: SpotifySessionConfig }>(
-        `/api/rooms/${encodeURIComponent(liveRoom.code)}/spotify/session`,
-        {
-          method: "PUT",
-          body: JSON.stringify(input),
-        }
-      );
-      if (!res.ok) {
-        return { ok: false, error: res.error.message };
-      }
-      setLiveSpotifySession(res.data.session);
-      return { ok: true };
-    }
-
-    const parsed = parseSpotifySessionLink(input.url);
-    if (!parsed.ok) {
-      return { ok: false, error: parsed.reason };
-    }
-    setDemoSpotifySession({
-      sessionUrl: parsed.session.sessionUrl,
-      sessionKind: parsed.session.sessionKind,
-      spotifyUri: parsed.session.spotifyUri,
-      spotifyCodeUrl: parsed.session.spotifyCodeUrl,
-      label: input.label?.trim() ?? "",
-      updatedByName: user?.displayName ?? DEMO_HOST_USER.displayName,
-      updatedAt: new Date().toISOString(),
-    });
-    return { ok: true };
-  };
-
-  const handleClearSpotifySession = () => {
-    if (!demoMode && liveRoom) {
-      void apiFetch<{ session: null }>(
-        `/api/rooms/${encodeURIComponent(liveRoom.code)}/spotify/session`,
-        { method: "DELETE" }
-      ).then((res) => {
-        if (res.ok) {
-          setLiveSpotifySession(null);
-        }
-      });
-      return;
-    }
-    setDemoSpotifySession(null);
-  };
-
-  const handleAddSpotifyTrack = async (input: {
-    url: string;
-    title?: string;
-    artist?: string;
-    note?: string;
-  }): Promise<{ ok: boolean; error?: string }> => {
-    if (!demoMode && liveRoom) {
-      const res = await apiFetch<{ queue: SpotifyQueueItem[] }>(
-        `/api/rooms/${encodeURIComponent(liveRoom.code)}/spotify/queue`,
-        {
-          method: "POST",
-          body: JSON.stringify(input),
-        }
-      );
-      if (!res.ok) {
-        return { ok: false, error: res.error.message };
-      }
-      setLiveSpotifyQueue(res.data.queue);
-      return { ok: true };
-    }
-
-    const parsed = parseSpotifyInput(input.url);
-    if (!parsed.ok) {
-      return { ok: false, error: parsed.reason };
-    }
-    const actorId = user?.id ?? DEMO_HOST_USER.id;
-    const actorName = user?.displayName ?? DEMO_HOST_USER.displayName;
-    const newItem: SpotifyQueueItem = {
-      id: `sp-demo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      spotifyType: parsed.link.type,
-      spotifyId: parsed.link.id,
-      spotifyUrl: parsed.link.spotifyUrl,
-      embedUrl: parsed.link.embedUrl,
-      title: input.title?.trim() || `Spotify ${parsed.link.type} (${parsed.link.id.slice(0, 6)})`,
-      artist: input.artist?.trim() || "Spotify Guest Request",
-      thumbnailUrl: null,
-      note: input.note?.trim() ?? "",
-      addedByUserId: actorId,
-      addedByName: actorName,
-      voterIds: [actorId],
-      createdAt: new Date().toISOString(),
-    };
-    setDemoSpotifyQueue((prev) => sortSpotifyQueue([newItem, ...prev]));
-    return { ok: true };
-  };
-
-  const handleVoteSpotifyTrack = (itemId: string) => {
-    if (!demoMode && liveRoom) {
-      void apiFetch<{ queue: SpotifyQueueItem[] }>(
-        `/api/rooms/${encodeURIComponent(liveRoom.code)}/spotify/queue/${encodeURIComponent(itemId)}/vote`,
-        { method: "POST" }
-      ).then((res) => {
-        if (res.ok) {
-          setLiveSpotifyQueue(res.data.queue);
-        }
-      });
-      return;
-    }
-    const actorId = user?.id ?? DEMO_GUEST_USER.id;
-    setDemoSpotifyQueue((prev) =>
-      sortSpotifyQueue(
-        prev.map((item) => {
-          if (item.id !== itemId) return item;
-          const exists = item.voterIds.includes(actorId);
-          return {
-            ...item,
-            voterIds: exists
-              ? item.voterIds.filter((id) => id !== actorId)
-              : [...item.voterIds, actorId],
-          };
-        })
-      )
-    );
-  };
-
-  const handleRemoveSpotifyTrack = (itemId: string) => {
-    if (!demoMode && liveRoom) {
-      void apiFetch<{ queue: SpotifyQueueItem[] }>(
-        `/api/rooms/${encodeURIComponent(liveRoom.code)}/spotify/queue/${encodeURIComponent(itemId)}`,
-        { method: "DELETE" }
-      ).then((res) => {
-        if (res.ok) {
-          setLiveSpotifyQueue(res.data.queue);
-        }
-      });
-      return;
-    }
-    setDemoSpotifyQueue((prev) => prev.filter((item) => item.id !== itemId));
   };
 
   const handleTogglePhotoReaction = (
@@ -862,11 +613,8 @@ export function App() {
           locale={locale}
           photos={demoMode ? demoPhotos : livePhotos}
           danmuList={demoMode ? demoDanmu : liveDanmu}
-          spotifyQrUrl={tvSpotifyQrUrl}
-          spotifyCodeUrl={tvSpotifyCodeUrl}
-          spotifyQrLabel={tvSpotifyLabel}
-          spotifyQueue={activeSpotifyQueue}
-          onOpenSpotifyJukebox={() => setOpenSpotifySignal((s) => s + 1)}
+          player={player}
+          onOpenJam={() => setOpenJamSignal((s) => s + 1)}
           onSendDanmu={(text) => {
             if (demoMode || !liveRoom) {
               setDemoDanmu((prev) => [
@@ -930,21 +678,8 @@ export function App() {
           locale={locale}
           disabled={isInitialSetupActive}
           onPlayingChange={setGlobalMusicPlaying}
-          roomCode={demoMode ? DEMO_ROOM.code : (liveRoom?.code ?? null)}
-          demoMode={demoMode}
-          currentUserId={user?.id}
-          currentUserRole={user?.role}
-          spotifyQueue={activeSpotifyQueue}
-          spotifySession={activeSpotifySession}
-          lanOriginCandidates={lanOriginCandidates}
-          customWebOrigin={customWebOrigin}
-          onCustomWebOriginChange={handleCustomWebOriginChange}
-          onBindSpotifySession={handleBindSpotifySession}
-          onClearSpotifySession={handleClearSpotifySession}
-          onAddSpotifyTrack={handleAddSpotifyTrack}
-          onVoteSpotifyTrack={handleVoteSpotifyTrack}
-          onRemoveSpotifyTrack={handleRemoveSpotifyTrack}
-          autoOpenSpotifySignal={openSpotifySignal}
+          player={player}
+          openJamSignal={openJamSignal}
         />
       }
     >

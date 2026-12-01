@@ -19,6 +19,9 @@ export class RealtimeHub {
   private readonly wss = new WebSocketServer({ noServer: true });
   private readonly rooms = new Map<string, Map<string, Set<WebSocket>>>();
 
+  /** Sockets following the instance-wide party player (no room needed). */
+  private readonly playerSockets = new Set<WebSocket>();
+
   constructor(private readonly logger: Logger) {}
 
   attachToServer(
@@ -38,6 +41,11 @@ export class RealtimeHub {
       if (!user) {
         socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
         socket.destroy();
+        return;
+      }
+
+      if (reqUrl.searchParams.get("scope") === "player") {
+        this.wss.handleUpgrade(req, socket, head, (ws) => this.registerPlayerSocket(user.id, ws));
         return;
       }
 
@@ -91,21 +99,7 @@ export class RealtimeHub {
     }
     sockets.add(ws);
 
-    ws.on("message", (raw) => {
-      try {
-        const msg = JSON.parse(raw.toString("utf8")) as { type?: string };
-        if (msg.type === "ping") {
-          this.sendToSocket(ws, {
-            channel: "public",
-            type: "pong",
-            ts: new Date().toISOString(),
-            payload: {},
-          });
-        }
-      } catch {
-        // Ignore malformed client frames cleanly
-      }
-    });
+    this.answerPings(ws);
 
     ws.on("close", () => {
       const currentRoom = this.rooms.get(roomCode);
@@ -128,6 +122,45 @@ export class RealtimeHub {
         reason: err.message,
       });
     });
+  }
+
+  private answerPings(ws: WebSocket): void {
+    ws.on("message", (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString("utf8")) as { type?: string };
+        if (msg.type === "ping") {
+          this.sendToSocket(ws, {
+            channel: "public",
+            type: "pong",
+            ts: new Date().toISOString(),
+            payload: {},
+          });
+        }
+      } catch {
+        // Ignore malformed client frames cleanly
+      }
+    });
+  }
+
+  private registerPlayerSocket(userId: string, ws: WebSocket): void {
+    this.playerSockets.add(ws);
+    this.answerPings(ws);
+    ws.on("close", () => this.playerSockets.delete(ws));
+    ws.on("error", (err) => {
+      this.logger.warn("WebSocket player client error", { userId, reason: err.message });
+    });
+  }
+
+  broadcastPlayer(event: PublicWsEvent): void {
+    const envelope = {
+      channel: "public" as const,
+      type: event.type,
+      ts: new Date().toISOString(),
+      payload: event.payload,
+    };
+    for (const ws of this.playerSockets) {
+      this.sendToSocket(ws, envelope);
+    }
   }
 
   broadcastPublic(roomCode: string, event: PublicWsEvent): void {
@@ -187,6 +220,10 @@ export class RealtimeHub {
       }
     }
     this.rooms.clear();
+    for (const ws of this.playerSockets) {
+      ws.close(1001, "Server shutting down");
+    }
+    this.playerSockets.clear();
     await new Promise<void>((resolve) => {
       this.wss.close(() => resolve());
     });

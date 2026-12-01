@@ -151,7 +151,7 @@ test.describe("Music dock footprint", () => {
     await page.getByRole("button", { name: /Playlist \/ Add/i }).click();
     await expect(page.getByRole("button", { name: "Previous Track" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Next Track" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Spotify QR$/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Spotify Jam", exact: true })).toBeVisible();
     if (!isMobile) {
       await expect(volume).toBeVisible();
     }

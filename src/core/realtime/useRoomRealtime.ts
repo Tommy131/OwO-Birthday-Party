@@ -5,8 +5,6 @@ import type {
   PolaroidReactionType,
   RoomInfo,
   RoomMember,
-  SpotifyQueueItem,
-  SpotifySessionConfig,
 } from "@domain/types";
 
 export type RoomWsState = "disconnected" | "connecting" | "connected";
@@ -23,8 +21,6 @@ interface UseRoomRealtimeOptions {
     reactionUsers: Record<PolaroidReactionType, string[]>;
   }) => void;
   onDanmuAdded?: (danmu: DanmuMessage) => void;
-  onSpotifyQueueUpdated?: (queue: SpotifyQueueItem[]) => void;
-  onSpotifySessionUpdated?: (session: SpotifySessionConfig | null) => void;
   onGameStateUpdated?: () => void;
   onPrivateWake?: (payload: { phase?: string; role?: string }) => void;
 }
@@ -130,14 +126,6 @@ export function useRoomRealtime(options: UseRoomRealtimeOptions): { wsState: Roo
               if (danmu) {
                 h.onDanmuAdded?.(danmu);
               }
-            } else if (msg.type === "spotify.queue.updated") {
-              const queue = msg.payload.queue as SpotifyQueueItem[] | undefined;
-              if (Array.isArray(queue)) {
-                h.onSpotifyQueueUpdated?.(queue);
-              }
-            } else if (msg.type === "spotify.session.updated") {
-              const session = (msg.payload.session as SpotifySessionConfig | null | undefined) ?? null;
-              h.onSpotifySessionUpdated?.(session);
             } else if (msg.type === "game.state.updated") {
               h.onGameStateUpdated?.();
             }

@@ -19,15 +19,19 @@
   - M5 全站「毛玻璃 × 工业风」设计系统、跨页持久化全局后台音乐播放器（支持本地音频文件与自定义 URL 添加）、`scripts/release_verify.mjs` 产物 SHA-256 校验清单与 SQLite WAL 备份恢复演练、`HOST`/`TRUST_PROXY` 生产反代模板（`deploy/`）、`scripts/preflight_check.mjs` 上线前检查脚本，以及 Playwright 桌面/移动端无障碍（WCAG AA）E2E 回归用例。
 
 ### 调整
+- 播放器改为全服共享：歌单与播放状态由服务端持有并实时同步（SQLite Schema v7，`/ws?scope=player`），仅房主指定的一台设备出声；默认仅房主控制，可开放给所有人；上传的音乐保存在服务器（[ADR-0005](adr/0005-instance-wide-party-player-and-spotify-jam.md)）。
+- Spotify 仅保留 Jam：房主绑定一个全服邀请链接，展示二维码与打开按钮。
 - 修复 OSM 选址演示与真实模式下显示「地图选定聚会点」占位文案的问题，改为返回并展示详细街道地址。
 
 ### 删除
-- 无
+- Spotify 内嵌播放器、应用内点歌队列与投票、默认歌单、网页点歌码、`/api/network/lan-info`，以及仅存于浏览器本地的上传曲目（旧数据表保留，不再读写）。
 
 ### 修复
 - 修复移动端（`390px`）底部悬浮音乐栏与底部导航之间的间距重叠。
 - 修复照片墙 CSS 全屏回退（不支持元素全屏的浏览器）画布被压扁，以及确认弹窗相对内容区定位、无法盖住顶栏 / 导航 / 播放器的问题。
 - 修复悬浮音乐播放器遮挡页面按钮：默认收起（桌面位于侧栏底部，手机为播放 / 歌单胶囊），展开歌单时显示全部控件。
+- 需要登录的照片接口 `/api/media/:filename` 返回 `Cache-Control: private, no-store`，避免 CDN 边缘按图片扩展名缓存私有照片。
+- 部署模板新增 aaPanel 站点反向代理片段（[aapanel-site.locations.conf](../deploy/aapanel-site.locations.conf)）。
 
 ## v0.0.0 — 2026-11-30
 

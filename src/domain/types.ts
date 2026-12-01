@@ -161,32 +161,3 @@ export interface DanmuMessage {
   locale: SupportedLocale;
   text: string;
 }
-
-export type SpotifyMediaType = "track" | "album" | "playlist";
-export type SpotifySessionKind = "jam" | "playlist" | "album" | "track";
-
-export interface SpotifySessionConfig {
-  sessionUrl: string;
-  sessionKind: SpotifySessionKind;
-  spotifyUri: string | null;
-  spotifyCodeUrl: string | null;
-  label: string;
-  updatedByName: string;
-  updatedAt: string;
-}
-
-export interface SpotifyQueueItem {
-  id: string;
-  spotifyType: SpotifyMediaType;
-  spotifyId: string;
-  spotifyUrl: string;
-  embedUrl: string;
-  title: string;
-  artist: string;
-  thumbnailUrl: string | null;
-  note: string;
-  addedByUserId: string;
-  addedByName: string;
-  voterIds: string[];
-  createdAt: string;
-}

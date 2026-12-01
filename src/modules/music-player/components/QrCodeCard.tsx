@@ -7,32 +7,14 @@ interface QrCodeCardProps {
   locale: SupportedLocale;
   url: string;
   compact?: boolean | undefined;
-  spotifyCodeUrl?: string | null | undefined;
-  titleOverride?: string | undefined;
-  subtitleOverride?: string | undefined;
-  loopbackWarning?: boolean | undefined;
-  openExternalHref?: string | null | undefined;
-  onOpenDirect?: (() => void) | undefined;
+  title: string;
+  subtitle: string;
 }
 
-export function QrCodeCard({
-  locale,
-  url,
-  compact = false,
-  spotifyCodeUrl = null,
-  titleOverride,
-  subtitleOverride,
-  loopbackWarning = false,
-  openExternalHref = null,
-  onOpenDirect,
-}: QrCodeCardProps) {
+/** QR code plus copy / open actions for a Spotify Jam invite. */
+export function QrCodeCard({ locale, url, compact = false, title, subtitle }: QrCodeCardProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copied, setCopied] = useState(false);
-  const [codeLoadFailed, setCodeLoadFailed] = useState(false);
-
-  useEffect(() => {
-    setCodeLoadFailed(false);
-  }, [spotifyCodeUrl]);
 
   useEffect(() => {
     let active = true;
@@ -72,51 +54,24 @@ export function QrCodeCard({
 
   return (
     <div className={`spotify-qr-card ${compact ? "spotify-qr-card--compact" : ""}`}>
-      <div className="spotify-qr-visuals">
-        <div className="spotify-qr-frame">
-          {qrDataUrl ? (
-            <img
-              src={qrDataUrl}
-              alt={defaultLocalizer.t(locale, "spotify.qrAlt")}
-              className="spotify-qr-img"
-              width={compact ? 140 : 188}
-              height={compact ? 140 : 188}
-            />
-          ) : (
-            <span className="party-muted">{defaultLocalizer.t(locale, "common.loading")}</span>
-          )}
-        </div>
-
-        {spotifyCodeUrl && !codeLoadFailed ? (
-          <div className="spotify-code-box">
-            <img
-              src={spotifyCodeUrl}
-              alt={defaultLocalizer.t(locale, "spotify.spotifyCodeHint")}
-              className="spotify-code-img"
-              loading="lazy"
-              onError={() => setCodeLoadFailed(true)}
-            />
-            <span className="spotify-code-caption">
-              {defaultLocalizer.t(locale, "spotify.spotifyCodeHint")}
-            </span>
-          </div>
-        ) : null}
+      <div className="spotify-qr-frame">
+        {qrDataUrl ? (
+          <img
+            src={qrDataUrl}
+            alt={defaultLocalizer.t(locale, "spotify.qrAlt")}
+            className="spotify-qr-img"
+            width={compact ? 140 : 188}
+            height={compact ? 140 : 188}
+          />
+        ) : (
+          <span className="party-muted">{defaultLocalizer.t(locale, "common.loading")}</span>
+        )}
       </div>
 
       <div className="spotify-qr-meta">
-        <strong className="party-label">
-          {titleOverride ?? defaultLocalizer.t(locale, "spotify.qrTitle")}
-        </strong>
-        <p className="party-muted" style={{ fontSize: "var(--font-size-caption)" }}>
-          {subtitleOverride ?? defaultLocalizer.t(locale, "spotify.qrSubtitle")}
-        </p>
+        <strong className="party-label">{title}</strong>
+        <p className="party-muted party-caption">{subtitle}</p>
         <code className="spotify-qr-url party-mono">{url}</code>
-
-        {loopbackWarning ? (
-          <p className="spotify-loopback-warn" role="status">
-            {defaultLocalizer.t(locale, "spotify.loopbackWarn")}
-          </p>
-        ) : null}
 
         <div className="party-row">
           <button type="button" className="party-chip" onClick={() => void handleCopy()}>
@@ -124,21 +79,14 @@ export function QrCodeCard({
               ? defaultLocalizer.t(locale, "hostInvite.copied")
               : defaultLocalizer.t(locale, "spotify.copyQrLink")}
           </button>
-          {openExternalHref ? (
-            <a
-              href={openExternalHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="party-chip party-chip--spotify"
-            >
-              {defaultLocalizer.t(locale, "spotify.openInSpotify")}
-            </a>
-          ) : null}
-          {onOpenDirect ? (
-            <button type="button" className="party-chip party-chip--spotify" onClick={onOpenDirect}>
-              {defaultLocalizer.t(locale, "spotify.openQueueBtn")}
-            </button>
-          ) : null}
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="party-chip party-chip--spotify party-chip--link"
+          >
+            {defaultLocalizer.t(locale, "spotify.openInSpotify")}
+          </a>
         </div>
       </div>
     </div>

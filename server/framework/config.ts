@@ -24,6 +24,7 @@ export interface AppConfig {
   databasePath: string;
   mediaUploadDir: string;
   maxPhotoSizeMb: number;
+  maxAudioSizeMb: number;
   cosyVoiceEnabled: boolean;
   cosyVoiceBaseUrl: string;
   cosyVoiceVoiceId: string;
@@ -54,6 +55,7 @@ const envSchema = z.object({
   DATABASE_PATH: z.string().min(1).default("./data/runtime/party.db"),
   MEDIA_UPLOAD_DIR: z.string().min(1).default("./data/runtime/uploads"),
   MAX_PHOTO_SIZE_MB: z.coerce.number().int().min(1).max(50).default(10),
+  MAX_AUDIO_SIZE_MB: z.coerce.number().int().min(1).max(90).default(30),
   COSYVOICE_ENABLED: z.string().default("false"),
   COSYVOICE_BASE_URL: z.string().url().default("http://127.0.0.1:50000"),
   COSYVOICE_VOICE_ID: z.string().default("default"),
@@ -144,6 +146,7 @@ export function loadConfig(
     databasePath: parsed.DATABASE_PATH,
     mediaUploadDir: parsed.MEDIA_UPLOAD_DIR,
     maxPhotoSizeMb: parsed.MAX_PHOTO_SIZE_MB,
+    maxAudioSizeMb: parsed.MAX_AUDIO_SIZE_MB,
     cosyVoiceEnabled: parseBool(parsed.COSYVOICE_ENABLED),
     cosyVoiceBaseUrl: parsed.COSYVOICE_BASE_URL.replace(/\/+$/, ""),
     cosyVoiceVoiceId: parsed.COSYVOICE_VOICE_ID,

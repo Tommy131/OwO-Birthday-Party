@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export const CURRENT_SCHEMA_VERSION = 6;
+export const CURRENT_SCHEMA_VERSION = 7;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -188,6 +188,27 @@ export function migrateDatabase(db: DatabaseSync): void {
       spotify_uri TEXT,
       label TEXT NOT NULL DEFAULT '',
       updated_by_name TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS player_tracks (
+      id TEXT PRIMARY KEY,
+      source TEXT NOT NULL CHECK (source IN ('upload', 'url')),
+      title TEXT NOT NULL,
+      artist TEXT NOT NULL,
+      url TEXT NOT NULL,
+      filename TEXT,
+      mime_type TEXT,
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      added_by_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      added_by_name TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    -- One row: the playback state shared by the whole instance.
+    CREATE TABLE IF NOT EXISTS player_state (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      state_json TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
 

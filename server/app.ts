@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import Fastify, { type FastifyInstance } from "fastify";
@@ -24,6 +23,9 @@ import { registerPartyGameRoutes } from "./features/party-games/interface/httpRo
 import { PhotoWallService } from "./features/photo-wall/application/photoWallService.js";
 import { SqlitePhotoStore } from "./features/photo-wall/infrastructure/sqlitePhotoStore.js";
 import { registerPhotoWallRoutes } from "./features/photo-wall/interface/httpRoutes.js";
+import { PartyPlayerService } from "./features/party-player/application/partyPlayerService.js";
+import { SqlitePlayerStore } from "./features/party-player/infrastructure/sqlitePlayerStore.js";
+import { registerPartyPlayerRoutes } from "./features/party-player/interface/httpRoutes.js";
 import { RealtimeHub } from "./features/realtime/wsHub.js";
 import { RoomService } from "./features/rooms/application/roomService.js";
 import { SqliteRoomStore } from "./features/rooms/infrastructure/sqliteRoomStore.js";
@@ -31,11 +33,6 @@ import { registerRoomRoutes } from "./features/rooms/interface/httpRoutes.js";
 import { SetupService } from "./features/setup/application/setupService.js";
 import { SqliteSettingsStore } from "./features/setup/infrastructure/sqliteSettingsStore.js";
 import { registerSetupRoutes } from "./features/setup/interface/httpRoutes.js";
-import { SpotifyJukeboxService } from "./features/spotify-jukebox/application/spotifyJukeboxService.js";
-import type { SpotifyMetadataPort } from "./features/spotify-jukebox/domain/spotifyParser.js";
-import { SpotifyOembedClient } from "./features/spotify-jukebox/infrastructure/spotifyOembedClient.js";
-import { SqliteSpotifyStore } from "./features/spotify-jukebox/infrastructure/sqliteSpotifyStore.js";
-import { registerSpotifyJukeboxRoutes } from "./features/spotify-jukebox/interface/httpRoutes.js";
 import { loadConfig, type AppConfig } from "./framework/config.js";
 import { CURRENT_SCHEMA_VERSION, openDatabase } from "./framework/database.js";
 import { LifecycleManager } from "./framework/lifecycle.js";
@@ -49,7 +46,6 @@ export interface AppDependencies {
   geocodingPort?: GeocodingPort | undefined;
   ttsPort?: LocalTtsPort | undefined;
   analystPort?: LocalAnalystPort | undefined;
-  spotifyMetadataPort?: SpotifyMetadataPort | undefined;
   staticDir?: string | undefined;
 }
 
@@ -119,14 +115,13 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const photoWallService = new PhotoWallService(config, photoStore, roomStore, realtimeHub);
   const gameStore = new SqliteGameStore(db);
   const partyGameService = new PartyGameService(gameStore, roomStore, realtimeHub, aiHostService);
-  const spotifyStore = new SqliteSpotifyStore(db);
-  const spotifyMetadataPort = deps.spotifyMetadataPort ?? new SpotifyOembedClient(logger);
-  const spotifyJukeboxService = new SpotifyJukeboxService(
-    spotifyStore,
-    roomStore,
-    spotifyMetadataPort,
-    realtimeHub
-  );
+  const partyPlayerService = new PartyPlayerService(config, new SqlitePlayerStore(db), realtimeHub);
+  const speakerSweep = setInterval(() => partyPlayerService.sweep(), 5000);
+  speakerSweep.unref();
+  lifecycle.register({
+    name: "party-player-sweep",
+    close: () => clearInterval(speakerSweep),
+  });
 
   const fastify = Fastify({
     logger: false,
@@ -139,6 +134,18 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   });
 
   fastify.setErrorHandler(async (error, request, reply) => {
+    const status = (error as { statusCode?: number }).statusCode;
+    // Request errors raised by Fastify itself (body too large, unsupported type) keep their status.
+    if (status !== undefined && status >= 400 && status < 500 && !reply.sent) {
+      return reply.code(status).send({
+        ok: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          messageKey: status === 413 ? "common.fileTooLarge" : "common.errorGeneric",
+          message: status === 413 ? "Request is too large" : "Invalid request",
+        },
+      });
+    }
     logger.error("Unhandled request error", {
       method: request.method,
       url: request.url,
@@ -166,34 +173,13 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     },
   }));
 
-  fastify.get("/api/network/lan-info", { preHandler: authMiddleware.requireAuth }, async () => {
-    const ifaces = os.networkInterfaces();
-    const portPart = config.port && config.port !== 80 && config.port !== 443 ? `:${config.port}` : "";
-    const lanOrigins: string[] = [];
-    for (const entries of Object.values(ifaces)) {
-      if (!entries) continue;
-      for (const info of entries) {
-        if (info.family === "IPv4" && !info.internal) {
-          lanOrigins.push(`http://${info.address}${portPart}`);
-        }
-      }
-    }
-    return {
-      ok: true,
-      data: {
-        lanOrigins,
-        publicServerUrl: config.publicServerUrl,
-      },
-    };
-  });
-
   registerSetupRoutes(fastify, setupService, authMiddleware);
   registerAuthRoutes(fastify, config, oidcService, authMiddleware);
   registerInvitationRoutes(fastify, invitationService, authMiddleware, geocodingPort);
   registerRoomRoutes(fastify, roomService, authMiddleware, realtimeHub, settingsStore);
   registerPhotoWallRoutes(fastify, photoWallService, authMiddleware);
   registerPartyGameRoutes(fastify, partyGameService, authMiddleware);
-  registerSpotifyJukeboxRoutes(fastify, spotifyJukeboxService, authMiddleware);
+  registerPartyPlayerRoutes(fastify, config, partyPlayerService, authMiddleware);
   registerAiHostRoutes(fastify, aiHostService, authMiddleware);
 
   realtimeHub.attachToServer(fastify.server, authMiddleware, roomService);
