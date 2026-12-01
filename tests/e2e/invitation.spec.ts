@@ -86,6 +86,12 @@ test("the letter arrives sealed, opens step by step and is shown once", async ({
   await letter.getByRole("button", { name: "Open the letter" }).click();
   await expect(letter).toHaveClass(/letter-intro--unfolding/, { timeout: 10_000 });
   await expect(letter.locator(".unfold__title")).toBeVisible();
+  // Balloons, streamers and confetti start as the letter comes out, then clear away.
+  const effects = page.getByTestId("party-effects");
+  await expect(effects).toBeVisible();
+  await expect(effects.locator(".fx-balloon")).not.toHaveCount(0);
+  await expect(effects.locator(".fx-streamer")).not.toHaveCount(0);
+  await expect(effects.locator(".fx-confetti")).not.toHaveCount(0);
   await expect(letter).toHaveCount(0, { timeout: 10_000 });
   await expect(page.getByRole("heading", { level: 1, name: TITLES.en })).toBeVisible();
 
@@ -106,4 +112,5 @@ test("with reduced motion the invitation opens directly", async ({ app }) => {
 
   await expect(page.getByRole("heading", { level: 1, name: TITLES.en })).toBeVisible();
   await expect(page.locator(".letter-intro")).toHaveCount(0);
+  await expect(page.getByTestId("party-effects")).toHaveCount(0);
 });

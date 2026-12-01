@@ -619,5 +619,7 @@
   "tv.present": "Präsentationsmodus",
   "tv.exitPresent": "Präsentation beenden",
   "music.confirmRemoveTitle": "Titel entfernen?",
-  "music.confirmRemoveDesc": "„{{title}}“ verschwindet für alle aus der gemeinsamen Playlist."
+  "music.confirmRemoveDesc": "„{{title}}“ verschwindet für alle aus der gemeinsamen Playlist.",
+  "hostInvite.previewLangLabel": "Sprache der Link-Vorschau (WhatsApp & Co.)",
+  "hostInvite.copyLinkIn": "Link mit {{lang}}-Vorschau kopieren"
 }

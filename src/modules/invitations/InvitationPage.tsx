@@ -15,6 +15,7 @@ import { useCakeTime } from "@modules/countdown/useCakeTime";
 import { OsmLocationPreview } from "@modules/invitations/OsmLocationPicker";
 import { EnvelopeIntro, hasOpenedLetter, prefersReducedMotion } from "./EnvelopeIntro";
 import { PartyCountdownCard } from "./PartyCountdownCard";
+import { PARTY_EFFECTS_MS, PartyEffects } from "./PartyEffects";
 import "./invitation.css";
 
 interface InvitationPageProps {
@@ -82,6 +83,19 @@ export function InvitationPage({
   }, [loadInvitation]);
 
   const closeLetter = useCallback(() => setLetterOpen(false), []);
+
+  // Balloons and streamers start as the letter slides out and keep going into the page.
+  const [celebration, setCelebration] = useState(0);
+  const [celebrating, setCelebrating] = useState(false);
+  const startCelebration = useCallback(() => {
+    setCelebration((n) => n + 1);
+    setCelebrating(true);
+  }, []);
+  useEffect(() => {
+    if (!celebrating) return;
+    const id = window.setTimeout(() => setCelebrating(false), PARTY_EFFECTS_MS);
+    return () => window.clearTimeout(id);
+  }, [celebrating, celebration]);
 
   const handleRsvpSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -155,8 +169,10 @@ export function InvitationPage({
           when={when}
           city={view.locationCity}
           onDone={closeLetter}
+          onCelebrate={startCelebration}
         />
       ) : null}
+      {celebrating ? <PartyEffects key={celebration} /> : null}
 
       {user && savedStatus === "attending" && !letterOpen ? (
         <AcceptedCountdown

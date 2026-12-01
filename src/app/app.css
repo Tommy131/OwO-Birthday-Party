@@ -3061,3 +3061,15 @@ body {
     max-width: none;
   }
 }
+
+/* The side navigation keeps the full window height and stays put while the page scrolls. */
+@media (min-width: 650px) {
+  .party-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

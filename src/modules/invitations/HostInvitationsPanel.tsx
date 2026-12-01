@@ -321,6 +321,26 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                 </div>
               </div>
 
+              <div className="party-row" role="group" aria-label={t("hostInvite.previewLangLabel")}>
+                <span className="party-muted">{t("hostInvite.previewLangLabel")}</span>
+                {SUPPORTED_LOCALES.map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    className="party-chip"
+                    aria-label={t("hostInvite.copyLinkIn", { lang: item.nativeLabel })}
+                    onClick={() =>
+                      void handleCopy(
+                        entry.invitation.code,
+                        `${entry.shareUrl}?lang=${encodeURIComponent(item.code)}`
+                      )
+                    }
+                  >
+                    {item.nativeLabel}
+                  </button>
+                ))}
+              </div>
+
               {safeNote ? (
                 <div
                   className="rich-note-rendered party-banner"

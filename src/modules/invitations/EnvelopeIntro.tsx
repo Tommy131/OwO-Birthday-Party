@@ -54,6 +54,8 @@ interface EnvelopeIntroProps {
   when: string;
   city: string;
   onDone: () => void;
+  /** The letter is on its way out: time for the party to start. */
+  onCelebrate?: (() => void) | undefined;
 }
 
 export function EnvelopeIntro({
@@ -64,6 +66,7 @@ export function EnvelopeIntro({
   when,
   city,
   onDone,
+  onCelebrate,
 }: EnvelopeIntroProps) {
   const [stage, setStage] = useState<Stage>("sealed");
   const openRef = useRef<HTMLButtonElement | null>(null);
@@ -73,6 +76,12 @@ export function EnvelopeIntro({
     rememberOpened(code);
     onDone();
   }, [code, onDone]);
+
+  const celebrateRef = useRef(onCelebrate);
+  celebrateRef.current = onCelebrate;
+  useEffect(() => {
+    if (stage === "sliding") celebrateRef.current?.();
+  }, [stage]);
 
   const open = () => setStage((s) => (s === "sealed" ? "breaking" : s));
 

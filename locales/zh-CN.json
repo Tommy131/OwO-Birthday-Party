@@ -619,5 +619,7 @@
   "tv.present": "演示模式",
   "tv.exitPresent": "退出演示",
   "music.confirmRemoveTitle": "移除这首曲目？",
-  "music.confirmRemoveDesc": "《{{title}}》将从所有人的共享歌单中移除。"
+  "music.confirmRemoveDesc": "《{{title}}》将从所有人的共享歌单中移除。",
+  "hostInvite.previewLangLabel": "链接预览语言（WhatsApp 等）",
+  "hostInvite.copyLinkIn": "复制 {{lang}} 预览的链接"
 }

@@ -12,6 +12,7 @@ import type { OidcAuthPort } from "./features/auth/domain/types.js";
 import { OidcHttpClient } from "./features/auth/infrastructure/oidcHttpClient.js";
 import { SqliteAuthStore } from "./features/auth/infrastructure/sqliteAuthStore.js";
 import { createAuthMiddleware, registerAuthRoutes } from "./features/auth/interface/httpRoutes.js";
+import { injectShareHead, previewLocale, renderShareHead } from "./features/invitations/domain/shareCard.js";
 import { InvitationService } from "./features/invitations/application/invitationService.js";
 import type { GeocodingPort } from "./features/invitations/domain/geocoding.js";
 import { NominatimGeocodingClient } from "./features/invitations/infrastructure/nominatimClient.js";
@@ -263,7 +264,20 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     }
 
     reply.type("text/html; charset=utf-8");
-    return reply.send(fs.readFileSync(indexHtmlPath, "utf8"));
+    const index = fs.readFileSync(indexHtmlPath, "utf8");
+    // Link previews: crawlers read the head without running the app.
+    const invite = /^\/invite\/([A-Za-z0-9_-]+)\/?$/.exec(reqPath);
+    if (invite) {
+      const query = request.query as { lang?: string };
+      const locale = previewLocale(query.lang, request.headers["accept-language"]);
+      const found = invitationService.getPublicInvitation(invite[1]!, null, locale);
+      if (found.ok && found.data.view.isActive && !found.data.view.isExpired) {
+        return reply.send(
+          injectShareHead(index, renderShareHead(found.data.view, locale, config.appBaseUrl))
+        );
+      }
+    }
+    return reply.send(index);
   });
 
   return {

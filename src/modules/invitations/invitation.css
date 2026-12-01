@@ -732,6 +732,173 @@
   }
 }
 
+/* —— Party effects: balloons, streamers and confetti over the opening letter —— */
+.party-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-c0 {
+  --fx-color: var(--celebrate-gold);
+}
+
+.fx-c1 {
+  --fx-color: var(--celebrate-pink);
+}
+
+.fx-c2 {
+  --fx-color: var(--celebrate-violet);
+}
+
+.fx-c3 {
+  --fx-color: var(--celebrate-cyan);
+}
+
+.fx-c4 {
+  --fx-color: var(--color-primary);
+}
+
+.fx-balloon {
+  position: absolute;
+  left: var(--x);
+  bottom: calc(var(--s) * -2.2);
+  width: var(--s);
+  height: calc(var(--s) * 1.25);
+  animation: fxRise var(--t) cubic-bezier(0.3, 0.1, 0.5, 1) var(--d) both;
+}
+
+.fx-balloon__body {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
+  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.65) 0, transparent 34%),
+    var(--fx-color);
+  box-shadow: inset -6px -8px 14px rgb(0 0 0 / 0.18);
+  animation: fxSway 2.2s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+
+/* The knot and the string. */
+.fx-balloon__body::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--fx-color);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.fx-balloon__body::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1.5px;
+  height: calc(var(--s) * 0.9);
+  background: rgb(255 255 255 / 0.7);
+  transform: translateX(-50%);
+}
+
+.fx-streamer {
+  position: absolute;
+  left: var(--x);
+  top: calc(var(--h) * -1);
+  width: 11px;
+  height: var(--h);
+  border-radius: 6px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--fx-color) 0 26px,
+    rgb(255 255 255 / 0.55) 26px 34px
+  );
+  transform-origin: 50% 0;
+  animation: fxStreamer var(--t) ease-in var(--d) both, fxTwist 0.8s ease-in-out infinite alternate;
+}
+
+.fx-confetti {
+  position: absolute;
+  bottom: -12px;
+  width: 10px;
+  height: 16px;
+  background: var(--fx-color);
+  border-radius: 2px;
+  animation: fxBurst var(--t) cubic-bezier(0.2, 0.7, 0.3, 1) var(--d) both;
+}
+
+.fx-confetti--left {
+  left: 0;
+}
+
+.fx-confetti--right {
+  right: 0;
+}
+
+.fx-confetti--round {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+@keyframes fxRise {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-135vh);
+  }
+}
+
+@keyframes fxSway {
+  from {
+    transform: translateX(calc(var(--sway) * -1)) rotate(-7deg);
+  }
+  to {
+    transform: translateX(var(--sway)) rotate(7deg);
+  }
+}
+
+@keyframes fxStreamer {
+  0% {
+    transform: translateY(0) rotate(var(--r));
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(calc(var(--h) + 115vh)) rotate(calc(var(--r) * -1));
+    opacity: 0.9;
+  }
+}
+
+@keyframes fxTwist {
+  from {
+    scale: 1 1;
+  }
+  to {
+    scale: 0.25 1;
+  }
+}
+
+@keyframes fxBurst {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  32% {
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) * 0.4));
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 1.25), 6vh) rotate(var(--rot));
+    opacity: 0.85;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .letter-intro,
   .invite-sheet--enter > *,
@@ -746,5 +913,18 @@
   .celebrate-card__confetti,
   .celebrate-card__fireworks {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-fx {
+    display: none;
+  }
+}
+
+@media (max-width: 649px) {
+  /* Thinner ribbons so the text stays readable while they fall. */
+  .fx-streamer {
+    width: 7px;
   }
 }

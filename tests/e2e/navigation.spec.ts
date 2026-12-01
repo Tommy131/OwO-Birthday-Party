@@ -60,3 +60,19 @@ test.describe("Navigation and alerts", () => {
     expect(app.errors).toEqual([]);
   });
 });
+
+test("the side navigation keeps its height and place while the page scrolls", async ({ app, isMobile }) => {
+  test.skip(isMobile, "phones use the bottom bar");
+  const host = await app.openAs(app.party.host, { viewport: { width: 1280, height: 720 } });
+  await openModule(host, "Invitations");
+  const nav = host.locator("nav.party-sidebar");
+  const before = (await nav.boundingBox())!;
+  expect(Math.round(before.height)).toBe(720);
+
+  await host.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  expect(await host.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  const after = (await nav.boundingBox())!;
+  expect(Math.round(after.y)).toBe(0);
+  expect(Math.round(after.height)).toBe(720);
+  await expect(nav.getByRole("button", { name: "Invitations" })).toBeInViewport();
+});

@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp, type BuiltApp } from "../../../server/app.js";
 import { SqliteAuthStore } from "../../../server/features/auth/infrastructure/sqliteAuthStore.js";
@@ -12,6 +15,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
   let built: BuiltApp;
   let hostCookie: string;
   let guestCookie: string;
+  let staticDir: string;
 
   beforeEach(() => {
     const logger = createLogger("test-invites");
@@ -57,7 +61,12 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
       },
     };
 
-    built = createApp({ config, db, geocodingPort: mockGeo, logger });
+    staticDir = fs.mkdtempSync(path.join(os.tmpdir(), "party-static-"));
+    fs.writeFileSync(
+      path.join(staticDir, "index.html"),
+      "<!doctype html><html><head><title>OwO Birthday Party</title></head><body></body></html>"
+    );
+    built = createApp({ config, db, geocodingPort: mockGeo, logger, staticDir });
 
     const authStore = new SqliteAuthStore(db);
     const hostUser = authStore.upsertUserFromSso({
@@ -283,5 +292,56 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
       url: `/api/invitations/${inviteCode}`,
     });
     expect(afterDeletePublic.statusCode).toBe(404);
+  });
+
+  it("gives link previews a card with the title, date and city but never the address", async () => {
+    const created = await built.fastify.inject({
+      method: "POST",
+      url: "/api/invitations",
+      headers: { cookie: hostCookie },
+      payload: {
+        eventTitle: {
+          en: 'Mia "30" <Party>',
+          "zh-CN": "米娅三十岁",
+          de: "Mias 30. Geburtstag",
+          id: "Ulang tahun Mia",
+        },
+        eventTimeUtc: "2026-12-05T19:00:00.000Z",
+        location: "Secret Street 7, 85049 Ingolstadt",
+        locationLat: 48.76,
+        locationLng: 11.42,
+        locationCity: "Ingolstadt",
+        welcomeMessage: { en: "Come!", "zh-CN": "来！", de: "Komm vorbei!", id: "Ayo!" },
+      },
+    });
+    const code = created.json().data.invitation.code as string;
+
+    const german = await built.fastify.inject({ method: "GET", url: `/invite/${code}?lang=de` });
+    expect(german.statusCode).toBe(200);
+    expect(german.headers["content-type"]).toContain("text/html");
+    expect(german.body).toContain('<meta property="og:title" content="Mias 30. Geburtstag" />');
+    expect(german.body).toContain("Samstag, 5. Dezember 2026");
+    expect(german.body).toContain("Ingolstadt");
+    expect(german.body).toContain(`content="http://127.0.0.1:3000/og-invite.jpg"`);
+    expect(german.body).toContain('content="http://127.0.0.1:3000/invite/' + code + '?lang=de"');
+    expect(german.body).toContain('name="twitter:card" content="summary_large_image"');
+    expect(german.body).not.toMatch(/Secret Street|85049|48\.76/);
+    // The old generic title makes way for the invitation's.
+    expect(german.body.match(/<title>/g)).toHaveLength(1);
+
+    // Language falls back to what the crawler asks for, then English; quotes cannot break out.
+    const chinese = await built.fastify.inject({
+      method: "GET",
+      url: `/invite/${code}`,
+      headers: { "accept-language": "zh-CN,zh;q=0.9" },
+    });
+    expect(chinese.body).toContain("米娅三十岁");
+    const english = await built.fastify.inject({ method: "GET", url: `/invite/${code}` });
+    expect(english.body).toContain('content="Mia &quot;30&quot; &lt;Party&gt;"');
+
+    // Unknown links get the plain page, not an error.
+    const unknown = await built.fastify.inject({ method: "GET", url: "/invite/NOPE1234" });
+    expect(unknown.statusCode).toBe(200);
+    expect(unknown.body).not.toContain("og:title");
   });
 });

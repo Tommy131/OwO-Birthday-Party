@@ -619,5 +619,7 @@
   "tv.present": "Presentation mode",
   "tv.exitPresent": "Exit presentation",
   "music.confirmRemoveTitle": "Remove this track?",
-  "music.confirmRemoveDesc": "“{{title}}” disappears from the shared playlist for everyone."
+  "music.confirmRemoveDesc": "“{{title}}” disappears from the shared playlist for everyone.",
+  "hostInvite.previewLangLabel": "Link preview language (WhatsApp & co.)",
+  "hostInvite.copyLinkIn": "Copy link with a {{lang}} preview"
 }
