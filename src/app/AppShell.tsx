@@ -15,6 +15,7 @@ interface AppShellProps {
   onSignOut: () => void;
   sidebarLocked?: boolean | undefined;
   demoBar?: ReactNode;
+  floatingDock?: ReactNode;
   children: ReactNode;
 }
 
@@ -30,17 +31,27 @@ export function AppShell({
   onSignOut,
   sidebarLocked = false,
   demoBar,
+  floatingDock,
   children,
 }: AppShellProps) {
   const modules = getRegisteredModules(user?.role ?? null);
 
   return (
     <div className="party-shell">
+      {/* Industrial drafting grid + ambient refractive glow layers behind glass */}
+      <div className="party-ambient-mesh" aria-hidden="true" />
+      <div className="party-ambient-orb party-ambient-orb--primary" aria-hidden="true" />
+      <div className="party-ambient-orb party-ambient-orb--amber" aria-hidden="true" />
+
       <header className="party-topbar">
         <div className="party-topbar__brand">
+          <span className="party-emblem party-mono" aria-hidden="true">
+            OWO
+          </span>
           <strong>{defaultLocalizer.t(locale, "app.title")}</strong>
+          <span className="party-led" aria-hidden="true" />
           {user ? (
-            <span className="party-badge">
+            <span className="party-badge party-mono">
               {defaultLocalizer.t(locale, "auth.signedInAs", { name: user.displayName })}
             </span>
           ) : null}
@@ -103,7 +114,7 @@ export function AppShell({
           </p>
         ) : null}
         <ul className="party-nav-list">
-          {modules.map((mod) => (
+          {modules.map((mod, idx) => (
             <li key={mod.id}>
               <button
                 type="button"
@@ -117,7 +128,12 @@ export function AppShell({
                   }
                 }}
               >
-                <span>{defaultLocalizer.t(locale, mod.navLabelKey)}</span>
+                <span>
+                  <span className="party-mono party-nav-btn__idx">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>{" "}
+                  {defaultLocalizer.t(locale, mod.navLabelKey)}
+                </span>
               </button>
             </li>
           ))}
@@ -128,6 +144,8 @@ export function AppShell({
         {demoBar}
         {children}
       </main>
+
+      {floatingDock}
     </div>
   );
 }

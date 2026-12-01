@@ -19,6 +19,93 @@ interface OsmLocationPickerProps {
   demoMode?: boolean | undefined;
 }
 
+function toNominatimAcceptLang(locale: SupportedLocale): string {
+  switch (locale) {
+    case "zh-CN":
+      return "zh-CN,zh,en";
+    case "de":
+      return "de,en";
+    case "id":
+      return "id,en";
+    default:
+      return "en";
+  }
+}
+
+async function fetchBrowserOsmReverse(
+  lat: number,
+  lng: number,
+  locale: SupportedLocale
+): Promise<GeoPlace | null> {
+  try {
+    const url = new URL("https://nominatim.openstreetmap.org/reverse");
+    url.searchParams.set("lat", String(lat));
+    url.searchParams.set("lon", String(lng));
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("addressdetails", "1");
+    url.searchParams.set("accept-language", toNominatimAcceptLang(locale));
+
+    const res = await fetch(url.toString(), {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const data = (await res.json()) as { display_name?: string; lat?: string; lon?: string };
+    if (!data.display_name) {
+      return null;
+    }
+    return {
+      displayName: data.display_name,
+      shortLabel: data.display_name,
+      lat: Number(data.lat ?? lat),
+      lng: Number(data.lon ?? lng),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchBrowserOsmSearch(
+  query: string,
+  locale: SupportedLocale
+): Promise<GeoPlace[] | null> {
+  try {
+    const url = new URL("https://nominatim.openstreetmap.org/search");
+    url.searchParams.set("q", query);
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("addressdetails", "1");
+    url.searchParams.set("limit", "5");
+    url.searchParams.set("accept-language", toNominatimAcceptLang(locale));
+
+    const res = await fetch(url.toString(), {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const items = (await res.json()) as Array<{
+      display_name?: string;
+      lat?: string;
+      lon?: string;
+    }>;
+    return items
+      .filter((item): item is { display_name: string; lat: string; lon: string } =>
+        Boolean(item.display_name && item.lat && item.lon)
+      )
+      .map((item) => ({
+        displayName: item.display_name,
+        shortLabel: item.display_name,
+        lat: Number(item.lat),
+        lng: Number(item.lon),
+      }));
+  } catch {
+    return null;
+  }
+}
+
 function createPinIcon(): L.DivIcon {
   return L.divIcon({
     className: "party-osm-pin",
@@ -74,10 +161,13 @@ export function OsmLocationPicker({
   const reverseLookup = async (lat: number, lng: number) => {
     setGeoWarning(null);
     if (latestDemoRef.current) {
-      const place = mockReverseOsmPlace(lat, lng, latestLocaleRef.current);
+      setSearching(true);
+      const livePlace = await fetchBrowserOsmReverse(lat, lng, latestLocaleRef.current);
+      setSearching(false);
+      const place = livePlace ?? mockReverseOsmPlace(lat, lng);
       suppressSearchRef.current = true;
       latestOnChangeRef.current({
-        location: place.shortLabel,
+        location: place.displayName || place.shortLabel,
         lat: place.lat,
         lng: place.lng,
         displayName: place.displayName,
@@ -102,7 +192,7 @@ export function OsmLocationPicker({
     if (res.data.place) {
       suppressSearchRef.current = true;
       latestOnChangeRef.current({
-        location: res.data.place.shortLabel,
+        location: res.data.place.displayName || res.data.place.shortLabel,
         lat: res.data.place.lat,
         lng: res.data.place.lng,
         displayName: res.data.place.displayName,
@@ -164,7 +254,13 @@ export function OsmLocationPicker({
     }
     const timer = window.setTimeout(() => {
       if (demoMode) {
-        setSuggestions(mockSearchOsmPlaces(q));
+        setSearching(true);
+        void fetchBrowserOsmSearch(q, locale).then((livePlaces) => {
+          setSearching(false);
+          setSuggestions(
+            livePlaces && livePlaces.length > 0 ? livePlaces : mockSearchOsmPlaces(q)
+          );
+        });
         return;
       }
       setSearching(true);
@@ -190,7 +286,7 @@ export function OsmLocationPicker({
     setGeoWarning(null);
     placeMarker(place.lat, place.lng, true);
     onChange({
-      location: place.shortLabel,
+      location: place.displayName || place.shortLabel,
       lat: place.lat,
       lng: place.lng,
       displayName: place.displayName,

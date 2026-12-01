@@ -1,35 +1,37 @@
 /**
  * OwO-Birthday-Party Semantic Design Tokens
- * Adapted from OwO UI/UX Design System (ui-ux-design/assets/tokens.css).
+ * Frosted Glass × Industrial Design (Scheme A · Titanium Frost Console)
  *
- * Approved Birthday Party Palette: Warm Berry Rose x Champagne Gold (WCAG 2.2 AA verified).
+ * Palette blends Machined Titanium / Brushed Aluminum surfaces with
+ * Birthday Berry Rose & Champagne Amber telemetry highlights (WCAG 2.2 AA verified).
  * Components MUST consume semantic tokens only; never hardcode hex colors in features.
  */
 
 :root {
-  /* —— Brand triad (Birthday Party Light) —— */
-  --color-primary: #c2185b;
+  /* —— Brand triad (Birthday Party × Industrial Light) —— */
+  --color-primary: #be123c;
   --color-on-primary: #ffffff;
-  --color-secondary: #7b2cbf;
+  --color-secondary: #6d28d9;
   --color-on-secondary: #ffffff;
   --color-accent: #b45309;
   --color-on-accent: #ffffff;
-  --color-accent-soft: #fef3c7;
+  --color-accent-soft: rgb(254 243 199 / 0.85);
   --color-on-accent-soft: #78350f;
 
-  /* —— Surfaces (Light) —— */
-  --color-background: #fcf8f5;
-  --color-surface: #ffffff;
-  --color-surface-container-highest: #f4ece6;
-  --color-nav: #f7f1eb;
+  /* —— Surfaces (Brushed Aluminum Glass Light) —— */
+  --color-background: #e5e8ee;
+  --color-surface: rgb(255 255 255 / 0.62);
+  --color-surface-solid: #f3f5f8;
+  --color-surface-container-highest: rgb(241 245 249 / 0.78);
+  --color-nav: rgb(255 255 255 / 0.56);
 
   /* —— Text / border (Light) —— */
-  --color-text-primary: #231924;
-  --color-text-secondary: #5e515f;
-  --color-text-tertiary: #847485;
-  --color-border: #e8dcd5;
-  --color-border-strong: #d4c3b8;
-  --color-outline: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-tertiary: #64748b;
+  --color-border: rgb(30 41 59 / 0.14);
+  --color-border-strong: rgb(30 41 59 / 0.24);
+  --color-outline: color-mix(in srgb, var(--color-primary) 32%, transparent);
   --color-focus-ring: var(--color-primary);
   --color-focus-ring-outer: color-mix(in srgb, var(--color-primary) 35%, transparent);
 
@@ -39,21 +41,38 @@
   --color-success: #047857;
   --color-on-success: #ffffff;
   --color-warning: #b45309;
-  --color-danger: #c62828;
+  --color-danger: #dc2626;
   --color-caution: #d97706;
   --color-status-ok: #047857;
   --color-status-caution: #b45309;
   --color-status-critical: #c62828;
-  --color-status-neutral: #6b5f6c;
+  --color-status-neutral: #475569;
 
   /* —— Alpha helpers —— */
-  --color-primary-a10: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  --color-primary-a10: color-mix(in srgb, var(--color-primary) 12%, transparent);
   --color-primary-a20: color-mix(in srgb, var(--color-primary) 20%, transparent);
-  --color-primary-a30: color-mix(in srgb, var(--color-primary) 30%, transparent);
-  --color-on-surface-a04: rgb(35 25 36 / 0.04);
-  --color-on-surface-a08: rgb(35 25 36 / 0.08);
-  --color-on-surface-a40: rgb(35 25 36 / 0.4);
-  --color-on-surface-a60: rgb(35 25 36 / 0.6);
+  --color-primary-a30: color-mix(in srgb, var(--color-primary) 32%, transparent);
+  --color-on-surface-a04: rgb(15 23 42 / 0.05);
+  --color-on-surface-a08: rgb(15 23 42 / 0.09);
+  --color-on-surface-a40: rgb(15 23 42 / 0.4);
+  --color-on-surface-a60: rgb(15 23 42 / 0.6);
+
+  /* —— Frosted Glass & Industrial Chrome (Light) —— */
+  --glass-blur: 20px;
+  --glass-saturate: 165%;
+  --glass-highlight: rgb(255 255 255 / 0.88);
+  --glass-shadow: 0 12px 32px rgb(15 23 42 / 0.10);
+  --industrial-grid: rgb(30 41 59 / 0.07);
+  --industrial-bracket: rgb(180 83 9 / 0.58);
+  --industrial-orb-primary: rgb(190 18 60 / 0.16);
+  --industrial-orb-amber: rgb(180 83 9 / 0.14);
+  --industrial-stripe: repeating-linear-gradient(
+    -45deg,
+    rgb(190 18 60 / 0.10),
+    rgb(190 18 60 / 0.10) 8px,
+    transparent 8px,
+    transparent 16px
+  );
 
   /* —— Spacing (8-pt grid) —— */
   --space-xs: 4px;
@@ -75,8 +94,8 @@
 
   /* —— Radius —— */
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
   /* —— Typography —— */
@@ -107,11 +126,11 @@
   --font-weight-bold: 700;
 
   /* —— Layout chrome & breakpoints —— */
-  --sidebar-expanded: 220px;
+  --sidebar-expanded: 232px;
   --sidebar-collapsed: 64px;
-  --header-height: 56px;
+  --header-height: 60px;
   --touch-target-min: 48px;
-  --content-max: 1100px;
+  --content-max: 1120px;
   --bp-mobile-max: 649px;
   --bp-tablet-min: 650px;
   --bp-tablet-max: 1241px;
@@ -129,107 +148,122 @@
   --easing-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* —— Elevation —— */
-  --shadow-sm: 0 1px 4px rgb(35 25 36 / 0.08);
-  --shadow-md: 0 4px 16px rgb(35 25 36 / 0.1);
-  --shadow-lg: 0 8px 32px rgb(35 25 36 / 0.14);
-  --shadow-chrome: 0 -2px 10px rgb(35 25 36 / 0.05);
-  --shadow-card: 0 4px 10px rgb(35 25 36 / 0.05);
+  --shadow-sm: 0 2px 6px rgb(15 23 42 / 0.08);
+  --shadow-md: 0 8px 24px rgb(15 23 42 / 0.10);
+  --shadow-lg: 0 16px 40px rgb(15 23 42 / 0.16);
+  --shadow-chrome: 0 -2px 14px rgb(15 23 42 / 0.08);
+  --shadow-card: var(--glass-shadow);
 
   /* —— Classic Polaroid physical paper & wall board (Light) —— */
   --polaroid-paper: #fcfbf8;
   --polaroid-paper-back: #f5f0e8;
-  --polaroid-paper-edge: #e3dcd2;
-  --polaroid-ink: #221c20;
-  --polaroid-ink-muted: #5e545a;
-  --polaroid-shadow-rest: 0 10px 22px rgb(35 25 36 / 0.18), 0 2px 6px rgb(35 25 36 / 0.12);
-  --polaroid-shadow-lift: 0 24px 44px rgb(35 25 36 / 0.28), 0 8px 16px rgb(35 25 36 / 0.18);
+  --polaroid-paper-edge: #ded6ca;
+  --polaroid-ink: #1f1a1d;
+  --polaroid-ink-muted: #584e54;
+  --polaroid-shadow-rest: 0 12px 24px rgb(15 23 42 / 0.18), 0 2px 6px rgb(15 23 42 / 0.12);
+  --polaroid-shadow-lift: 0 26px 46px rgb(15 23 42 / 0.28), 0 8px 16px rgb(15 23 42 / 0.18);
   --polaroid-well-shadow: inset 0 1px 4px rgb(0 0 0 / 0.18);
-  --wall-board-bg: #efe7de;
-  --wall-board-grid: rgb(138 112 96 / 0.14);
+  --wall-board-bg: rgb(220 226 235 / 0.72);
+  --wall-board-grid: rgb(30 41 59 / 0.12);
 
   /* —— Game arena atmospheric backdrop & tabletop cards (Light) —— */
-  --game-stage-scrim-top: rgb(22 14 24 / 0.68);
-  --game-stage-scrim-bottom: rgb(16 11 22 / 0.90);
-  --game-stage-text: #fbf6f9;
-  --game-stage-muted: #e2d4df;
-  --game-stage-surface: rgb(25 18 32 / 0.72);
-  --game-stage-border: rgb(255 232 204 / 0.24);
-  --game-card-frame: #201726;
+  --game-stage-scrim-top: rgb(14 18 28 / 0.68);
+  --game-stage-scrim-bottom: rgb(10 13 20 / 0.90);
+  --game-stage-text: #f8fafc;
+  --game-stage-muted: #cbd5e1;
+  --game-stage-surface: rgb(15 20 32 / 0.72);
+  --game-stage-border: rgb(255 255 255 / 0.20);
+  --game-card-frame: #161b26;
   --game-card-gold: #d9a441;
-  --game-card-shadow: 0 14px 30px rgb(16 10 20 / 0.34);
+  --game-card-shadow: 0 16px 34px rgb(12 14 20 / 0.36);
 
   color-scheme: light;
 }
 
-/* Dark — Candlelight Party Night */
+/* Dark — Titanium Frost Industrial Console */
 :root[data-theme="dark"],
 :root[data-brightness="dark"],
 [data-theme="dark"],
 [data-brightness="dark"] {
-  --color-primary: #f06292;
-  --color-on-primary: #1a0b14;
-  --color-secondary: #c084fc;
-  --color-on-secondary: #1a0b24;
-  --color-accent: #fbbf24;
+  --color-primary: #f43f5e;
+  --color-on-primary: #ffffff;
+  --color-secondary: #a78bfa;
+  --color-on-secondary: #0f0a1e;
+  --color-accent: #f59e0b;
   --color-on-accent: #1a1205;
-  --color-accent-soft: #3b2810;
+  --color-accent-soft: rgb(69 44 12 / 0.72);
   --color-on-accent-soft: #fde68a;
 
-  --color-background: #181320;
-  --color-surface: #231c2e;
-  --color-surface-container-highest: #2e253b;
-  --color-nav: #1e1728;
+  --color-background: #0c0e14;
+  --color-surface: rgb(20 25 36 / 0.60);
+  --color-surface-solid: #151a26;
+  --color-surface-container-highest: rgb(30 37 52 / 0.74);
+  --color-nav: rgb(16 20 30 / 0.64);
 
-  --color-text-primary: #f6eef2;
-  --color-text-secondary: #c6b7c4;
-  --color-text-tertiary: #948495;
-  --color-border: #3a2f4a;
-  --color-border-strong: #524468;
-  --color-outline: color-mix(in srgb, var(--color-primary) 40%, transparent);
-  --color-error: #ff6b6b;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-tertiary: #64748b;
+  --color-border: rgb(226 232 240 / 0.14);
+  --color-border-strong: rgb(226 232 240 / 0.24);
+  --color-outline: color-mix(in srgb, var(--color-primary) 42%, transparent);
+  --color-error: #f87171;
   --color-on-error: #1a0909;
-  --color-success: #34d399;
-  --color-on-success: #062118;
+  --color-success: #10b981;
+  --color-on-success: #042117;
   --color-warning: #fbbf24;
-  --color-danger: #ff6b6b;
-  --color-status-ok: #34d399;
-  --color-status-caution: #fbbf24;
-  --color-status-critical: #ff6b6b;
-  --color-status-neutral: #a699a8;
+  --color-danger: #ef4444;
+  --color-status-ok: #10b981;
+  --color-status-caution: #f59e0b;
+  --color-status-critical: #f87171;
+  --color-status-neutral: #94a3b8;
 
-  --color-on-surface-a04: rgb(255 255 255 / 0.04);
-  --color-on-surface-a08: rgb(255 255 255 / 0.08);
+  --color-on-surface-a04: rgb(255 255 255 / 0.05);
+  --color-on-surface-a08: rgb(255 255 255 / 0.09);
   --color-on-surface-a40: rgb(255 255 255 / 0.4);
   --color-on-surface-a60: rgb(255 255 255 / 0.6);
 
-  --shadow-sm: 0 1px 4px rgb(0 0 0 / 0.45);
-  --shadow-md: 0 4px 16px rgb(0 0 0 / 0.5);
-  --shadow-lg: 0 8px 32px rgb(0 0 0 / 0.6);
-  --shadow-chrome: 0 -2px 10px rgb(0 0 0 / 0.35);
-  --shadow-card: 0 4px 10px rgb(0 0 0 / 0.35);
+  --glass-highlight: rgb(255 255 255 / 0.16);
+  --glass-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+  --industrial-grid: rgb(148 163 184 / 0.07);
+  --industrial-bracket: rgb(245 158 11 / 0.58);
+  --industrial-orb-primary: rgb(244 63 94 / 0.24);
+  --industrial-orb-amber: rgb(245 158 11 / 0.20);
+  --industrial-stripe: repeating-linear-gradient(
+    -45deg,
+    rgb(244 63 94 / 0.16),
+    rgb(244 63 94 / 0.16) 8px,
+    transparent 8px,
+    transparent 16px
+  );
 
-  /* —— Classic Polaroid physical paper & wall board (Dark — authentic white Polaroid contrast!) —— */
+  --shadow-sm: 0 2px 8px rgb(0 0 0 / 0.45);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.52);
+  --shadow-lg: 0 18px 44px rgb(0 0 0 / 0.62);
+  --shadow-chrome: 0 -4px 16px rgb(0 0 0 / 0.40);
+  --shadow-card: var(--glass-shadow);
+
+  /* —— Classic Polaroid physical paper & wall board (Dark — high contrast physical paper) —— */
   --polaroid-paper: #faf8f4;
   --polaroid-paper-back: #f0ebe2;
   --polaroid-paper-edge: #d8cfc2;
-  --polaroid-ink: #221c20;
+  --polaroid-ink: #1f1a1d;
   --polaroid-ink-muted: #5a5056;
   --polaroid-shadow-rest: 0 14px 30px rgb(0 0 0 / 0.55), 0 4px 10px rgb(0 0 0 / 0.4);
   --polaroid-shadow-lift: 0 28px 54px rgb(0 0 0 / 0.72), 0 10px 22px rgb(0 0 0 / 0.5);
   --polaroid-well-shadow: inset 0 1px 5px rgb(0 0 0 / 0.24);
-  --wall-board-bg: #15101d;
-  --wall-board-grid: rgb(255 255 255 / 0.06);
+  --wall-board-bg: rgb(14 17 26 / 0.76);
+  --wall-board-grid: rgb(148 163 184 / 0.11);
 
   /* —— Game arena atmospheric backdrop & tabletop cards (Dark) —— */
-  --game-stage-scrim-top: rgb(12 8 18 / 0.64);
-  --game-stage-scrim-bottom: rgb(10 7 16 / 0.92);
-  --game-stage-text: #faf2f6;
-  --game-stage-muted: #d9c8d6;
-  --game-stage-surface: rgb(20 14 28 / 0.78);
-  --game-stage-border: rgb(251 191 36 / 0.28);
-  --game-card-frame: #181122;
+  --game-stage-scrim-top: rgb(10 13 22 / 0.64);
+  --game-stage-scrim-bottom: rgb(8 10 18 / 0.92);
+  --game-stage-text: #f8fafc;
+  --game-stage-muted: #cbd5e1;
+  --game-stage-surface: rgb(14 18 30 / 0.76);
+  --game-stage-border: rgb(245 158 11 / 0.28);
+  --game-card-frame: #121722;
   --game-card-gold: #e5b85c;
-  --game-card-shadow: 0 16px 34px rgb(0 0 0 / 0.56);
+  --game-card-shadow: 0 18px 36px rgb(0 0 0 / 0.58);
 
   color-scheme: dark;
 }

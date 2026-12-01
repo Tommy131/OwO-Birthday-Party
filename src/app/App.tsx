@@ -50,6 +50,7 @@ import { PolaroidWallPage } from "@modules/photo-wall/PolaroidWallPage";
 import { PartyLobbyPage } from "@modules/rooms/PartyLobbyPage";
 import { SetupWizardPage } from "@modules/setup/SetupWizardPage";
 import { TvStagePage } from "@modules/tv-stage/TvStagePage";
+import { GlobalMusicDock } from "@modules/music-player/GlobalMusicDock";
 
 function extractInviteCodeFromPath(pathname: string): string | null {
   const match = /^\/invite\/([A-Za-z0-9_-]+)/.exec(pathname);
@@ -76,6 +77,7 @@ export function App() {
   const [demoPhotos, setDemoPhotos] = useState<PolaroidPhotoItem[]>(DEMO_POLAROIDS);
   const [demoDanmu, setDemoDanmu] = useState<DanmuMessage[]>(DEMO_DANMU_INITIAL);
   const [demoMyRsvp, setDemoMyRsvp] = useState<RsvpRecord | null>(null);
+  const [globalMusicPlaying, setGlobalMusicPlaying] = useState(false);
 
   useEffect(() => {
     persistLocale(locale);
@@ -447,7 +449,14 @@ export function App() {
     }
 
     if (activeModule === "party-games" && user) {
-      return <PartyGamesArenaPage locale={locale} user={user} members={DEMO_MEMBERS} />;
+      return (
+        <PartyGamesArenaPage
+          locale={locale}
+          user={user}
+          members={DEMO_MEMBERS}
+          externalMusicPlaying={globalMusicPlaying}
+        />
+      );
     }
 
     if (activeModule === "tv-stage" && user) {
@@ -493,6 +502,13 @@ export function App() {
       onSignOut={() => void handleSignOut()}
       sidebarLocked={isInitialSetupActive}
       demoBar={demoBar}
+      floatingDock={
+        <GlobalMusicDock
+          locale={locale}
+          disabled={isInitialSetupActive}
+          onPlayingChange={setGlobalMusicPlaying}
+        />
+      }
     >
       {renderContent()}
     </AppShell>

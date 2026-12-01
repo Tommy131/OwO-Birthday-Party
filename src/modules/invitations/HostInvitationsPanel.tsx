@@ -251,7 +251,9 @@ export function HostInvitationsPanel({
                   <h2 className="party-h2">
                     {defaultLocalizer.pick(entry.invitation.eventTitle, locale)}
                   </h2>
-                  <p className="party-muted">{entry.invitation.location}</p>
+                  <p className="party-muted">
+                    {entry.invitation.locationDisplayName || entry.invitation.location}
+                  </p>
                   <p className="party-muted party-mono">{entry.shareUrl}</p>
                 </div>
                 <div className="party-row">
@@ -322,7 +324,8 @@ export function HostInvitationsPanel({
       >
         <div className="party-banner">
           <div>
-            <strong>{defaultLocalizer.t(locale, "invite.where")}:</strong> {selectedLocation.location}
+            <strong>{defaultLocalizer.t(locale, "invite.where")}:</strong>{" "}
+            {selectedLocation.displayName || selectedLocation.location}
           </div>
           <div>
             <strong>{defaultLocalizer.t(locale, "invite.when")}:</strong>{" "}

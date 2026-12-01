@@ -41,6 +41,7 @@ interface PartyGamesArenaPageProps {
   locale: SupportedLocale;
   user: UserProfile;
   members: RoomMember[];
+  externalMusicPlaying?: boolean | undefined;
 }
 
 function playGentleChime(): void {
@@ -75,6 +76,7 @@ export function PartyGamesArenaPage({
   locale,
   user,
   members,
+  externalMusicPlaying = false,
 }: PartyGamesArenaPageProps) {
   const [session, setSession] = useState<ArenaSessionState>(() => createArenaSession());
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
@@ -139,6 +141,13 @@ export function PartyGamesArenaPage({
     engine.setPlaying(bgmPlaying);
   }, [currentTrackId, bgmVolume, bgmMuted, sfxEnabled, bgmPlaying]);
 
+  // Pause local game BGM loop automatically if the Global Music Dock starts playing
+  useEffect(() => {
+    if (externalMusicPlaying && bgmPlaying) {
+      setBgmPlaying(false);
+    }
+  }, [externalMusicPlaying, bgmPlaying]);
+
   // Trigger phase-transition SFX cleanly on real state advances
   useEffect(() => {
     const prev = prevPhaseRef.current;
@@ -160,7 +169,7 @@ export function PartyGamesArenaPage({
     setSelectedVoteId("");
     prevPhaseRef.current = null;
 
-    if (!bgmMuted) {
+    if (!bgmMuted && !externalMusicPlaying) {
       setBgmPlaying(true);
       audioEngineRef.current?.unlockOnGesture();
     }
@@ -401,7 +410,7 @@ export function PartyGamesArenaPage({
 
   return (
     <div className={`party-container ${cuePulse ? "party-wake-pulse" : ""}`}>
-      <section className="party-card">
+      <section className="party-card party-card--locked-bar">
         <div className="party-row" style={{ justifyContent: "space-between" }}>
           <div>
             <span className="party-badge party-badge--ok">

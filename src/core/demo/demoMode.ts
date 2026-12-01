@@ -1,4 +1,4 @@
-import type { GeoPlace, SupportedLocale } from "@domain/types";
+import type { GeoPlace } from "@domain/types";
 import { DEMO_OSM_PLACES } from "./mockData";
 
 export function isDemoModeRequested(): boolean {
@@ -19,37 +19,39 @@ export function mockSearchOsmPlaces(query: string): GeoPlace[] {
   if (!q) {
     return [];
   }
-  const matched = DEMO_OSM_PLACES.filter(
+  return DEMO_OSM_PLACES.filter(
     (p) =>
       p.shortLabel.toLowerCase().includes(q) || p.displayName.toLowerCase().includes(q)
   );
-  if (matched.length > 0) {
-    return matched;
-  }
-  return [
-    {
-      shortLabel: `${query.trim()} (Demo Pin)`,
-      displayName: `${query.trim()}, City Center (Demo OpenStreetMap Match)`,
-      lat: 48.137154,
-      lng: 11.576124,
-    },
-  ];
 }
 
-export function mockReverseOsmPlace(
-  lat: number,
-  lng: number,
-  locale: SupportedLocale
-): GeoPlace {
-  const prefix: Record<SupportedLocale, string> = {
-    en: "Pinned Party Spot",
-    "zh-CN": "地图选定聚会点",
-    de: "Ausgewählter Party-Ort",
-    id: "Titik Lokasi Pesta",
-  };
+export function mockReverseOsmPlace(lat: number, lng: number): GeoPlace {
+  let closest: GeoPlace | null = null;
+  let closestDistSq = Infinity;
+  for (const candidate of DEMO_OSM_PLACES) {
+    const dLat = candidate.lat - lat;
+    const dLng = candidate.lng - lng;
+    const distSq = dLat * dLat + dLng * dLng;
+    if (distSq < closestDistSq) {
+      closestDistSq = distSq;
+      closest = candidate;
+    }
+  }
+
+  // Within ~0.15 deg (~15 km) reuse a real detailed demo street address; otherwise return clean coordinates
+  if (closest && closestDistSq <= 0.15 * 0.15) {
+    return {
+      shortLabel: closest.displayName,
+      displayName: closest.displayName,
+      lat,
+      lng,
+    };
+  }
+
+  const coordLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
   return {
-    shortLabel: `${prefix[locale]} (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
-    displayName: `${prefix[locale]} · Lat ${lat.toFixed(5)}, Lng ${lng.toFixed(5)} (OpenStreetMap Demo)`,
+    shortLabel: coordLabel,
+    displayName: coordLabel,
     lat,
     lng,
   };
