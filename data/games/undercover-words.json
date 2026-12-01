@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "pairs": [
+    {
+      "id": "boba-latte",
+      "category": "food",
+      "civilian": { "en": "Bubble Tea", "zh-CN": "珍珠奶茶", "de": "Bubble Tea", "id": "Teh Boba" },
+      "undercover": { "en": "Iced Latte", "zh-CN": "冰拿铁", "de": "Eislatte", "id": "Es Latte" }
+    },
+    {
+      "id": "polaroid-postcard",
+      "category": "party",
+      "civilian": { "en": "Polaroid Photo", "zh-CN": "拍立得照片", "de": "Polaroid-Foto", "id": "Foto Polaroid" },
+      "undercover": { "en": "Postcard", "zh-CN": "明信片", "de": "Postkarte", "id": "Kartu Pos" }
+    },
+    {
+      "id": "cake-pudding",
+      "category": "food",
+      "civilian": { "en": "Birthday Cake", "zh-CN": "生日蛋糕", "de": "Geburtstagstorte", "id": "Kue Ulang Tahun" },
+      "undercover": { "en": "Caramel Pudding", "zh-CN": "焦糖布丁", "de": "Karamellpudding", "id": "Puding Karamel" }
+    },
+    {
+      "id": "candle-lantern",
+      "category": "party",
+      "civilian": { "en": "Birthday Candle", "zh-CN": "生日蜡烛", "de": "Geburtstagskerze", "id": "Lilin Ulang Tahun" },
+      "undercover": { "en": "Paper Lantern", "zh-CN": "纸灯笼", "de": "Papierlaterne", "id": "Lentera Kertas" }
+    },
+    {
+      "id": "karaoke-concert",
+      "category": "party",
+      "civilian": { "en": "Karaoke", "zh-CN": "卡拉OK", "de": "Karaoke", "id": "Karaoke" },
+      "undercover": { "en": "Live Concert", "zh-CN": "演唱会", "de": "Live-Konzert", "id": "Konser Musik" }
+    },
+    {
+      "id": "ramen-pho",
+      "category": "food",
+      "civilian": { "en": "Tonkotsu Ramen", "zh-CN": "豚骨拉面", "de": "Ramen-Suppe", "id": "Ramen" },
+      "undercover": { "en": "Beef Pho", "zh-CN": "牛肉河粉", "de": "Pho-Nudelsuppe", "id": "Pho Sapi" }
+    },
+    {
+      "id": "train-tram",
+      "category": "travel",
+      "civilian": { "en": "High-Speed Train", "zh-CN": "高铁", "de": "ICE-Schnellzug", "id": "Kereta Cepat" },
+      "undercover": { "en": "City Tram", "zh-CN": "有轨电车", "de": "Straßenbahn", "id": "Trem Kota" }
+    },
+    {
+      "id": "backpack-suitcase",
+      "category": "travel",
+      "civilian": { "en": "Backpack", "zh-CN": "双肩背包", "de": "Rucksack", "id": "Ransel" },
+      "undercover": { "en": "Rolling Suitcase", "zh-CN": "拉杆行李箱", "de": "Rollkoffer", "id": "Koper Roda" }
+    },
+    {
+      "id": "guitar-ukulele",
+      "category": "culture",
+      "civilian": { "en": "Acoustic Guitar", "zh-CN": "木吉他", "de": "Akustikgitarre", "id": "Gitar Akustik" },
+      "undercover": { "en": "Ukulele", "zh-CN": "尤克里里", "de": "Ukulele", "id": "Ukulele" }
+    },
+    {
+      "id": "sunglasses-goggles",
+      "category": "daily",
+      "civilian": { "en": "Sunglasses", "zh-CN": "墨镜", "de": "Sonnenbrille", "id": "Kacamata Hitam" },
+      "undercover": { "en": "Ski Goggles", "zh-CN": "滑雪护目镜", "de": "Skibrille", "id": "Kacamata Ski" }
+    },
+    {
+      "id": "brezel-croissant",
+      "category": "food",
+      "civilian": { "en": "Bavarian Pretzel", "zh-CN": "巴伐利亚碱水结", "de": "Laugenbrezel", "id": "Pretzel Bavaria" },
+      "undercover": { "en": "Butter Croissant", "zh-CN": "黄油可颂", "de": "Buttercroissant", "id": "Croissant Mentega" }
+    },
+    {
+      "id": "watch-bracelet",
+      "category": "daily",
+      "civilian": { "en": "Wristwatch", "zh-CN": "手表", "de": "Armbanduhr", "id": "Jam Tangan" },
+      "undercover": { "en": "Friendship Bracelet", "zh-CN": "手链", "de": "Freundschaftsband", "id": "Gelang Persahabatan" }
+    }
+  ]
+}

@@ -17,6 +17,12 @@ import type { GeocodingPort } from "./features/invitations/domain/geocoding.js";
 import { NominatimGeocodingClient } from "./features/invitations/infrastructure/nominatimClient.js";
 import { SqliteInvitationStore } from "./features/invitations/infrastructure/sqliteInvitationStore.js";
 import { registerInvitationRoutes } from "./features/invitations/interface/httpRoutes.js";
+import { PartyGameService } from "./features/party-games/application/partyGameService.js";
+import { SqliteGameStore } from "./features/party-games/infrastructure/sqliteGameStore.js";
+import { registerPartyGameRoutes } from "./features/party-games/interface/httpRoutes.js";
+import { PhotoWallService } from "./features/photo-wall/application/photoWallService.js";
+import { SqlitePhotoStore } from "./features/photo-wall/infrastructure/sqlitePhotoStore.js";
+import { registerPhotoWallRoutes } from "./features/photo-wall/interface/httpRoutes.js";
 import { RealtimeHub } from "./features/realtime/wsHub.js";
 import { RoomService } from "./features/rooms/application/roomService.js";
 import { SqliteRoomStore } from "./features/rooms/infrastructure/sqliteRoomStore.js";
@@ -59,6 +65,7 @@ const MIME_BY_EXT: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".mp3": "audio/mpeg",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
 };
@@ -101,7 +108,15 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const analystPort = deps.analystPort ?? new ChatGptCliAdapter(config, logger);
   const aiHostService = new AiHostService(config, ttsPort, analystPort);
 
-  const fastify = Fastify({ logger: false });
+  const photoStore = new SqlitePhotoStore(db);
+  const photoWallService = new PhotoWallService(config, photoStore, roomStore, realtimeHub);
+  const gameStore = new SqliteGameStore(db);
+  const partyGameService = new PartyGameService(gameStore, roomStore, realtimeHub, aiHostService);
+
+  const fastify = Fastify({
+    logger: false,
+    bodyLimit: Math.max(2 * 1024 * 1024, config.maxPhotoSizeMb * 1024 * 1024 * 2),
+  });
   lifecycle.register({
     name: "fastify-server",
     close: () => fastify.close(),
@@ -139,6 +154,8 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   registerAuthRoutes(fastify, config, oidcService, authMiddleware);
   registerInvitationRoutes(fastify, invitationService, authMiddleware, geocodingPort);
   registerRoomRoutes(fastify, roomService, authMiddleware, realtimeHub, settingsStore);
+  registerPhotoWallRoutes(fastify, photoWallService, authMiddleware);
+  registerPartyGameRoutes(fastify, partyGameService, authMiddleware);
   registerAiHostRoutes(fastify, aiHostService, authMiddleware);
 
   realtimeHub.attachToServer(fastify.server, authMiddleware, roomService);

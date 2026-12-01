@@ -24,6 +24,7 @@ interface PolaroidWallPageProps {
   locale: SupportedLocale;
   user: UserProfile;
   photos: PolaroidPhotoItem[];
+  liveRoomCode?: string | null | undefined;
   onAddPhoto: (photo: PolaroidPhotoItem) => void;
   onToggleReaction: (photoId: string, reaction: PolaroidReactionType, userId: string) => void;
   onMovePhoto: (photoId: string, x: number, y: number) => void;
@@ -43,6 +44,7 @@ export function PolaroidWallPage({
   locale,
   user,
   photos,
+  liveRoomCode,
   onAddPhoto,
   onToggleReaction,
   onMovePhoto,
@@ -600,9 +602,32 @@ export function PolaroidWallPage({
         description={defaultLocalizer.t(locale, "photoWall.exportedNotice", {
           count: photos.length,
         })}
-        confirmLabel="OK"
+        confirmLabel={defaultLocalizer.t(locale, "photoWall.downloadAlbumBtn")}
         cancelLabel={defaultLocalizer.t(locale, "hostInvite.cancelBtn")}
-        onConfirm={() => setExportOpen(false)}
+        onConfirm={() => {
+          if (liveRoomCode) {
+            window.open(`/api/rooms/${encodeURIComponent(liveRoomCode)}/photos/export`, "_blank");
+            setExportOpen(false);
+            return;
+          }
+          const esc = (v: string) =>
+            v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+          const body = photos
+            .map(
+              (p) =>
+                `<article style="background:#faf8f4;color:#1f1a1d;padding:14px;border-radius:6px"><img src="${esc(p.imageUrl)}" style="width:100%;max-height:260px;object-fit:contain"/><h3>${esc(defaultLocalizer.pick(p.caption, locale))}</h3><p>${esc(p.authorName)} · ${esc(p.takenAtLabel)}</p><p>${esc(defaultLocalizer.pick(p.wishTranslations, locale))}</p></article>`
+            )
+            .join("");
+          const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>OwO Birthday Album</title></head><body style="background:#0c0e14;color:#f1f5f9;font-family:sans-serif;padding:24px"><h1>OwO Birthday Polaroid Album (${photos.length})</h1><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px">${body}</div></body></html>`;
+          const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "owo-birthday-polaroid-album.html";
+          a.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          setExportOpen(false);
+        }}
         onCancel={() => setExportOpen(false)}
       />
     </div>

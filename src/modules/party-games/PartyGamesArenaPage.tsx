@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RoomMember, SupportedLocale, UserProfile } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
+import { apiFetch } from "@app/apiClient";
 import {
   DEMO_MISSIONS,
   DEMO_TRIVIA,
@@ -42,6 +43,7 @@ interface PartyGamesArenaPageProps {
   user: UserProfile;
   members: RoomMember[];
   externalMusicPlaying?: boolean | undefined;
+  liveRoomCode?: string | null | undefined;
 }
 
 function playGentleChime(): void {
@@ -77,6 +79,7 @@ export function PartyGamesArenaPage({
   user,
   members,
   externalMusicPlaying = false,
+  liveRoomCode,
 }: PartyGamesArenaPageProps) {
   const [session, setSession] = useState<ArenaSessionState>(() => createArenaSession());
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
@@ -98,9 +101,10 @@ export function PartyGamesArenaPage({
   const [sfxEnabled, setSfxEnabled] = useState(true);
   const [bgmVolume, setBgmVolume] = useState(0.45);
 
-  // Human interaction inputs
+  // Human interaction inputs & post-game report
   const [humanClue, setHumanClue] = useState("");
   const [selectedVoteId, setSelectedVoteId] = useState<string>("");
+  const [battleReport, setBattleReport] = useState<string | null>(null);
 
   // Missions & Trivia
   const [claimedMissions, setClaimedMissions] = useState<Record<string, boolean>>({});
@@ -167,6 +171,7 @@ export function PartyGamesArenaPage({
     setAutoAdvance(true);
     setPeeking(false);
     setSelectedVoteId("");
+    setBattleReport(null);
     prevPhaseRef.current = null;
 
     if (!bgmMuted && !externalMusicPlaying) {
@@ -276,6 +281,39 @@ export function PartyGamesArenaPage({
       window.speechSynthesis.speak(utter);
     } catch {
       // ignore speech errors
+    }
+  };
+
+  const handleGenerateBattleReport = async () => {
+    if (liveRoomCode) {
+      const res = await apiFetch<{ text: string }>(
+        `/api/rooms/${encodeURIComponent(liveRoomCode)}/game/report`,
+        {
+          method: "POST",
+          body: JSON.stringify({ locale }),
+        }
+      );
+      if (res.ok) {
+        setBattleReport(res.data.text);
+        return;
+      }
+    }
+    if (session.activeGame === "werewolf" && wolfState) {
+      const winners = wolfState.players
+        .filter((p) => (wolfState.winner === "werewolf" ? p.role === "werewolf" : p.role !== "werewolf"))
+        .map((p) => p.name)
+        .join(", ");
+      setBattleReport(
+        `${defaultLocalizer.pick(wolfState.globalAnalysis, locale)} · MVP/Winners: ${winners || "-"}`
+      );
+    } else if (session.activeGame === "undercover" && ucState) {
+      const ucNames = ucState.players
+        .filter((p) => p.role === "undercover")
+        .map((p) => p.name)
+        .join(", ");
+      setBattleReport(
+        `${defaultLocalizer.pick(ucState.globalAnalysis, locale)} · Undercover: ${ucNames || "-"}`
+      );
     }
   };
 
@@ -655,6 +693,21 @@ export function PartyGamesArenaPage({
             ) : null}
 
             <h3 className="party-label">{defaultLocalizer.t(locale, "games.timelineTitle")}</h3>
+            {wolfState.phase === "game_over" ? (
+              <div className="party-banner party-banner--success">
+                <div className="party-row" style={{ justifyContent: "space-between" }}>
+                  <strong>{defaultLocalizer.t(locale, "games.battleReportTitle")}</strong>
+                  <button
+                    type="button"
+                    className="party-btn party-btn--primary"
+                    onClick={() => void handleGenerateBattleReport()}
+                  >
+                    {defaultLocalizer.t(locale, "games.generateReportBtn")}
+                  </button>
+                </div>
+                {battleReport ? <p style={{ margin: "8px 0 0" }}>{battleReport}</p> : null}
+              </div>
+            ) : null}
             <ul className="party-list">
               {wolfState.logs
                 .filter((entry) => refereeGodView || entry.visibility === "public")
@@ -795,6 +848,21 @@ export function PartyGamesArenaPage({
 
           <section className="party-card">
             <h2 className="party-h2">{defaultLocalizer.t(locale, "games.globalBoardTitle")}</h2>
+            {ucState.phase === "game_over" ? (
+              <div className="party-banner party-banner--success">
+                <div className="party-row" style={{ justifyContent: "space-between" }}>
+                  <strong>{defaultLocalizer.t(locale, "games.battleReportTitle")}</strong>
+                  <button
+                    type="button"
+                    className="party-btn party-btn--primary"
+                    onClick={() => void handleGenerateBattleReport()}
+                  >
+                    {defaultLocalizer.t(locale, "games.generateReportBtn")}
+                  </button>
+                </div>
+                {battleReport ? <p style={{ margin: "8px 0 0" }}>{battleReport}</p> : null}
+              </div>
+            ) : null}
             <ul className="party-list">
               {ucState.players.map((p) => {
                 const showRole = refereeGodView || !p.alive || ucState.phase === "game_over";

@@ -6,6 +6,8 @@ import type {
   PolaroidReactionType,
   PublicInvitation,
   PublicSetupStatus,
+  RoomInfo,
+  RoomMember,
   RsvpRecord,
   RsvpStatus,
   SupportedLocale,
@@ -78,6 +80,12 @@ export function App() {
   const [demoDanmu, setDemoDanmu] = useState<DanmuMessage[]>(DEMO_DANMU_INITIAL);
   const [demoMyRsvp, setDemoMyRsvp] = useState<RsvpRecord | null>(null);
   const [globalMusicPlaying, setGlobalMusicPlaying] = useState(false);
+
+  // Live backend room state (used when demoMode === false)
+  const [liveRoom, setLiveRoom] = useState<RoomInfo | null>(null);
+  const [liveMembers, setLiveMembers] = useState<RoomMember[]>([]);
+  const [livePhotos, setLivePhotos] = useState<PolaroidPhotoItem[]>([]);
+  const [liveDanmu, setLiveDanmu] = useState<DanmuMessage[]>([]);
 
   useEffect(() => {
     persistLocale(locale);
@@ -157,6 +165,23 @@ export function App() {
   useEffect(() => {
     void loadBootstrap();
   }, [loadBootstrap]);
+
+  useEffect(() => {
+    if (demoMode || !liveRoom) {
+      return;
+    }
+    const code = encodeURIComponent(liveRoom.code);
+    void apiFetch<{ photos: PolaroidPhotoItem[] }>(`/api/rooms/${code}/photos`).then((res) => {
+      if (res.ok) {
+        setLivePhotos(res.data.photos);
+      }
+    });
+    void apiFetch<{ danmu: DanmuMessage[] }>(`/api/rooms/${code}/danmu`).then((res) => {
+      if (res.ok) {
+        setLiveDanmu(res.data.danmu);
+      }
+    });
+  }, [demoMode, liveRoom]);
 
   const handleLocaleChange = async (next: SupportedLocale) => {
     setLocale(next);
@@ -435,15 +460,92 @@ export function App() {
         <PolaroidWallPage
           locale={locale}
           user={user}
-          photos={demoPhotos}
-          onAddPhoto={(photo) => setDemoPhotos((prev) => [photo, ...prev])}
-          onToggleReaction={handleTogglePhotoReaction}
-          onMovePhoto={(photoId, x, y) => setDemoPhotos((prev) => movePolaroid(prev, photoId, x, y))}
-          onBringToFront={(photoId) =>
-            setDemoPhotos((prev) => bringPolaroidToFront(prev, photoId))
-          }
-          onScatterPhotos={() => setDemoPhotos((prev) => scatterPolaroids(prev))}
-          onArrangeGrid={() => setDemoPhotos((prev) => arrangeGridPolaroids(prev))}
+          photos={demoMode ? demoPhotos : livePhotos}
+          liveRoomCode={demoMode ? null : liveRoom?.code}
+          onAddPhoto={(photo) => {
+            if (demoMode || !liveRoom) {
+              setDemoPhotos((prev) => [photo, ...prev]);
+              return;
+            }
+            void apiFetch<{ photo: PolaroidPhotoItem }>(
+              `/api/rooms/${encodeURIComponent(liveRoom.code)}/photos`,
+              {
+                method: "POST",
+                body: JSON.stringify({
+                  imageBase64: photo.imageUrl,
+                  captionText: defaultLocalizer.pick(photo.caption, locale),
+                  wishOriginal: photo.wishOriginal,
+                  naturalWidth: photo.naturalWidth,
+                  naturalHeight: photo.naturalHeight,
+                }),
+              }
+            ).then((res) => {
+              if (res.ok) {
+                setLivePhotos((prev) => [res.data.photo, ...prev]);
+              }
+            });
+          }}
+          onToggleReaction={(photoId, reaction, userId) => {
+            if (demoMode || !liveRoom) {
+              handleTogglePhotoReaction(photoId, reaction, userId);
+              return;
+            }
+            void apiFetch<{
+              photoId: string;
+              reactionUsers: Record<PolaroidReactionType, string[]>;
+            }>(
+              `/api/rooms/${encodeURIComponent(liveRoom.code)}/photos/${encodeURIComponent(photoId)}/reactions`,
+              {
+                method: "POST",
+                body: JSON.stringify({ reaction }),
+              }
+            ).then((res) => {
+              if (res.ok) {
+                setLivePhotos((prev) =>
+                  prev.map((p) =>
+                    p.id === res.data.photoId
+                      ? { ...p, reactionUsers: res.data.reactionUsers }
+                      : p
+                  )
+                );
+              }
+            });
+          }}
+          onMovePhoto={(photoId, x, y) => {
+            if (demoMode || !liveRoom) {
+              setDemoPhotos((prev) => movePolaroid(prev, photoId, x, y));
+              return;
+            }
+            setLivePhotos((prev) => movePolaroid(prev, photoId, x, y));
+            void apiFetch(
+              `/api/rooms/${encodeURIComponent(liveRoom.code)}/photos/${encodeURIComponent(photoId)}/position`,
+              {
+                method: "PATCH",
+                body: JSON.stringify({ x, y, bringToFront: true }),
+              }
+            );
+          }}
+          onBringToFront={(photoId) => {
+            if (demoMode) {
+              setDemoPhotos((prev) => bringPolaroidToFront(prev, photoId));
+            } else {
+              setLivePhotos((prev) => bringPolaroidToFront(prev, photoId));
+            }
+          }}
+          onScatterPhotos={() => {
+            if (demoMode) {
+              setDemoPhotos((prev) => scatterPolaroids(prev));
+            } else {
+              setLivePhotos((prev) => scatterPolaroids(prev));
+            }
+          }}
+          onArrangeGrid={() => {
+            if (demoMode) {
+              setDemoPhotos((prev) => arrangeGridPolaroids(prev));
+            } else {
+              setLivePhotos((prev) => arrangeGridPolaroids(prev));
+            }
+          }}
         />
       );
     }
@@ -453,8 +555,9 @@ export function App() {
         <PartyGamesArenaPage
           locale={locale}
           user={user}
-          members={DEMO_MEMBERS}
+          members={demoMode ? DEMO_MEMBERS : liveMembers}
           externalMusicPlaying={globalMusicPlaying}
+          liveRoomCode={demoMode ? null : liveRoom?.code}
         />
       );
     }
@@ -463,14 +566,28 @@ export function App() {
       return (
         <TvStagePage
           locale={locale}
-          photos={demoPhotos}
-          danmuList={demoDanmu}
-          onSendDanmu={(text) =>
-            setDemoDanmu((prev) => [
-              { id: `dm-${Date.now()}`, author: user.displayName, locale, text },
-              ...prev,
-            ])
-          }
+          photos={demoMode ? demoPhotos : livePhotos}
+          danmuList={demoMode ? demoDanmu : liveDanmu}
+          onSendDanmu={(text) => {
+            if (demoMode || !liveRoom) {
+              setDemoDanmu((prev) => [
+                { id: `dm-${Date.now()}`, author: user.displayName, locale, text },
+                ...prev,
+              ]);
+              return;
+            }
+            void apiFetch<{ danmu: DanmuMessage }>(
+              `/api/rooms/${encodeURIComponent(liveRoom.code)}/danmu`,
+              {
+                method: "POST",
+                body: JSON.stringify({ text, locale }),
+              }
+            ).then((res) => {
+              if (res.ok) {
+                setLiveDanmu((prev) => [res.data.danmu, ...prev]);
+              }
+            });
+          }}
         />
       );
     }
@@ -485,6 +602,10 @@ export function App() {
         demoRoom={DEMO_ROOM}
         demoMembers={DEMO_MEMBERS}
         onEnterDemoMode={() => enterDemoState("setup")}
+        onRoomJoined={(room, members) => {
+          setLiveRoom(room);
+          setLiveMembers(members);
+        }}
       />
     );
   };

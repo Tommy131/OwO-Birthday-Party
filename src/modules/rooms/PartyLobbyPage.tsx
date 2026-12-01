@@ -19,6 +19,7 @@ interface PartyLobbyPageProps {
   demoRoom?: RoomInfo | undefined;
   demoMembers?: RoomMember[] | undefined;
   onEnterDemoMode?: (() => void) | undefined;
+  onRoomJoined?: ((room: RoomInfo, members: RoomMember[]) => void) | undefined;
 }
 
 type WsState = "disconnected" | "connecting" | "connected";
@@ -32,6 +33,7 @@ export function PartyLobbyPage({
   demoRoom,
   demoMembers,
   onEnterDemoMode,
+  onRoomJoined,
 }: PartyLobbyPageProps) {
   const [roomName, setRoomName] = useState("");
   const [joinCode, setJoinCode] = useState(demoRoom?.code ?? "");
@@ -86,6 +88,7 @@ export function PartyLobbyPage({
           if (msg.type === "room.snapshot" && msg.payload.room && msg.payload.members) {
             setActiveRoom(msg.payload.room);
             setMembers(msg.payload.members);
+            onRoomJoined?.(msg.payload.room, msg.payload.members);
           } else if (msg.type === "room.members.updated" && msg.payload.members) {
             setMembers(msg.payload.members);
           }
@@ -130,6 +133,7 @@ export function PartyLobbyPage({
     }
     setActiveRoom(res.data.room);
     setJoinCode(res.data.room.code);
+    onRoomJoined?.(res.data.room, []);
     connectRoomWs(res.data.room.code);
   };
 
@@ -163,6 +167,7 @@ export function PartyLobbyPage({
     }
     setActiveRoom(res.data.room);
     setMembers(res.data.members);
+    onRoomJoined?.(res.data.room, res.data.members);
     connectRoomWs(res.data.room.code);
   };
 

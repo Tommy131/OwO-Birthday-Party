@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -119,9 +119,56 @@ export function migrateDatabase(db: DatabaseSync): void {
       PRIMARY KEY (room_id, user_id)
     );
 
+    CREATE TABLE IF NOT EXISTS photos (
+      id TEXT PRIMARY KEY,
+      room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      author_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      author_name TEXT NOT NULL,
+      author_locale TEXT NOT NULL DEFAULT 'en',
+      filename TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      natural_width INTEGER NOT NULL DEFAULT 600,
+      natural_height INTEGER NOT NULL DEFAULT 450,
+      caption_json TEXT NOT NULL,
+      wish_original TEXT NOT NULL DEFAULT '',
+      wish_translations_json TEXT NOT NULL,
+      x REAL NOT NULL DEFAULT 80,
+      y REAL NOT NULL DEFAULT 80,
+      z_index INTEGER NOT NULL DEFAULT 1,
+      tilt_deg REAL NOT NULL DEFAULT 0,
+      taken_at_label TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS photo_reactions (
+      photo_id TEXT NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reaction TEXT NOT NULL CHECK (reaction IN ('cake', 'party', 'heart', 'fire')),
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (photo_id, user_id, reaction)
+    );
+
+    CREATE TABLE IF NOT EXISTS danmu_messages (
+      id TEXT PRIMARY KEY,
+      room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      author_name TEXT NOT NULL,
+      locale TEXT NOT NULL DEFAULT 'en',
+      text TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS party_game_sessions (
+      room_id TEXT PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE,
+      active_game TEXT,
+      state_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_rsvps_invitation_id ON rsvps(invitation_id);
     CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
+    CREATE INDEX IF NOT EXISTS idx_photos_room_id ON photos(room_id);
+    CREATE INDEX IF NOT EXISTS idx_danmu_room_id ON danmu_messages(room_id);
   `);
 
   // Idempotent expand migration for existing invitations table

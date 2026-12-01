@@ -124,8 +124,30 @@ export function TvStagePage({
         </section>
 
         <section className="party-card">
-          <h2 className="party-h2">{defaultLocalizer.t(locale, "tv.countdownTitle")}</h2>
-          <div className="tv-countdown-clock party-mono">00:{mins}:{secs}</div>
+          <div className="party-row" style={{ justifyContent: "space-between" }}>
+            <h2 className="party-h2">{defaultLocalizer.t(locale, "tv.countdownTitle")}</h2>
+            <div className="party-row">
+              <button
+                type="button"
+                className="party-chip"
+                onClick={() => setCountdownSec(0)}
+              >
+                🎂 {defaultLocalizer.t(locale, "tv.celebrateNow")}
+              </button>
+              <button
+                type="button"
+                className="party-chip"
+                onClick={() => setCountdownSec(45 * 60 + 18)}
+              >
+                ↻ {defaultLocalizer.t(locale, "tv.resetCountdown")}
+              </button>
+            </div>
+          </div>
+          <div className={`tv-countdown-clock party-mono ${countdownSec === 0 ? "party-wake-pulse" : ""}`}>
+            {countdownSec === 0
+              ? `🎂 ${defaultLocalizer.t(locale, "tv.cakeTimeBanner")}`
+              : `00:${mins}:${secs}`}
+          </div>
 
           <h3 className="party-label">{defaultLocalizer.t(locale, "tv.danmuTitle")}</h3>
           <ul className="party-list">
