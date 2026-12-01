@@ -179,8 +179,20 @@ export function App() {
     });
     setUser(null);
     if (res.ok && res.data.postLogoutUrl) {
-      window.location.assign(res.data.postLogoutUrl);
+      // The IdP end-session endpoint answers with raw JSON ("logged out") and never
+      // redirects back, so end the IdP session in the background (credentialed,
+      // opaque no-cors GET) and then render our own HTML signed-out page.
+      try {
+        await fetch(res.data.postLogoutUrl, {
+          mode: "no-cors",
+          credentials: "include",
+          redirect: "follow",
+        });
+      } catch {
+        // best effort: the local session is already destroyed
+      }
     }
+    window.location.assign("/signed-out");
   };
 
   const handleSelectModule = (id: ModuleId) => {
