@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { SupportedLocale } from "../../auth/domain/types.js";
-import type { PolaroidReactionType } from "../domain/photo.js";
+import type { PolaroidReactionType, WishTranslations } from "../domain/photo.js";
 
 export interface StoredPhotoView {
   id: string;
@@ -10,11 +10,12 @@ export interface StoredPhotoView {
   mimeType: string;
   naturalWidth: number;
   naturalHeight: number;
+  authorUserId: string;
   authorName: string;
   authorLocale: SupportedLocale;
   caption: Record<SupportedLocale, string>;
   wishOriginal: string;
-  wishTranslations: Record<SupportedLocale, string>;
+  wishTranslations: WishTranslations;
   takenAtLabel: string;
   x: number;
   y: number;
@@ -104,11 +105,12 @@ export class SqlitePhotoStore {
       mimeType: row.mime_type,
       naturalWidth: row.natural_width,
       naturalHeight: row.natural_height,
+      authorUserId: row.author_user_id,
       authorName: row.author_name,
       authorLocale: row.author_locale,
       caption: JSON.parse(row.caption_json) as Record<SupportedLocale, string>,
       wishOriginal: row.wish_original,
-      wishTranslations: JSON.parse(row.wish_translations_json) as Record<SupportedLocale, string>,
+      wishTranslations: JSON.parse(row.wish_translations_json) as WishTranslations,
       takenAtLabel: row.taken_at_label,
       x: row.x,
       y: row.y,
@@ -130,7 +132,7 @@ export class SqlitePhotoStore {
     naturalHeight: number;
     caption: Record<SupportedLocale, string>;
     wishOriginal: string;
-    wishTranslations: Record<SupportedLocale, string>;
+    wishTranslations: WishTranslations;
     x: number;
     y: number;
     zIndex: number;
@@ -175,6 +177,7 @@ export class SqlitePhotoStore {
       mimeType: input.mimeType,
       naturalWidth: input.naturalWidth,
       naturalHeight: input.naturalHeight,
+      authorUserId: input.authorUserId,
       authorName: input.authorName,
       authorLocale: input.authorLocale,
       caption: input.caption,
@@ -260,6 +263,32 @@ export class SqlitePhotoStore {
       }
     }
     return bucket;
+  }
+
+  findPhoto(roomId: string, photoId: string): { authorUserId: string; filename: string } | null {
+    const row = this.db
+      .prepare("SELECT author_user_id, filename FROM photos WHERE id = ? AND room_id = ?")
+      .get(photoId, roomId) as { author_user_id: string; filename: string } | undefined;
+    return row ? { authorUserId: row.author_user_id, filename: row.filename } : null;
+  }
+
+  /** Reactions are removed by the foreign key cascade. */
+  deletePhoto(photoId: string): void {
+    this.db.prepare("DELETE FROM photos WHERE id = ?").run(photoId);
+  }
+
+  updateTranslations(photoId: string, translations: WishTranslations): boolean {
+    const result = this.db
+      .prepare("UPDATE photos SET wish_translations_json = ? WHERE id = ?")
+      .run(JSON.stringify(translations), photoId);
+    return Number(result.changes) > 0;
+  }
+
+  deleteDanmu(roomId: string, danmuId: string): boolean {
+    const result = this.db
+      .prepare("DELETE FROM danmu_messages WHERE id = ? AND room_id = ?")
+      .run(danmuId, roomId);
+    return Number(result.changes) > 0;
   }
 
   listDanmuByRoom(roomId: string): StoredDanmuMessage[] {

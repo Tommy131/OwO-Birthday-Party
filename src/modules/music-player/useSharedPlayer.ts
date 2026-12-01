@@ -2,15 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SupportedLocale, UserProfile } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { apiFetch, type ApiResponse } from "@app/apiClient";
+import { extractTitleFromFilename } from "@modules/music-player/domain/playlistLogic";
 import {
-  extractTitleFromFilename,
-  validateAudioUrl,
-} from "@modules/music-player/domain/playlistLogic";
-import {
-  DEMO_TRACKS,
-  applyDemoCommand,
-  initialDemoState,
-  isSpotifyJamUrl,
   positionAt,
   type PlayerCommand,
   type SharedPlayerState,
@@ -76,11 +69,9 @@ function loadDeviceId(): string {
 }
 
 export function useSharedPlayer({
-  demoMode,
   user,
   locale,
 }: {
-  demoMode: boolean;
   user: UserProfile | null;
   locale: SupportedLocale;
 }): SharedPlayer {
@@ -97,20 +88,9 @@ export function useSharedPlayer({
     setState((prev) => (prev && next.revision < prev.revision ? prev : next));
   }, []);
 
-  // Demo: everything lives in memory.
-  useEffect(() => {
-    if (!demoMode) {
-      return;
-    }
-    clockOffsetRef.current = 0;
-    setState(initialDemoState(Date.now()));
-    setTracks(DEMO_TRACKS);
-    return () => setState(null);
-  }, [demoMode]);
-
   // Live: snapshot over HTTP, then pushes over the player socket.
   useEffect(() => {
-    if (demoMode || !userId) {
+    if (!userId) {
       return;
     }
     let disposed = false;
@@ -169,7 +149,7 @@ export function useSharedPlayer({
       setState(null);
       setTracks([]);
     };
-  }, [demoMode, userId, applyState]);
+  }, [userId, applyState]);
 
   const currentPosition = useCallback(
     () => (state ? positionAt(state, Date.now() + clockOffsetRef.current) : 0),
@@ -199,163 +179,45 @@ export function useSharedPlayer({
     const post = (url: string, body: object, method = "POST") =>
       request(url, { method, body: JSON.stringify(body) });
 
-    const patchDemo = (patch: (prev: SharedPlayerState) => Partial<SharedPlayerState>) => {
-      setState((prev) =>
-        prev
-          ? {
-              ...prev,
-              positionSec: positionAt(prev, Date.now()),
-              anchorMs: Date.now(),
-              ...patch(prev),
-              revision: prev.revision + 1,
-            }
-          : prev
-      );
-      return Promise.resolve(DONE);
-    };
-
-    const addDemoTrack = (title: string, url: string, source: SharedTrack["source"]) => {
-      setTracks((prev) => [
-        ...prev,
-        {
-          id: `demo-${Date.now()}-${prev.length}`,
-          source,
-          title,
-          artist: user?.displayName ?? "Demo",
-          url,
-          addedByUserId: userId,
-          addedByName: user?.displayName ?? null,
-        },
-      ]);
-      return Promise.resolve(DONE);
-    };
-
     const canControl = Boolean(state && (isHost || state.guestControl));
 
     return {
-      state: demoMode || userId ? state : null,
+      state: userId ? state : null,
       tracks,
       userId,
       isHost,
       canControl,
       isSpeaker: Boolean(userId && state?.speaker?.deviceId === deviceId),
       currentPosition,
-
-      send(command) {
-        if (!demoMode) {
-          return post("/api/player/control", command);
-        }
-        if (!canControl) {
-          return Promise.resolve(failure("player.controlForbidden", "Host only"));
-        }
-        setState((prev) =>
-          prev ? applyDemoCommand(prev, command, tracks, Date.now()) : prev
-        );
-        return Promise.resolve(DONE);
-      },
-      claimSpeaker() {
-        return demoMode
-          ? patchDemo(() => ({
-              speaker: { deviceId, userId: userId ?? "demo", name: user?.displayName ?? "Demo" },
-            }))
-          : post("/api/player/speaker", { deviceId });
-      },
-      releaseSpeaker() {
-        return demoMode
-          ? patchDemo(() => ({ speaker: null, isPlaying: false }))
-          : request("/api/player/speaker", { method: "DELETE" });
-      },
-      setGuestControl(guestControl) {
-        return demoMode
-          ? patchDemo(() => ({ guestControl }))
-          : post("/api/player/settings", { guestControl }, "PUT");
-      },
+      send: (command) => post("/api/player/control", command),
+      claimSpeaker: () => post("/api/player/speaker", { deviceId }),
+      releaseSpeaker: () => request("/api/player/speaker", { method: "DELETE" }),
+      setGuestControl: (guestControl) => post("/api/player/settings", { guestControl }, "PUT"),
       report(report) {
-        if (!demoMode) {
-          void post("/api/player/speaker/report", { deviceId, ...report });
-          return;
-        }
-        setState((prev) => {
-          if (!prev || prev.revision !== report.revision) {
-            return prev;
-          }
-          if (report.endedTrackId === prev.trackId) {
-            const command: PlayerCommand =
-              prev.playMode === "loop_one"
-                ? { action: "select", trackId: prev.trackId }
-                : { action: "next" };
-            return applyDemoCommand(prev, command, tracks, Date.now());
-          }
-          return { ...prev, durationSec: report.durationSec ?? prev.durationSec };
-        });
+        void post("/api/player/speaker/report", { deviceId, ...report });
       },
       uploadTrack(file) {
         const title = extractTitleFromFilename(file.name);
-        if (demoMode) {
-          return addDemoTrack(title, URL.createObjectURL(file), "upload");
-        }
         return request(`/api/player/tracks/upload?title=${encodeURIComponent(title)}`, {
           method: "POST",
           headers: { "Content-Type": "application/octet-stream" },
           body: file,
         });
       },
-      addUrlTrack(url, title) {
-        if (!demoMode) {
-          return post("/api/player/tracks/url", { url, title });
-        }
-        const check = validateAudioUrl(url);
-        if (!check.ok) {
-          return Promise.resolve(failure("music.invalidUrl", check.reason));
-        }
-        const fallback = extractTitleFromFilename(check.url.split("/").pop() || "Party Track");
-        return addDemoTrack(title.trim() || fallback, check.url, "url");
-      },
-      removeTrack(id) {
-        if (!demoMode) {
-          return request(`/api/player/tracks/${encodeURIComponent(id)}`, { method: "DELETE" });
-        }
-        setTracks((prev) => prev.filter((track) => track.id !== id));
-        return state?.trackId === id
-          ? patchDemo(() => ({
-              trackId: DEMO_TRACKS[0]!.id,
-              positionSec: 0,
-              durationSec: null,
-            }))
-          : Promise.resolve(DONE);
-      },
-      bindJam(url, label) {
-        if (!demoMode) {
-          return post("/api/player/jam", { url, label }, "PUT");
-        }
-        if (!isSpotifyJamUrl(url)) {
-          return Promise.resolve(failure("spotify.invalidSessionUrl", "Invalid Jam link"));
-        }
-        return patchDemo(() => ({
-          jam: {
-            url: url.trim(),
-            label: label.trim(),
-            updatedByName: user?.displayName ?? "Demo",
-            updatedAt: new Date().toISOString(),
-          },
-        }));
-      },
-      clearJam() {
-        return demoMode
-          ? patchDemo(() => ({ jam: null }))
-          : request("/api/player/jam", { method: "DELETE" });
-      },
+      addUrlTrack: (url, title) => post("/api/player/tracks/url", { url, title }),
+      removeTrack: (id) =>
+        request(`/api/player/tracks/${encodeURIComponent(id)}`, { method: "DELETE" }),
+      bindJam: (url, label) => post("/api/player/jam", { url, label }, "PUT"),
+      clearJam: () => request("/api/player/jam", { method: "DELETE" }),
     };
   }, [
     applyState,
     currentPosition,
-    demoMode,
     deviceId,
     isHost,
     locale,
     state,
     tracks,
-    user,
     userId,
   ]);
 }

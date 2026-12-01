@@ -59,8 +59,9 @@ describe("FR-6 / NFR-2 Local Compute AI Adapters (CosyVoice & ChatGPT CLI)", () 
     const status = await service.getStatus();
     expect(status.cosyVoice.reachable).toBe(false);
 
-    const out = await service.narrateAndSpeak(snapshot);
-    expect(out.audio.mode).toBe("browser-speech-fallback");
-    expect(out.audio.fallbackText).toBe(out.narration.text);
+    const narration = await service.narrate(snapshot);
+    const audio = await service.speakText(narration.text, narration.locale);
+    expect(audio.mode).toBe("browser-speech-fallback");
+    expect(audio.fallbackText).toBe(narration.text);
   });
 });

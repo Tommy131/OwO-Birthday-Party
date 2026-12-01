@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { mockReverseOsmPlace } from "../../../src/core/demo/demoMode.js";
 import {
   generateInvitationCode,
   isInvitationExpired,
@@ -32,15 +31,5 @@ describe("FR-8 Invitation Domain Validation", () => {
     };
     expect(pickLocalizedText(map, "de")).toBe("Geburtstag");
     expect(pickLocalizedText(map, "id")).toBe("Ulang Tahun");
-  });
-
-  it("never uses generic placeholder labels in offline reverse geo fallback", () => {
-    const nearMunich = mockReverseOsmPlace(48.1355, 11.5725);
-    expect(nearMunich.displayName).toContain("München");
-    expect(nearMunich.shortLabel).not.toContain("地图选定聚会点");
-
-    const remote = mockReverseOsmPlace(35.6812, 139.7671);
-    expect(remote.displayName).toBe("35.68120, 139.76710");
-    expect(remote.displayName).not.toContain("Pinned Party Spot");
   });
 });

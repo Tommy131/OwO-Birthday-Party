@@ -1,5 +1,4 @@
-import type { GameKind } from "./arenaSession";
-import type { WerewolfPhase, WerewolfRole } from "./werewolfEngine";
+import type { GameKind, WerewolfPhase, WerewolfRole } from "@domain/gameViews";
 
 export type GameBackdropId =
   | "werewolf_night"
@@ -132,12 +131,7 @@ export function resolveBackdropForState(
   wolfPhase?: WerewolfPhase
 ): GameBackdropId {
   if (activeGame === "werewolf") {
-    if (
-      wolfPhase === "night_guard" ||
-      wolfPhase === "night_wolf" ||
-      wolfPhase === "night_seer" ||
-      wolfPhase === "night_witch"
-    ) {
+    if (wolfPhase?.startsWith("night_")) {
       return "werewolf_night";
     }
     return "werewolf_day";
@@ -159,12 +153,7 @@ export function resolveBgmForState(
     return "lobby";
   }
   if (activeGame === "werewolf") {
-    if (
-      wolfPhase === "night_guard" ||
-      wolfPhase === "night_wolf" ||
-      wolfPhase === "night_seer" ||
-      wolfPhase === "night_witch"
-    ) {
+    if (wolfPhase?.startsWith("night_")) {
       return "werewolf_night";
     }
     return "werewolf_day";
@@ -194,7 +183,7 @@ export function resolvePhaseSfx(
         return "wolf_howl";
       case "night_seer":
         return "seer_chime";
-      case "dawn_announce":
+      case "day_discuss":
         return "dawn_bell";
       case "day_vote":
         return "vote_gavel";

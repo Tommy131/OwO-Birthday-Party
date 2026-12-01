@@ -13,6 +13,7 @@ function makePhoto(id: string): PolaroidPhotoItem {
     imageUrl: `/api/media/${id}.png`,
     naturalWidth: 600,
     naturalHeight: 450,
+    authorUserId: "u-1",
     authorName: "Tommy",
     authorLocale: "zh-CN",
     caption: { en: "Snap", "zh-CN": "合影", de: "Foto", id: "Foto" },

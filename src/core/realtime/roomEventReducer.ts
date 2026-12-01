@@ -4,6 +4,8 @@ import type {
   PolaroidReactionType,
 } from "@domain/types";
 
+export const DANMU_LIMIT = 60;
+
 export function mergePhotoAdded(
   photos: PolaroidPhotoItem[],
   incoming: PolaroidPhotoItem
@@ -33,6 +35,19 @@ export function mergePhotoReacted(
   );
 }
 
+export function mergePhotoTranslated(
+  photos: PolaroidPhotoItem[],
+  payload: { photoId: string; wishTranslations: PolaroidPhotoItem["wishTranslations"] }
+): PolaroidPhotoItem[] {
+  return photos.map((p) =>
+    p.id === payload.photoId ? { ...p, wishTranslations: payload.wishTranslations } : p
+  );
+}
+
+export function removePhoto(photos: PolaroidPhotoItem[], photoId: string): PolaroidPhotoItem[] {
+  return photos.filter((p) => p.id !== photoId);
+}
+
 export function mergeDanmuAdded(
   list: DanmuMessage[],
   incoming: DanmuMessage
@@ -40,5 +55,9 @@ export function mergeDanmuAdded(
   if (list.some((d) => d.id === incoming.id)) {
     return list;
   }
-  return [incoming, ...list].slice(0, 60);
+  return [incoming, ...list].slice(0, DANMU_LIMIT);
+}
+
+export function removeDanmu(list: DanmuMessage[], danmuId: string): DanmuMessage[] {
+  return list.filter((d) => d.id !== danmuId);
 }

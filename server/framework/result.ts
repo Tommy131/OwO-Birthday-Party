@@ -6,6 +6,7 @@ export type ErrorCode =
   | "CONFLICT"
   | "OIDC_ERROR"
   | "VALIDATION_ERROR"
+  | "RATE_LIMITED"
   | "INTERNAL_ERROR";
 
 export interface AppError {

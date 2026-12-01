@@ -6,6 +6,7 @@ import type { SetupService } from "../application/setupService.js";
 const setupInputSchema = z.object({
   firstUserOnlyAdmin: z.boolean(),
   roomCreationPolicy: z.enum(["admin_only", "all_members"]),
+  gameControlPolicy: z.enum(["admin_only", "all_members"]).optional(),
 });
 
 export function registerSetupRoutes(

@@ -18,6 +18,7 @@ import { NominatimGeocodingClient } from "./features/invitations/infrastructure/
 import { SqliteInvitationStore } from "./features/invitations/infrastructure/sqliteInvitationStore.js";
 import { registerInvitationRoutes } from "./features/invitations/interface/httpRoutes.js";
 import { PartyGameService } from "./features/party-games/application/partyGameService.js";
+import { loadGameContent } from "./features/party-games/infrastructure/gameContentLoader.js";
 import { SqliteGameStore } from "./features/party-games/infrastructure/sqliteGameStore.js";
 import { registerPartyGameRoutes } from "./features/party-games/interface/httpRoutes.js";
 import { PhotoWallService } from "./features/photo-wall/application/photoWallService.js";
@@ -99,7 +100,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const geocodingPort = deps.geocodingPort ?? new NominatimGeocodingClient(logger);
 
   const roomStore = new SqliteRoomStore(db);
-  const roomService = new RoomService(roomStore);
+  const roomService = new RoomService(roomStore, () => invitationStore.latestEventTime());
 
   const realtimeHub = new RealtimeHub(logger);
   lifecycle.register({
@@ -112,9 +113,40 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const aiHostService = new AiHostService(config, ttsPort, analystPort);
 
   const photoStore = new SqlitePhotoStore(db);
-  const photoWallService = new PhotoWallService(config, photoStore, roomStore, realtimeHub);
-  const gameStore = new SqliteGameStore(db);
-  const partyGameService = new PartyGameService(gameStore, roomStore, realtimeHub, aiHostService);
+  const photoWallService = new PhotoWallService(
+    config,
+    photoStore,
+    roomStore,
+    realtimeHub,
+    aiHostService,
+    logger
+  );
+  lifecycle.register({
+    name: "photo-translations",
+    close: () => photoWallService.settleTranslations(),
+  });
+  // Fail at startup, not in the middle of the party, if the game data is broken.
+  loadGameContent();
+  const partyGameService = new PartyGameService(
+    new SqliteGameStore(db),
+    roomStore,
+    settingsStore,
+    realtimeHub,
+    aiHostService,
+    () => loadGameContent()
+  );
+  const gameSweep = setInterval(() => partyGameService.sweep(), 1000);
+  gameSweep.unref();
+  authStore.purgeExpired();
+  const authSweep = setInterval(() => authStore.purgeExpired(), 60 * 60 * 1000);
+  authSweep.unref();
+  lifecycle.register({
+    name: "timers",
+    close: () => {
+      clearInterval(gameSweep);
+      clearInterval(authSweep);
+    },
+  });
   const partyPlayerService = new PartyPlayerService(config, new SqlitePlayerStore(db), realtimeHub);
   const speakerSweep = setInterval(() => partyPlayerService.sweep(), 5000);
   speakerSweep.unref();
@@ -176,13 +208,16 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   registerSetupRoutes(fastify, setupService, authMiddleware);
   registerAuthRoutes(fastify, config, oidcService, authMiddleware);
   registerInvitationRoutes(fastify, invitationService, authMiddleware, geocodingPort);
-  registerRoomRoutes(fastify, roomService, authMiddleware, realtimeHub, settingsStore);
+  registerRoomRoutes(fastify, roomService, authMiddleware, realtimeHub, settingsStore, {
+    onClosed: (room) => partyGameService.releaseRoom(room.id),
+    onMemberRemoved: (room, userId) => partyGameService.releaseMember(room.id, room.code, userId),
+  });
   registerPhotoWallRoutes(fastify, photoWallService, authMiddleware);
   registerPartyGameRoutes(fastify, partyGameService, authMiddleware);
   registerPartyPlayerRoutes(fastify, config, partyPlayerService, authMiddleware);
   registerAiHostRoutes(fastify, aiHostService, authMiddleware);
 
-  realtimeHub.attachToServer(fastify.server, authMiddleware, roomService);
+  realtimeHub.attachToServer(fastify.server, authMiddleware, roomService, config.appBaseUrl);
 
   const staticRoot = path.resolve(deps.staticDir ?? path.resolve(process.cwd(), "dist"));
   const indexHtmlPath = path.join(staticRoot, "index.html");

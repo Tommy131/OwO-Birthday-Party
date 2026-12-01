@@ -37,10 +37,7 @@ describe("M2 Photo Magic Bytes & Offline Memory Album", () => {
         authorName: 'Alice "Host"',
         takenAtLabel: "21:00",
         wishOriginal: "<img onerror=alert(2)>",
-        wishEn: "Happy Birthday!",
-        wishZh: "生日快乐！",
-        wishDe: "Alles Gute!",
-        wishId: "Selamat!",
+        wishTranslations: { en: "Happy Birthday!", "zh-CN": "生日快乐！" },
         imageDataUrl: "data:image/png;base64,AAAA",
       },
     ]);

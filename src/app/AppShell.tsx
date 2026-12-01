@@ -64,7 +64,8 @@ interface AppShellProps {
   onStartLogin: () => void;
   onSignOut: () => void;
   sidebarLocked?: boolean | undefined;
-  demoBar?: ReactNode;
+  /** App-wide message above the current page. */
+  notice?: ReactNode;
   floatingDock?: ReactNode;
   children: ReactNode;
 }
@@ -80,7 +81,7 @@ export function AppShell({
   onStartLogin,
   onSignOut,
   sidebarLocked = false,
-  demoBar,
+  notice,
   floatingDock,
   children,
 }: AppShellProps) {
@@ -197,7 +198,7 @@ export function AppShell({
       </nav>
 
       <main className="party-main">
-        {demoBar}
+        {notice}
         <div key={activeModule} className="party-view-transition">
           {children}
         </div>

@@ -136,6 +136,16 @@ export class SqliteInvitationStore {
     return rows.map(mapInvitation);
   }
 
+  /** Event time of the newest active invitation; the default for the cake countdown. */
+  latestEventTime(): string | null {
+    const row = this.db
+      .prepare(
+        "SELECT event_time_utc FROM invitations WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1"
+      )
+      .get() as { event_time_utc: string } | undefined;
+    return row?.event_time_utc ?? null;
+  }
+
   countRsvpSummary(invitationId: string): { attending: number; maybe: number; declined: number } {
     const rows = this.db
       .prepare("SELECT status, COUNT(*) as cnt FROM rsvps WHERE invitation_id = ? GROUP BY status")

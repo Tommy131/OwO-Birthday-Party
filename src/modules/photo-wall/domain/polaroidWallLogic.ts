@@ -81,13 +81,17 @@ export function bringPolaroidToFront(
   return photos.map((p) => (p.id === photoId ? { ...p, zIndex: maxZ + 1 } : p));
 }
 
+/** Size of the virtual wall; the server clamps to the same bounds. */
+export const WALL_WIDTH = 4000;
+export const WALL_HEIGHT = 20_000;
+
 export function movePolaroid(
   photos: PolaroidPhotoItem[],
   photoId: string,
   x: number,
   y: number,
-  canvasWidth = 2400,
-  canvasHeight = 1600
+  canvasWidth = WALL_WIDTH,
+  canvasHeight = WALL_HEIGHT
 ): PolaroidPhotoItem[] {
   return photos.map((p) => {
     if (p.id !== photoId) {

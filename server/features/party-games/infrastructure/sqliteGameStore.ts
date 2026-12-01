@@ -1,69 +1,61 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { GameKind, ServerGameState } from "../domain/gameEngine.js";
+import { SESSION_VERSION, type GameSession } from "../domain/session.js";
 
-export interface StoredGameSession {
-  roomId: string;
-  activeGame: GameKind | null;
-  state: ServerGameState | null;
-  startedAt: string | null;
-  updatedAt: string;
-}
-
-interface GameSessionRow {
+interface Row {
   room_id: string;
-  active_game: GameKind | null;
   state_json: string;
-  updated_at: string;
 }
 
+/**
+ * One match per room. Uses its own table so an older release (which reads the legacy
+ * `party_game_sessions` table) keeps working after a rollback.
+ */
 export class SqliteGameStore {
   constructor(private readonly db: DatabaseSync) {}
 
-  getSession(roomId: string): StoredGameSession | null {
+  getSession(roomId: string): GameSession | null {
     const row = this.db
-      .prepare("SELECT room_id, active_game, state_json, updated_at FROM party_game_sessions WHERE room_id = ?")
-      .get(roomId) as unknown as GameSessionRow | undefined;
-    if (!row) {
-      return null;
-    }
-    const parsed = JSON.parse(row.state_json) as {
-      startedAt?: string | null;
-      gameState?: ServerGameState | null;
-    };
-    return {
-      roomId: row.room_id,
-      activeGame: row.active_game,
-      startedAt: parsed.startedAt ?? null,
-      state: parsed.gameState ?? null,
-      updatedAt: row.updated_at,
-    };
+      .prepare("SELECT room_id, state_json FROM game_sessions WHERE room_id = ?")
+      .get(roomId) as unknown as Row | undefined;
+    return row ? parseSession(row.state_json) : null;
   }
 
-  saveSession(
-    roomId: string,
-    activeGame: GameKind | null,
-    startedAt: string | null,
-    gameState: ServerGameState | null
-  ): StoredGameSession {
-    const updatedAt = new Date().toISOString();
-    const stateJson = JSON.stringify({ startedAt, gameState });
+  saveSession(roomId: string, session: GameSession): void {
     this.db
       .prepare(
-        `INSERT INTO party_game_sessions (room_id, active_game, state_json, updated_at)
-         VALUES (?, ?, ?, ?)
+        `INSERT INTO game_sessions (room_id, state_json, updated_at)
+         VALUES (?, ?, ?)
          ON CONFLICT(room_id) DO UPDATE SET
-           active_game = excluded.active_game,
            state_json = excluded.state_json,
            updated_at = excluded.updated_at`
       )
-      .run(roomId, activeGame, stateJson, updatedAt);
-
-    return {
-      roomId,
-      activeGame,
-      startedAt,
-      state: gameState,
-      updatedAt,
-    };
+      .run(roomId, JSON.stringify(session), new Date().toISOString());
   }
+
+  deleteSession(roomId: string): void {
+    this.db.prepare("DELETE FROM game_sessions WHERE room_id = ?").run(roomId);
+  }
+
+  /** Running matches of open rooms, for the timer sweep. */
+  listActive(): Array<{ roomId: string; roomCode: string; session: GameSession }> {
+    const rows = this.db
+      .prepare(
+        `SELECT g.room_id, g.state_json, r.code
+         FROM game_sessions g JOIN rooms r ON r.id = g.room_id
+         WHERE r.status = 'open'`
+      )
+      .all() as unknown as Array<Row & { code: string }>;
+    return rows.flatMap((row) => {
+      const session = parseSession(row.state_json);
+      return session?.stage === "playing"
+        ? [{ roomId: row.room_id, roomCode: row.code, session }]
+        : [];
+    });
+  }
+}
+
+/** Sessions written in another format are treated as "no game". */
+function parseSession(json: string): GameSession | null {
+  const parsed = JSON.parse(json) as Partial<GameSession>;
+  return parsed.version === SESSION_VERSION ? (parsed as GameSession) : null;
 }

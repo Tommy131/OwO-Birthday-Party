@@ -1,0 +1,167 @@
+import { useState, type FormEvent } from "react";
+import type { GameAction, UndercoverView } from "@domain/gameViews";
+import type { SupportedLocale } from "@domain/types";
+import { defaultLocalizer } from "@core/i18n/localizer";
+import {
+  GAME_CARD_BACK_URL,
+  UNDERCOVER_ROLE_ASSETS,
+} from "@modules/party-games/domain/gameAssets";
+import { SecretCard } from "./SecretCard";
+import { TargetPicker } from "./TargetPicker";
+import { GameLog, VoteSummary } from "./VoteSummary";
+
+interface UndercoverBoardProps {
+  locale: SupportedLocale;
+  userId: string;
+  play: UndercoverView;
+  busy: boolean;
+  onAct?: ((action: GameAction) => void) | undefined;
+  onPeek?: (() => void) | undefined;
+}
+
+export function UndercoverBoard({
+  locale,
+  userId,
+  play,
+  busy,
+  onAct,
+  onPeek,
+}: UndercoverBoardProps) {
+  const t = (key: string, params?: Record<string, string | number>) =>
+    defaultLocalizer.t(locale, key, params);
+  const [clue, setClue] = useState("");
+  const prompt = play.prompt;
+  const speaker = play.players.find((p) => p.userId === play.currentSpeakerId);
+
+  const submitClue = (evt: FormEvent) => {
+    evt.preventDefault();
+    onAct?.({ type: "clue", text: clue });
+    setClue("");
+  };
+
+  return (
+    <div className="party-container">
+      {play.myWord ? (
+        <section className="party-card game-turn-card">
+          <SecretCard
+            locale={locale}
+            imageUrl={UNDERCOVER_ROLE_ASSETS.civilian.imageUrl}
+            badge={t("games.yourWord")}
+            title={defaultLocalizer.pick(play.myWord, locale)}
+            detail={t("games.wordHint")}
+            onReveal={onPeek}
+          />
+          <div className="game-turn-card__actions">
+            {onAct && prompt?.action === "peek_done" ? (
+              <button
+                type="button"
+                className="party-btn party-btn--primary"
+                disabled={busy || prompt.submitted}
+                onClick={() => onAct({ type: "peek_done" })}
+              >
+                {t(prompt.submitted ? "games.action.seenDone" : "games.action.seen")}
+              </button>
+            ) : null}
+            {onAct && prompt?.action === "clue" ? (
+              <form className="game-targets" onSubmit={submitClue}>
+                <label htmlFor="undercover-clue" className="party-label">
+                  {t("games.cluePlaceholder")}
+                </label>
+                <input
+                  id="undercover-clue"
+                  type="text"
+                  className="party-input"
+                  maxLength={160}
+                  value={clue}
+                  onChange={(e) => setClue(e.target.value)}
+                />
+                <button type="submit" className="party-btn party-btn--primary" disabled={busy}>
+                  {t(clue.trim() ? "games.submitClueBtn" : "games.action.saidAloud")}
+                </button>
+              </form>
+            ) : null}
+            {onAct && prompt?.action === "vote" ? (
+              <TargetPicker
+                locale={locale}
+                players={play.players}
+                targetIds={prompt.targetUserIds}
+                selectedId={prompt.selectedUserId}
+                disabled={busy}
+                confirmLabel={t("games.action.vote")}
+                onConfirm={(id) => onAct({ type: "vote", targetUserId: id })}
+              />
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="party-card">
+        <div className="party-row party-row--between">
+          <h2 className="party-h2">{t("games.playersTitle")}</h2>
+          <span className="party-badge">
+            {t("games.undercoverCount", { count: play.undercoverCount })}
+          </span>
+        </div>
+        {speaker ? (
+          <p className="party-banner" role="status">
+            {t("games.speakingNow", { name: speaker.name })}
+          </p>
+        ) : null}
+        {play.voteProgress ? (
+          <p className="party-muted" role="status">
+            {t(play.phase === "vote" ? "games.voteProgress" : "games.readyProgress", {
+              ...play.voteProgress,
+            })}
+          </p>
+        ) : null}
+        <ul className="party-list">
+          {play.players.map((p) => {
+            const meta = p.role ? UNDERCOVER_ROLE_ASSETS[p.role] : null;
+            return (
+              <li key={p.userId} className="party-list__item">
+                <div className="seat-pill__identity">
+                  <img
+                    src={meta ? meta.imageUrl : GAME_CARD_BACK_URL}
+                    alt=""
+                    className={`seat-avatar ${!p.alive ? "seat-avatar--dead" : ""}`}
+                  />
+                  <div>
+                    <strong>
+                      #{p.seat} {p.name}
+                    </strong>{" "}
+                    {p.userId === userId ? (
+                      <span className="party-badge">{t("games.you")}</span>
+                    ) : null}
+                    {meta ? <span className="party-badge">{t(meta.labelKey)}</span> : null}
+                    {p.word ? (
+                      <span className="party-badge">
+                        {defaultLocalizer.pick(p.word, locale)}
+                      </span>
+                    ) : null}
+                    {p.clues.length > 0 ? (
+                      <p className="party-muted">
+                        {p.clues
+                          .map((c) => `R${c.round}: ${c.text || t("games.clueSpoken")}`)
+                          .join(" · ")}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                <span
+                  className={`party-badge ${p.alive ? "party-badge--ok" : "party-badge--warn"}`}
+                >
+                  {t(p.alive ? "games.alive" : "games.out")}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {play.lastVote ? (
+        <VoteSummary locale={locale} result={play.lastVote} players={play.players} />
+      ) : null}
+      <GameLog locale={locale} log={play.log} />
+    </div>
+  );
+}

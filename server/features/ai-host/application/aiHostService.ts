@@ -31,13 +31,16 @@ export class AiHostService {
     };
   }
 
-  async narrateAndSpeak(snapshot: GameProgressSnapshot): Promise<{
-    narration: NarrationResult;
-    audio: TtsAudioResult;
-  }> {
-    const narration = await this.analystPort.narrateProgress(snapshot);
-    const audio = await this.ttsPort.synthesize(narration.text, narration.locale);
-    return { narration, audio };
+  narrate(snapshot: GameProgressSnapshot): Promise<NarrationResult> {
+    return this.analystPort.narrateProgress(snapshot);
+  }
+
+  translate(
+    text: string,
+    source: SupportedLocale,
+    targets: SupportedLocale[]
+  ): Promise<Partial<Record<SupportedLocale, string>>> {
+    return this.analystPort.translateText(text, source, targets);
   }
 
   async speakText(text: string, locale: SupportedLocale): Promise<TtsAudioResult> {

@@ -103,6 +103,12 @@ export function registerAuthRoutes(
       errorDescription: query.error_description,
     });
     if (!result.ok) {
+      // A person arriving from the SSO redirect gets the app with a notice, not raw JSON.
+      if (request.headers.accept?.includes("text/html")) {
+        return reply.redirect(
+          `${config.appBaseUrl}/?authError=${encodeURIComponent(result.error.messageKey)}`
+        );
+      }
       return reply.code(result.error.statusCode).send({ ok: false, error: result.error });
     }
     reply.header(

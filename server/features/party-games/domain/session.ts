@@ -1,0 +1,201 @@
+/**
+ * Match lifecycle of one room: (idle) → lobby → playing → finished → (idle).
+ * Idle is represented by the absence of a session.
+ */
+import type {
+  GameAction,
+  GameKind,
+  GameSeat,
+  GameStage,
+  PlayerLimits,
+} from "../../../../src/domain/gameViews.js";
+import type {
+  MissionCardItem,
+  SupportedLocale,
+  TriviaQuestionItem,
+} from "../../../../src/domain/types.js";
+import {
+  advanceMissions,
+  advanceTrivia,
+  applyMissionsAction,
+  applyTriviaAction,
+  createMissions,
+  createTrivia,
+  type MissionsState,
+  type TriviaState,
+} from "./casual.js";
+import { pickRandom, type EngineEnv, type EngineResult } from "./common.js";
+import {
+  advanceUndercover,
+  applyUndercoverAction,
+  createUndercover,
+  type UndercoverState,
+  type WordPair,
+} from "./undercover.js";
+import {
+  advanceWerewolf,
+  applyWerewolfAction,
+  createWerewolf,
+  findPreset,
+  type WerewolfPreset,
+  type WerewolfState,
+} from "./werewolf.js";
+
+export const SESSION_VERSION = 2;
+
+export type EngineState = WerewolfState | UndercoverState | MissionsState | TriviaState;
+
+export interface GameContent {
+  werewolfPresets: WerewolfPreset[];
+  wordPairs: WordPair[];
+  missions: MissionCardItem[];
+  trivia: TriviaQuestionItem[];
+}
+
+export interface GameSession {
+  version: typeof SESSION_VERSION;
+  gameId: string;
+  kind: GameKind;
+  stage: GameStage;
+  seats: GameSeat[];
+  startedAt: string | null;
+  engine: EngineState | null;
+  reports: Partial<Record<SupportedLocale, string>>;
+}
+
+export type SessionError = "notInLobby" | "lobbyFull" | "notEnoughPlayers" | "contentMissing";
+
+export type SessionResult =
+  | { ok: true; session: GameSession }
+  | { ok: false; reason: SessionError };
+
+export function playerLimits(kind: GameKind, content: GameContent): PlayerLimits {
+  switch (kind) {
+    case "werewolf":
+      return {
+        min: Math.min(...content.werewolfPresets.map((p) => p.minPlayers)),
+        max: Math.max(...content.werewolfPresets.map((p) => p.maxPlayers)),
+      };
+    case "undercover":
+      return { min: 4, max: 15 };
+    default:
+      return { min: 1, max: 50 };
+  }
+}
+
+export function openLobby(gameId: string, kind: GameKind): GameSession {
+  return {
+    version: SESSION_VERSION,
+    gameId,
+    kind,
+    stage: "lobby",
+    seats: [],
+    startedAt: null,
+    engine: null,
+    reports: {},
+  };
+}
+
+function renumber(seats: Array<{ userId: string; name: string }>): GameSeat[] {
+  return seats.map((s, idx) => ({ userId: s.userId, name: s.name, seat: idx + 1 }));
+}
+
+export function takeSeat(
+  session: GameSession,
+  player: { userId: string; name: string },
+  limits: PlayerLimits
+): SessionResult {
+  if (session.stage !== "lobby") return { ok: false, reason: "notInLobby" };
+  if (session.seats.some((s) => s.userId === player.userId)) return { ok: true, session };
+  if (session.seats.length >= limits.max) return { ok: false, reason: "lobbyFull" };
+  return {
+    ok: true,
+    session: { ...session, seats: renumber([...session.seats, player]) },
+  };
+}
+
+export function leaveSeat(session: GameSession, userId: string): SessionResult {
+  if (session.stage !== "lobby") return { ok: false, reason: "notInLobby" };
+  return {
+    ok: true,
+    session: { ...session, seats: renumber(session.seats.filter((s) => s.userId !== userId)) },
+  };
+}
+
+export function startSession(
+  session: GameSession,
+  content: GameContent,
+  env: EngineEnv
+): SessionResult {
+  if (session.stage !== "lobby") return { ok: false, reason: "notInLobby" };
+  const { seats, kind } = session;
+  if (seats.length < playerLimits(kind, content).min) {
+    return { ok: false, reason: "notEnoughPlayers" };
+  }
+
+  let engine: EngineState;
+  if (kind === "werewolf") {
+    const preset = findPreset(content.werewolfPresets, seats.length);
+    if (!preset) return { ok: false, reason: "contentMissing" };
+    engine = createWerewolf(seats, preset, env);
+  } else if (kind === "undercover") {
+    const pair = pickRandom(content.wordPairs, env.rng);
+    if (!pair) return { ok: false, reason: "contentMissing" };
+    engine = createUndercover(seats, pair, env);
+  } else if (kind === "missions") {
+    if (content.missions.length === 0) return { ok: false, reason: "contentMissing" };
+    engine = createMissions(seats, content.missions);
+  } else {
+    if (content.trivia.length === 0) return { ok: false, reason: "contentMissing" };
+    engine = createTrivia(seats, content.trivia);
+  }
+
+  return {
+    ok: true,
+    session: {
+      ...session,
+      stage: "playing",
+      startedAt: new Date(env.now).toISOString(),
+      engine,
+    },
+  };
+}
+
+export function withEngine(session: GameSession, engine: EngineState): GameSession {
+  return {
+    ...session,
+    engine,
+    stage: engine.phase === "game_over" ? "finished" : "playing",
+  };
+}
+
+export function applyEngineAction(
+  engine: EngineState,
+  actorId: string,
+  action: GameAction,
+  env: EngineEnv
+): EngineResult<EngineState> {
+  switch (engine.kind) {
+    case "werewolf":
+      return applyWerewolfAction(engine, actorId, action, env);
+    case "undercover":
+      return applyUndercoverAction(engine, actorId, action, env);
+    case "missions":
+      return applyMissionsAction(engine, actorId, action);
+    case "trivia":
+      return applyTriviaAction(engine, actorId, action);
+  }
+}
+
+export function advanceEngine(engine: EngineState, env: EngineEnv): EngineState {
+  switch (engine.kind) {
+    case "werewolf":
+      return advanceWerewolf(engine, env);
+    case "undercover":
+      return advanceUndercover(engine, env);
+    case "missions":
+      return advanceMissions(engine, env);
+    case "trivia":
+      return advanceTrivia(engine, env);
+  }
+}

@@ -7,8 +7,21 @@ const uploadPhotoSchema = z.object({
   imageBase64: z.string().min(10),
   captionText: z.string().max(120).default("Party Snapshot"),
   wishOriginal: z.string().max(500).default(""),
-  naturalWidth: z.number().int().min(100).max(4000).default(600),
-  naturalHeight: z.number().int().min(100).max(4000).default(450),
+  // Any real pixel size is accepted; the service clamps it for layout purposes.
+  naturalWidth: z.number().int().positive().max(100_000).default(600),
+  naturalHeight: z.number().int().positive().max(100_000).default(450),
+});
+
+const arrangeSchema = z.object({
+  positions: z
+    .array(
+      z.object({
+        photoId: z.string().min(1).max(100),
+        x: z.number().finite(),
+        y: z.number().finite(),
+      })
+    )
+    .max(500),
 });
 
 const movePhotoSchema = z.object({
@@ -113,6 +126,56 @@ export function registerPhotoWallRoutes(
         photoId,
         parsed.data.reaction
       );
+      if (!res.ok) {
+        return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
+      }
+      return reply.code(200).send({ ok: true, data: res.data });
+    }
+  );
+
+  app.delete(
+    "/api/rooms/:code/photos/:photoId",
+    { preHandler: auth.requireAuth },
+    async (request, reply) => {
+      const { code, photoId } = request.params as { code: string; photoId: string };
+      const res = photoWallService.deletePhoto(request.authUser!, code, photoId);
+      if (!res.ok) {
+        return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
+      }
+      return reply.code(200).send({ ok: true, data: res.data });
+    }
+  );
+
+  app.post(
+    "/api/rooms/:code/photos/arrange",
+    { preHandler: auth.requireAuth },
+    async (request, reply) => {
+      const { code } = request.params as { code: string };
+      const parsed = arrangeSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          ok: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            messageKey: "common.errorGeneric",
+            message: "Invalid wall layout",
+          },
+        });
+      }
+      const res = photoWallService.arrangePhotos(request.authUser!, code, parsed.data.positions);
+      if (!res.ok) {
+        return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
+      }
+      return reply.code(200).send({ ok: true, data: res.data });
+    }
+  );
+
+  app.delete(
+    "/api/rooms/:code/danmu/:danmuId",
+    { preHandler: auth.requireAuth },
+    async (request, reply) => {
+      const { code, danmuId } = request.params as { code: string; danmuId: string };
+      const res = photoWallService.deleteDanmu(request.authUser!, code, danmuId);
       if (!res.ok) {
         return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
       }

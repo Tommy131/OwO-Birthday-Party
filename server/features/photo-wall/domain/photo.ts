@@ -12,10 +12,7 @@ export interface AlbumPhotoEntry {
   authorName: string;
   takenAtLabel: string;
   wishOriginal: string;
-  wishEn: string;
-  wishZh: string;
-  wishDe: string;
-  wishId: string;
+  wishTranslations: WishTranslations;
   imageDataUrl: string;
 }
 
@@ -70,17 +67,31 @@ export function decodeBase64DataUrl(raw: string): Buffer | null {
   }
 }
 
-export function buildWishTranslations(
-  wishOriginal: string,
-  sourceLocale: SupportedLocale
-): Record<SupportedLocale, string> {
-  const clean = wishOriginal.trim() || "Happy Birthday!";
-  return {
-    en: sourceLocale === "en" ? clean : `${clean} (EN)`,
-    "zh-CN": sourceLocale === "zh-CN" ? clean : `${clean}（生日快乐）`,
-    de: sourceLocale === "de" ? clean : `${clean} (Alles Gute!)`,
-    id: sourceLocale === "id" ? clean : `${clean} (Selamat Ulang Tahun!)`,
+/** Translations that actually exist; a missing locale means "not translated". */
+export type WishTranslations = Partial<Record<SupportedLocale, string>>;
+
+/**
+ * Older releases stored the original text plus a fixed suffix as a "translation".
+ * Returns the map without those entries.
+ */
+export function stripPlaceholderTranslations(
+  original: string,
+  translations: WishTranslations
+): WishTranslations {
+  const clean = original.trim();
+  const placeholders: Record<SupportedLocale, string> = {
+    en: `${clean} (EN)`,
+    "zh-CN": `${clean}（生日快乐）`,
+    de: `${clean} (Alles Gute!)`,
+    id: `${clean} (Selamat Ulang Tahun!)`,
   };
+  const kept: WishTranslations = {};
+  for (const [locale, value] of Object.entries(translations) as Array<[SupportedLocale, string]>) {
+    if (value !== placeholders[locale]) {
+      kept[locale] = value;
+    }
+  }
+  return kept;
 }
 
 function escapeHtml(value: string): string {
@@ -95,8 +106,12 @@ function escapeHtml(value: string): string {
 export function buildOfflineAlbumHtml(roomName: string, photos: AlbumPhotoEntry[]): string {
   const safeRoom = escapeHtml(roomName || "OwO Birthday Party");
   const cardsHtml = photos
-    .map(
-      (p) => `
+    .map((p) => {
+      const languages = (Object.entries(p.wishTranslations) as Array<[string, string]>)
+        .filter(([, wish]) => wish !== p.wishOriginal)
+        .map(([locale, wish]) => `<li><strong>${escapeHtml(locale)}:</strong> ${escapeHtml(wish)}</li>`)
+        .join("");
+      return `
       <article class="card">
         <div class="frame">
           <img src="${escapeHtml(p.imageDataUrl)}" alt="${escapeHtml(p.caption)}" />
@@ -104,14 +119,9 @@ export function buildOfflineAlbumHtml(roomName: string, photos: AlbumPhotoEntry[
         <h2>${escapeHtml(p.caption)}</h2>
         <p class="meta">${escapeHtml(p.authorName)} · ${escapeHtml(p.takenAtLabel)}</p>
         <blockquote class="wish">${escapeHtml(p.wishOriginal)}</blockquote>
-        <ul class="langs">
-          <li><strong>EN:</strong> ${escapeHtml(p.wishEn)}</li>
-          <li><strong>ZH:</strong> ${escapeHtml(p.wishZh)}</li>
-          <li><strong>DE:</strong> ${escapeHtml(p.wishDe)}</li>
-          <li><strong>ID:</strong> ${escapeHtml(p.wishId)}</li>
-        </ul>
-      </article>`
-    )
+        ${languages ? `<ul class="langs">${languages}</ul>` : ""}
+      </article>`;
+    })
     .join("\n");
 
   return `<!DOCTYPE html>

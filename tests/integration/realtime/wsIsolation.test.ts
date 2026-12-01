@@ -83,6 +83,12 @@ describe("FR-4 / NFR-3 Dual-Channel WebSocket Auth & Private Isolation", () => {
     });
     roomCode = roomRes.json().data.room.code as string;
 
+    await built.fastify.inject({
+      method: "POST",
+      url: `/api/rooms/${roomCode}/join`,
+      headers: { cookie: guestCookie },
+    });
+
     const address = await built.fastify.listen({ port: 0, host: "127.0.0.1" });
     const port = new URL(address).port;
     baseWsUrl = `ws://127.0.0.1:${port}/ws`;

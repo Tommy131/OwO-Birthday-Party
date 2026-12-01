@@ -15,6 +15,40 @@ export interface PrivateWsEvent {
   payload: Record<string, unknown>;
 }
 
+export const HEARTBEAT_INTERVAL_MS = 30_000;
+
+const STATUS_TEXT: Record<number, string> = {
+  400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
+  404: "Not Found",
+  409: "Conflict",
+};
+
+function refuse(socket: Duplex, status: number): void {
+  socket.write(
+    `HTTP/1.1 ${status} ${STATUS_TEXT[status] ?? "Error"}\r\nConnection: close\r\n\r\n`
+  );
+  socket.destroy();
+}
+
+/** Browsers always send Origin; accept our own site and the host the request was sent to. */
+export function isAllowedOrigin(
+  origin: string | undefined,
+  hostHeader: string | undefined,
+  appBaseUrl: string
+): boolean {
+  if (!origin) {
+    return true;
+  }
+  try {
+    const parsed = new URL(origin);
+    return parsed.host === hostHeader || parsed.origin === new URL(appBaseUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
 export class RealtimeHub {
   private readonly wss = new WebSocketServer({ noServer: true });
   private readonly rooms = new Map<string, Map<string, Set<WebSocket>>>();
@@ -22,25 +56,38 @@ export class RealtimeHub {
   /** Sockets following the instance-wide party player (no room needed). */
   private readonly playerSockets = new Set<WebSocket>();
 
-  constructor(private readonly logger: Logger) {}
+  /** Sockets that answered the previous heartbeat ping. */
+  private readonly responsive = new WeakSet<WebSocket>();
+  private readonly heartbeat: NodeJS.Timeout;
+
+  constructor(
+    private readonly logger: Logger,
+    heartbeatMs = HEARTBEAT_INTERVAL_MS
+  ) {
+    this.heartbeat = setInterval(() => this.checkHeartbeats(), heartbeatMs);
+    this.heartbeat.unref();
+  }
 
   attachToServer(
     httpServer: HttpServer,
     auth: AuthMiddleware,
-    roomService: RoomService
+    roomService: RoomService,
+    appBaseUrl: string
   ): void {
     httpServer.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
       const reqUrl = new URL(req.url ?? "/", "http://127.0.0.1");
       if (reqUrl.pathname !== "/ws") {
-        socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
-        socket.destroy();
+        refuse(socket, 404);
+        return;
+      }
+      if (!isAllowedOrigin(req.headers.origin, req.headers.host, appBaseUrl)) {
+        refuse(socket, 403);
         return;
       }
 
       const user = auth.resolveUserFromCookieHeader(req.headers.cookie);
       if (!user) {
-        socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
-        socket.destroy();
+        refuse(socket, 401);
         return;
       }
 
@@ -51,38 +98,49 @@ export class RealtimeHub {
 
       const roomCode = (reqUrl.searchParams.get("room") ?? "").trim().toUpperCase();
       if (!roomCode) {
-        socket.write("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
-        socket.destroy();
+        refuse(socket, 400);
         return;
       }
 
-      const joinRes = roomService.joinRoom(user, roomCode);
-      if (!joinRes.ok) {
-        const status = joinRes.error.statusCode === 404 ? "404 Not Found" : "409 Conflict";
-        socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
-        socket.destroy();
+      // Joining is an explicit HTTP action; the socket only follows rooms the user is in.
+      const snapshot = roomService.getRoomSnapshot(user, roomCode);
+      if (!snapshot.ok) {
+        refuse(socket, snapshot.error.statusCode);
+        return;
+      }
+      if (snapshot.data.room.status !== "open") {
+        refuse(socket, 409);
         return;
       }
 
       this.wss.handleUpgrade(req, socket, head, (ws) => {
-        this.registerSocket(joinRes.data.room.code, user.id, ws);
+        const { room, members } = snapshot.data;
+        this.registerSocket(room.code, user.id, ws);
         this.sendToSocket(ws, {
           channel: "public",
           type: "room.snapshot",
           ts: new Date().toISOString(),
-          payload: {
-            room: joinRes.data.room,
-            members: joinRes.data.members,
-          },
+          payload: { room, members, online: this.onlineUsers(room.code) },
         });
-        this.broadcastPublic(joinRes.data.room.code, {
-          type: "room.members.updated",
-          payload: {
-            roomCode: joinRes.data.room.code,
-            members: joinRes.data.members,
-          },
-        });
+        this.announcePresence(room.code);
       });
+    });
+  }
+
+  onlineUsers(roomCode: string): string[] {
+    return [...(this.rooms.get(roomCode.trim().toUpperCase())?.keys() ?? [])];
+  }
+
+  disconnectUser(roomCode: string, userId: string): void {
+    for (const ws of this.rooms.get(roomCode.trim().toUpperCase())?.get(userId) ?? []) {
+      ws.close(4003, "Removed from room");
+    }
+  }
+
+  private announcePresence(roomCode: string): void {
+    this.broadcastPublic(roomCode, {
+      type: "room.presence",
+      payload: { online: this.onlineUsers(roomCode) },
     });
   }
 
@@ -99,7 +157,7 @@ export class RealtimeHub {
     }
     sockets.add(ws);
 
-    this.answerPings(ws);
+    this.follow(ws);
 
     ws.on("close", () => {
       const currentRoom = this.rooms.get(roomCode);
@@ -113,6 +171,7 @@ export class RealtimeHub {
       if (currentRoom && currentRoom.size === 0) {
         this.rooms.delete(roomCode);
       }
+      this.announcePresence(roomCode);
     });
 
     ws.on("error", (err) => {
@@ -124,8 +183,11 @@ export class RealtimeHub {
     });
   }
 
-  private answerPings(ws: WebSocket): void {
+  private follow(ws: WebSocket): void {
+    this.responsive.add(ws);
+    ws.on("pong", () => this.responsive.add(ws));
     ws.on("message", (raw) => {
+      this.responsive.add(ws);
       try {
         const msg = JSON.parse(raw.toString("utf8")) as { type?: string };
         if (msg.type === "ping") {
@@ -142,9 +204,21 @@ export class RealtimeHub {
     });
   }
 
+  /** Drops connections of sleeping or vanished devices so presence stays truthful. */
+  private checkHeartbeats(): void {
+    for (const ws of this.wss.clients) {
+      if (!this.responsive.has(ws)) {
+        ws.terminate();
+        continue;
+      }
+      this.responsive.delete(ws);
+      ws.ping();
+    }
+  }
+
   private registerPlayerSocket(userId: string, ws: WebSocket): void {
     this.playerSockets.add(ws);
-    this.answerPings(ws);
+    this.follow(ws);
     ws.on("close", () => this.playerSockets.delete(ws));
     ws.on("error", (err) => {
       this.logger.warn("WebSocket player client error", { userId, reason: err.message });
@@ -212,6 +286,7 @@ export class RealtimeHub {
   }
 
   async close(): Promise<void> {
+    clearInterval(this.heartbeat);
     for (const roomMap of this.rooms.values()) {
       for (const sockets of roomMap.values()) {
         for (const ws of sockets) {

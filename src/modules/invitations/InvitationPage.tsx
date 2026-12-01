@@ -8,6 +8,7 @@ import type {
   UserProfile,
 } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { errorText } from "@core/i18n/errorText";
 import { apiFetch } from "@app/apiClient";
 import { OsmLocationPreview } from "@modules/invitations/OsmLocationPicker";
 
@@ -16,14 +17,6 @@ interface InvitationPageProps {
   locale: SupportedLocale;
   user: UserProfile | null;
   onStartSsoLogin: (inviteCode: string) => void;
-  demoInvitation?: PublicInvitation | undefined;
-  demoMyRsvp?: RsvpRecord | null | undefined;
-  onDemoSubmitRsvp?: ((input: {
-    status: RsvpStatus;
-    preferredLocale: SupportedLocale;
-    dietaryNote: string;
-    wishMessage: string;
-  }) => void) | undefined;
 }
 
 export function InvitationPage({
@@ -31,33 +24,24 @@ export function InvitationPage({
   locale,
   user,
   onStartSsoLogin,
-  demoInvitation,
-  demoMyRsvp,
-  onDemoSubmitRsvp,
 }: InvitationPageProps) {
-  const isDemo = Boolean(demoInvitation);
-  const [loading, setLoading] = useState(!isDemo);
+  const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [view, setView] = useState<PublicInvitation | null>(demoInvitation ?? null);
-  const [status, setStatus] = useState<RsvpStatus>(demoMyRsvp?.status ?? "attending");
-  const [dietaryNote, setDietaryNote] = useState(demoMyRsvp?.dietaryNote ?? "");
-  const [wishMessage, setWishMessage] = useState(demoMyRsvp?.wishMessage ?? "");
+  const [view, setView] = useState<PublicInvitation | null>(null);
+  const [status, setStatus] = useState<RsvpStatus>("attending");
+  const [dietaryNote, setDietaryNote] = useState("");
+  const [wishMessage, setWishMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   const loadInvitation = useCallback(async () => {
-    if (isDemo) {
-      setView(demoInvitation ?? null);
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setErrorMsg(null);
     const res = await apiFetch<{ view: PublicInvitation; myRsvp: RsvpRecord | null }>(
       `/api/invitations/${encodeURIComponent(code)}`
     );
     if (!res.ok) {
-      setErrorMsg(res.error.message);
+      setErrorMsg(errorText(locale, res.error));
       setView(null);
       setLoading(false);
       return;
@@ -69,7 +53,7 @@ export function InvitationPage({
       setWishMessage(res.data.myRsvp.wishMessage);
     }
     setLoading(false);
-  }, [code, isDemo, demoInvitation]);
+  }, [code, locale]);
 
   useEffect(() => {
     void loadInvitation();
@@ -80,18 +64,6 @@ export function InvitationPage({
     setSaving(true);
     setSaveSuccess(false);
     setErrorMsg(null);
-
-    if (isDemo && onDemoSubmitRsvp) {
-      onDemoSubmitRsvp({
-        status,
-        preferredLocale: locale,
-        dietaryNote,
-        wishMessage,
-      });
-      setSaving(false);
-      setSaveSuccess(true);
-      return;
-    }
 
     const res = await apiFetch<{ rsvp: RsvpRecord }>(
       `/api/invitations/${encodeURIComponent(code)}/rsvp`,
@@ -107,7 +79,7 @@ export function InvitationPage({
     );
     setSaving(false);
     if (!res.ok) {
-      setErrorMsg(res.error.message);
+      setErrorMsg(errorText(locale, res.error));
       return;
     }
     setSaveSuccess(true);

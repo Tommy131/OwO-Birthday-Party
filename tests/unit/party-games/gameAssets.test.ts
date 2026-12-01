@@ -51,8 +51,8 @@ describe("Party Games Realistic Textures & Audio Assets", () => {
     expect(resolveBackdropForState("werewolf", "night_wolf")).toBe("werewolf_night");
     expect(resolveBgmForState("werewolf", "night_wolf")).toBe("werewolf_night");
 
-    expect(resolveBackdropForState("werewolf", "dawn_announce")).toBe("werewolf_day");
-    expect(resolveBgmForState("werewolf", "dawn_announce")).toBe("werewolf_day");
+    expect(resolveBackdropForState("werewolf", "day_discuss")).toBe("werewolf_day");
+    expect(resolveBgmForState("werewolf", "day_discuss")).toBe("werewolf_day");
 
     expect(resolveBackdropForState("undercover")).toBe("undercover_lounge");
     expect(resolveBgmForState("undercover")).toBe("undercover");
@@ -63,9 +63,9 @@ describe("Party Games Realistic Textures & Audio Assets", () => {
 
     expect(resolvePhaseSfx("werewolf", "night_guard", "night_wolf")).toBe("wolf_howl");
     expect(resolvePhaseSfx("werewolf", "night_wolf", "night_seer")).toBe("seer_chime");
-    expect(resolvePhaseSfx("werewolf", "night_witch", "dawn_announce")).toBe("dawn_bell");
+    expect(resolvePhaseSfx("werewolf", "night_witch", "day_discuss")).toBe("dawn_bell");
     expect(resolvePhaseSfx("werewolf", "day_discuss", "day_vote")).toBe("vote_gavel");
-    expect(resolvePhaseSfx("werewolf", "vote_result", "game_over")).toBe("victory");
+    expect(resolvePhaseSfx("werewolf", "day_vote", "game_over")).toBe("victory");
     expect(resolvePhaseSfx("werewolf", "night_guard", "night_guard")).toBeNull();
   });
 });

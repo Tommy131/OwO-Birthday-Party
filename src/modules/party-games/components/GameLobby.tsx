@@ -1,0 +1,127 @@
+import type { GameView } from "@domain/gameViews";
+import type { SupportedLocale } from "@domain/types";
+import { defaultLocalizer } from "@core/i18n/localizer";
+
+interface GameLobbyProps {
+  locale: SupportedLocale;
+  userId: string;
+  game: GameView;
+  onlineIds: string[];
+  canControl: boolean;
+  busy: boolean;
+  onJoin: () => void;
+  onLeave: () => void;
+  onRemove: (userId: string) => void;
+  onStart: () => void;
+}
+
+/** The waiting room: nobody plays until enough seats are taken and the host starts. */
+export function GameLobby({
+  locale,
+  userId,
+  game,
+  onlineIds,
+  canControl,
+  busy,
+  onJoin,
+  onLeave,
+  onRemove,
+  onStart,
+}: GameLobbyProps) {
+  const t = (key: string, params?: Record<string, string | number>) =>
+    defaultLocalizer.t(locale, key, params);
+  const { min, max } = game.limits;
+  const count = game.seats.length;
+  const missing = Math.max(0, min - count);
+  const full = count >= max;
+
+  return (
+    <section className="party-card game-lobby">
+      <div className="party-row party-row--between">
+        <h2 className="party-h2">{t("games.lobbyTitle")}</h2>
+        <span className="party-badge party-mono">
+          {t("games.playerRange", { count, min, max })}
+        </span>
+      </div>
+
+      <p
+        className={`party-banner ${missing === 0 ? "party-banner--success" : ""}`}
+        role="status"
+      >
+        {missing > 0 ? t("games.needMore", { count: missing }) : t("games.readyToStart")}
+      </p>
+
+      <progress
+        className="game-lobby__meter"
+        max={min}
+        value={Math.min(count, min)}
+        aria-label={t("games.playerRange", { count, min, max })}
+      />
+
+      {count === 0 ? (
+        <p className="party-muted">{t("games.lobbyEmpty")}</p>
+      ) : (
+        <ol className="party-list">
+          {game.seats.map((seat) => (
+            <li key={seat.userId} className="party-list__item">
+              <span>
+                <span className="party-mono">#{seat.seat}</span> <strong>{seat.name}</strong>{" "}
+                {seat.userId === userId ? (
+                  <span className="party-badge">{t("games.you")}</span>
+                ) : null}
+              </span>
+              <span className="party-row">
+                <span
+                  className={`party-badge ${
+                    onlineIds.includes(seat.userId) ? "party-badge--ok" : "party-badge--warn"
+                  }`}
+                >
+                  {t(onlineIds.includes(seat.userId) ? "lobby.online" : "lobby.offline")}
+                </span>
+                {canControl && seat.userId !== userId ? (
+                  <button
+                    type="button"
+                    className="party-chip"
+                    disabled={busy}
+                    onClick={() => onRemove(seat.userId)}
+                  >
+                    {t("games.removeSeat")}
+                  </button>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="party-row">
+        {game.seated ? (
+          <button type="button" className="party-btn" disabled={busy} onClick={onLeave}>
+            {t("games.leaveSeat")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="party-btn party-btn--accent"
+            disabled={busy || full}
+            onClick={onJoin}
+          >
+            {t(full ? "games.lobbyFull" : "games.joinSeat")}
+          </button>
+        )}
+        {canControl ? (
+          <button
+            type="button"
+            className="party-btn party-btn--primary"
+            disabled={busy || missing > 0}
+            onClick={onStart}
+          >
+            {t("games.startGameBtn")}
+          </button>
+        ) : (
+          <span className="party-muted">{t("games.waitHostStart")}</span>
+        )}
+      </div>
+    </section>
+  );
+}

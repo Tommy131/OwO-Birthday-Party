@@ -4,6 +4,7 @@ export type ResolvedTheme = "light" | "dark";
 export type UserRole = "host" | "guest";
 export type RsvpStatus = "attending" | "maybe" | "declined";
 export type RoomCreationPolicy = "admin_only" | "all_members";
+export type GameControlPolicy = "admin_only" | "all_members";
 
 export type LocalizedTextMap = Record<SupportedLocale, string>;
 
@@ -11,6 +12,7 @@ export interface PublicSetupStatus {
   setupCompleted: boolean;
   firstUserOnlyAdmin: boolean;
   roomCreationPolicy: RoomCreationPolicy;
+  gameControlPolicy: GameControlPolicy;
   hasAnyUser: boolean;
   updatedAt: string;
 }
@@ -120,24 +122,19 @@ export interface PolaroidPhotoItem {
   imageUrl: string;
   naturalWidth: number;
   naturalHeight: number;
+  authorUserId: string;
   authorName: string;
   authorLocale: SupportedLocale;
   caption: LocalizedTextMap;
   wishOriginal: string;
-  wishTranslations: LocalizedTextMap;
+  /** Only translations that really exist. */
+  wishTranslations: Partial<LocalizedTextMap>;
   takenAtLabel: string;
   x: number;
   y: number;
   zIndex: number;
   tiltDeg: number;
   reactionUsers: Record<PolaroidReactionType, string[]>;
-}
-
-export interface UndercoverWordPair {
-  id: string;
-  category: string;
-  civilian: LocalizedTextMap;
-  undercover: LocalizedTextMap;
 }
 
 export interface MissionCardItem {
@@ -160,4 +157,9 @@ export interface DanmuMessage {
   author: string;
   locale: SupportedLocale;
   text: string;
+}
+
+export interface CakeCountdown {
+  cakeTimeUtc: string | null;
+  source: "room" | "invitation" | "none";
 }

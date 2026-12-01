@@ -4,6 +4,7 @@ import type { HostInvitationItem, SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
 import { RichTextEditor } from "@core/ui/RichTextEditor";
+import { errorText } from "@core/i18n/errorText";
 import { apiFetch } from "@app/apiClient";
 import {
   OsmLocationPicker,
@@ -12,28 +13,11 @@ import {
 
 interface HostInvitationsPanelProps {
   locale: SupportedLocale;
-  demoMode?: boolean | undefined;
-  demoItems?: HostInvitationItem[] | undefined;
-  onDemoCreate?: ((input: {
-    location: string;
-    locationLat: number | null;
-    locationLng: number | null;
-    locationDisplayName: string | null;
-    eventTimeUtc: string;
-    customNoteHtml: string;
-  }) => void) | undefined;
-  onDemoDelete?: ((id: string) => void) | undefined;
 }
 
-export function HostInvitationsPanel({
-  locale,
-  demoMode = false,
-  demoItems,
-  onDemoCreate,
-  onDemoDelete,
-}: HostInvitationsPanelProps) {
+export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
   const [items, setItems] = useState<HostInvitationItem[]>([]);
-  const [loading, setLoading] = useState(!demoMode);
+  const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<SelectedLocationValue>({
     location: "",
@@ -50,27 +34,21 @@ export function HostInvitationsPanel({
   const [deleting, setDeleting] = useState(false);
 
   const loadList = useCallback(async () => {
-    if (demoMode) {
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setErrorMsg(null);
     const res = await apiFetch<{ items: HostInvitationItem[] }>("/api/invitations");
     if (!res.ok) {
-      setErrorMsg(res.error.message);
+      setErrorMsg(errorText(locale, res.error));
       setLoading(false);
       return;
     }
     setItems(res.data.items);
     setLoading(false);
-  }, [demoMode]);
+  }, [locale]);
 
   useEffect(() => {
     void loadList();
   }, [loadList]);
-
-  const effectiveItems = demoMode ? (demoItems ?? []) : items;
 
   const handleRequestCreate = (e: FormEvent) => {
     e.preventDefault();
@@ -85,21 +63,6 @@ export function HostInvitationsPanel({
     setErrorMsg(null);
     const isoTime = new Date(eventTimeLocal).toISOString();
     const cleanedNote = sanitizeRichHtml(customNoteHtml);
-
-    if (demoMode && onDemoCreate) {
-      onDemoCreate({
-        location: selectedLocation.location,
-        locationLat: selectedLocation.lat,
-        locationLng: selectedLocation.lng,
-        locationDisplayName: selectedLocation.displayName,
-        eventTimeUtc: isoTime,
-        customNoteHtml: cleanedNote,
-      });
-      setCreating(false);
-      setConfirmCreateOpen(false);
-      setCustomNoteHtml("");
-      return;
-    }
 
     const res = await apiFetch<{ invitation: HostInvitationItem["invitation"]; shareUrl: string }>(
       "/api/invitations",
@@ -130,7 +93,7 @@ export function HostInvitationsPanel({
     setCreating(false);
     setConfirmCreateOpen(false);
     if (!res.ok) {
-      setErrorMsg(res.error.message);
+      setErrorMsg(errorText(locale, res.error));
       return;
     }
     setCustomNoteHtml("");
@@ -143,13 +106,6 @@ export function HostInvitationsPanel({
     }
     setDeleting(true);
     setErrorMsg(null);
-    if (demoMode && onDemoDelete) {
-      onDemoDelete(pendingDelete.invitation.id);
-      setDeleting(false);
-      setPendingDelete(null);
-      return;
-    }
-
     const res = await apiFetch<{ deletedId: string }>(
       `/api/invitations/${encodeURIComponent(pendingDelete.invitation.id)}`,
       { method: "DELETE" }
@@ -157,7 +113,7 @@ export function HostInvitationsPanel({
     setDeleting(false);
     setPendingDelete(null);
     if (!res.ok) {
-      setErrorMsg(res.error.message);
+      setErrorMsg(errorText(locale, res.error));
       return;
     }
     await loadList();
@@ -190,7 +146,6 @@ export function HostInvitationsPanel({
             locale={locale}
             value={selectedLocation}
             onChange={setSelectedLocation}
-            demoMode={demoMode}
           />
 
           <RichTextEditor
@@ -237,12 +192,12 @@ export function HostInvitationsPanel({
         <section className="party-card" aria-busy="true">
           <p role="status">{defaultLocalizer.t(locale, "common.loading")}</p>
         </section>
-      ) : effectiveItems.length === 0 ? (
+      ) : items.length === 0 ? (
         <section className="party-card">
           <p className="party-muted">{defaultLocalizer.t(locale, "hostInvite.empty")}</p>
         </section>
       ) : (
-        effectiveItems.map((entry) => {
+        items.map((entry) => {
           const safeNote = sanitizeRichHtml(entry.invitation.customNoteHtml);
           return (
             <section key={entry.invitation.id} className="party-card">

@@ -6,6 +6,7 @@ export interface GameProgressSnapshot {
   roundNumber: number;
   aliveCount: number;
   eliminatedNames: string[];
+  winner?: string | undefined;
   locale: SupportedLocale;
 }
 
@@ -42,4 +43,10 @@ export interface LocalTtsPort {
 
 export interface LocalAnalystPort {
   narrateProgress(snapshot: GameProgressSnapshot): Promise<NarrationResult>;
+  /** Returns only the translations that really succeeded; never placeholder text. */
+  translateText(
+    text: string,
+    source: SupportedLocale,
+    targets: SupportedLocale[]
+  ): Promise<Partial<Record<SupportedLocale, string>>>;
 }

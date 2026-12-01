@@ -13,6 +13,7 @@ function makePhoto(id: string, naturalWidth: number, naturalHeight: number, zInd
     imageUrl: `data:image/svg+xml,${id}`,
     naturalWidth,
     naturalHeight,
+    authorUserId: "u-1",
     authorName: "Tommy",
     authorLocale: "zh-CN",
     caption: {

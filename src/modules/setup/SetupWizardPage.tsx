@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
 import type {
+  GameControlPolicy,
   PublicSetupStatus,
   RoomCreationPolicy,
   SupportedLocale,
 } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { errorText } from "@core/i18n/errorText";
 import { apiFetch } from "@app/apiClient";
 
 interface SetupWizardPageProps {
@@ -12,7 +14,6 @@ interface SetupWizardPageProps {
   mode: "initial" | "settings";
   currentStatus: PublicSetupStatus;
   onUpdated: (next: PublicSetupStatus) => void;
-  demoMode?: boolean | undefined;
 }
 
 export function SetupWizardPage({
@@ -20,13 +21,15 @@ export function SetupWizardPage({
   mode,
   currentStatus,
   onUpdated,
-  demoMode = false,
 }: SetupWizardPageProps) {
   const [firstUserOnlyAdmin, setFirstUserOnlyAdmin] = useState(
     currentStatus.firstUserOnlyAdmin
   );
   const [roomCreationPolicy, setRoomCreationPolicy] = useState<RoomCreationPolicy>(
     currentStatus.roomCreationPolicy
+  );
+  const [gameControlPolicy, setGameControlPolicy] = useState<GameControlPolicy>(
+    currentStatus.gameControlPolicy
   );
   const [saving, setSaving] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
@@ -38,20 +41,6 @@ export function SetupWizardPage({
     setSavedBanner(false);
     setErrorMsg(null);
 
-    if (demoMode) {
-      setSaving(false);
-      setSavedBanner(true);
-      onUpdated({
-        ...currentStatus,
-        setupCompleted: true,
-        firstUserOnlyAdmin,
-        roomCreationPolicy,
-        hasAnyUser: true,
-        updatedAt: new Date().toISOString(),
-      });
-      return;
-    }
-
     const endpoint = mode === "initial" ? "/api/setup/complete" : "/api/setup/settings";
     const method = mode === "initial" ? "POST" : "PATCH";
 
@@ -60,12 +49,13 @@ export function SetupWizardPage({
       body: JSON.stringify({
         firstUserOnlyAdmin,
         roomCreationPolicy,
+        gameControlPolicy,
       }),
     });
     setSaving(false);
 
     if (!res.ok) {
-      setErrorMsg(res.error.message);
+      setErrorMsg(errorText(locale, res.error));
       return;
     }
 
@@ -145,6 +135,29 @@ export function SetupWizardPage({
               />
               <span>{defaultLocalizer.t(locale, "setup.roomAllMembers")}</span>
             </label>
+          </fieldset>
+
+          <fieldset className="party-fieldset">
+            <legend className="party-legend">
+              {defaultLocalizer.t(locale, "setup.gameQuestion")}
+            </legend>
+
+            {(["admin_only", "all_members"] as const).map((policy) => (
+              <label key={policy} className="party-radio-card">
+                <input
+                  type="radio"
+                  name="gameControlPolicy"
+                  checked={gameControlPolicy === policy}
+                  onChange={() => setGameControlPolicy(policy)}
+                />
+                <span>
+                  {defaultLocalizer.t(
+                    locale,
+                    policy === "admin_only" ? "setup.gameAdminOnly" : "setup.gameAllMembers"
+                  )}
+                </span>
+              </label>
+            ))}
           </fieldset>
 
           <div className="party-row">

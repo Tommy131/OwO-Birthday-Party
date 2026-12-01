@@ -2118,3 +2118,348 @@ body {
     transform: none !important;
   }
 }
+
+/* —— Shared helpers —— */
+.party-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* —— Photo composer —— */
+.photo-composer__pick {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.photo-composer__pick:focus-within {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.photo-composer__preview {
+  max-width: 100%;
+  max-height: 220px;
+  justify-self: start;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  object-fit: contain;
+}
+
+/* —— Game turn panel & lobby —— */
+.game-turn-card {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  align-items: start;
+}
+
+.game-turn-card__actions,
+.game-targets {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.game-targets__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+  gap: var(--space-sm);
+}
+
+.game-private summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.game-role-card .secret-word-text {
+  color: var(--game-card-gold);
+}
+
+.game-role-card .party-muted {
+  color: var(--game-stage-muted);
+}
+
+.game-role-card {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.game-lobby__meter {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--color-primary);
+}
+
+/* —— TV stage —— */
+.tv-cake-input {
+  flex: 1 1 200px;
+}
+
+.tv-polaroid-spotlight--fly-in {
+  animation: tvFlyIn 900ms var(--easing-standard) backwards;
+}
+
+@keyframes tvFlyIn {
+  from {
+    opacity: 0;
+    transform: translate(40%, -25%) rotate(14deg) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* —— How-to-play tutorial —— */
+.tutorial {
+  display: grid;
+  gap: var(--space-md);
+  width: min(640px, 100%);
+}
+
+.tutorial__locale {
+  width: auto;
+}
+
+.tutorial__text {
+  display: grid;
+  gap: var(--space-xs);
+  /* Longest step in the longest language, so the buttons do not jump. */
+  min-height: 9em;
+}
+
+.tutorial__text p {
+  margin: 0;
+}
+
+.tutorial__progress {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.tutorial__dot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--color-border-strong), var(--color-border-strong)) center / 100% 6px
+    no-repeat;
+  cursor: pointer;
+}
+
+.tutorial__dot--active {
+  background-image: linear-gradient(var(--color-primary-a30), var(--color-primary-a30));
+}
+
+.tutorial__fill {
+  position: absolute;
+  left: 0;
+  top: 9px;
+  height: 6px;
+  width: 100%;
+  background: var(--color-primary);
+  transform-origin: left;
+  animation: tutorialFill linear forwards;
+}
+
+.tutorial__dot--active:not(:has(.tutorial__fill)) {
+  background-image: linear-gradient(var(--color-primary), var(--color-primary));
+}
+
+@keyframes tutorialFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.tutorial-scene {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  max-height: 34dvh;
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--game-card-frame);
+}
+
+.tutorial-scene__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tutorial-scene__sky {
+  position: absolute;
+  inset: 0;
+  background: var(--game-stage-scrim-top);
+}
+
+.tutorial-scene--night .tutorial-scene__sky {
+  background: var(--game-stage-scrim-bottom);
+  animation: sceneNightfall 2.4s ease-in-out backwards;
+}
+
+.tutorial-scene__cast {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 3%, 20px);
+  padding: var(--space-sm);
+}
+
+.tutorial-scene__actor {
+  display: inline-flex;
+  animation: sceneGather 900ms var(--easing-standard) backwards;
+  animation-delay: calc(var(--i) * 140ms);
+}
+
+.tutorial-scene__portrait {
+  width: clamp(44px, 13vw, 92px);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--game-card-gold);
+  box-shadow: var(--game-card-shadow);
+}
+
+.tutorial-scene__token {
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 11vw, 68px);
+  aspect-ratio: 1;
+  font-size: clamp(22px, 6vw, 38px);
+  border-radius: 50%;
+  border: 2px solid var(--game-stage-border);
+  background: var(--game-stage-surface);
+}
+
+.tutorial-scene--deal .tutorial-scene__actor {
+  animation: sceneDeal 700ms var(--easing-standard) backwards,
+    sceneFan 2.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 260ms), 1.4s;
+}
+
+.tutorial-scene--point .tutorial-scene__actor:last-child {
+  animation: sceneTarget 1.2s ease-in-out infinite alternate;
+}
+
+.tutorial-scene--point .tutorial-scene__actor:not(:last-child) {
+  animation: sceneLunge 1.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 150ms);
+}
+
+.tutorial-scene--speak .tutorial-scene__actor {
+  animation: sceneSpeak 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 800ms);
+}
+
+.tutorial-scene--vote .tutorial-scene__actor {
+  animation: sceneHop 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 220ms);
+}
+
+.tutorial-scene--reveal .tutorial-scene__actor {
+  animation: sceneFlip 1.8s ease-in-out backwards;
+  animation-delay: calc(var(--i) * 350ms);
+}
+
+.tutorial-scene--win .tutorial-scene__actor {
+  animation: sceneHop 1.1s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 120ms);
+}
+
+.tutorial-scene--paused * {
+  animation-play-state: paused !important;
+}
+
+@keyframes sceneNightfall {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sceneGather {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--offset) * 70px)) scale(0.7);
+  }
+}
+
+@keyframes sceneDeal {
+  from {
+    opacity: 0;
+    transform: translateY(-160%) rotate(40deg);
+  }
+}
+
+@keyframes sceneFan {
+  to {
+    transform: rotate(calc(var(--offset) * 7deg)) translateY(-6px);
+  }
+}
+
+@keyframes sceneLunge {
+  to {
+    transform: translateX(14px) scale(1.08);
+  }
+}
+
+@keyframes sceneTarget {
+  to {
+    transform: scale(1.35) rotate(12deg);
+  }
+}
+
+@keyframes sceneSpeak {
+  0%,
+  25%,
+  100% {
+    transform: none;
+    filter: brightness(0.7);
+  }
+  10% {
+    transform: translateY(-14px) scale(1.18);
+    filter: brightness(1.15);
+  }
+}
+
+@keyframes sceneHop {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-18px);
+  }
+}
+
+@keyframes sceneFlip {
+  from {
+    transform: rotateY(180deg) scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-scene *,
+  .tutorial__fill,
+  .tv-polaroid-spotlight--fly-in {
+    animation: none !important;
+  }
+}

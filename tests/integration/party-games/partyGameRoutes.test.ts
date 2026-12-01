@@ -1,247 +1,238 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import { createApp, type BuiltApp } from "../../../server/app.js";
-import { SqliteAuthStore } from "../../../server/features/auth/infrastructure/sqliteAuthStore.js";
-import { loadConfig } from "../../../server/framework/config.js";
-import { openDatabase } from "../../../server/framework/database.js";
-import { signSessionId } from "../../../server/framework/httpCookies.js";
-import { createLogger } from "../../../server/framework/logger.js";
+import type { GameEnvelope, WerewolfView } from "../../../src/domain/gameViews.js";
+import { createTestParty, type TestParty, type TestUser } from "../support/testApp.js";
 
-describe("M3 & M4 Party Games Authoritative Lock, Role Isolation & Battle Report", () => {
-  let built: BuiltApp;
-  let hostCookie: string;
-  let guestCookie: string;
-  let allUserCookies: Array<{ userId: string; cookie: string }> = [];
-  let roomCode: string;
+interface Frame {
+  channel: "public" | "private";
+  type: string;
+  payload: Record<string, unknown>;
+}
+
+describe("Party games: lobby, permissions, private actions", () => {
+  let party: TestParty;
+  let code: string;
 
   beforeEach(async () => {
-    const logger = createLogger("test-games");
-    const config = loadConfig(
-      {
-        port: 0,
-        nodeEnv: "test",
-        sessionSecret: "0123456789abcdef0123456789abcdef",
-      },
-      logger,
-      {}
-    );
-    const db = openDatabase(":memory:");
-    built = createApp({ config, db, logger });
-
-    const authStore = new SqliteAuthStore(db);
-    const host = authStore.upsertUserFromSso({
-      ssoSub: "gm-host",
-      username: "agent",
-      displayName: "Tommy",
-      email: null,
-      roleIfNewOrWhitelisted: "host",
-      isWhitelistedHost: true,
-      preferredLocale: "zh-CN",
-    });
-    const hostSess = authStore.createSession(host.id, 3600);
-    hostCookie = `${config.sessionCookieName}=${signSessionId(hostSess.id, config.sessionSecret)}`;
-
-    allUserCookies = [{ userId: host.id, cookie: hostCookie }];
-    const cookies: string[] = [hostCookie];
-    for (let i = 1; i <= 5; i += 1) {
-      const g = authStore.upsertUserFromSso({
-        ssoSub: `gm-guest-${i}`,
-        username: `guest${i}`,
-        displayName: `Friend ${i}`,
-        email: null,
-        roleIfNewOrWhitelisted: "guest",
-        isWhitelistedHost: false,
-        preferredLocale: "en",
-      });
-      const sess = authStore.createSession(g.id, 3600);
-      const gCookie = `${config.sessionCookieName}=${signSessionId(sess.id, config.sessionSecret)}`;
-      cookies.push(gCookie);
-      allUserCookies.push({ userId: g.id, cookie: gCookie });
-    }
-    guestCookie = cookies[1]!;
-
-    const roomRes = await built.fastify.inject({
-      method: "POST",
-      url: "/api/rooms",
-      headers: { cookie: hostCookie },
-      payload: { name: "Game Lounge" },
-    });
-    roomCode = roomRes.json().data.room.code as string;
-
-    for (const c of cookies.slice(1)) {
-      await built.fastify.inject({
-        method: "POST",
-        url: `/api/rooms/${roomCode}/join`,
-        headers: { cookie: c },
-      });
-    }
+    party = await createTestParty({ guests: 6 });
+    code = await party.openRoom();
   });
 
   afterEach(async () => {
-    await built.lifecycle.shutdown("TEST");
+    await party.close();
   });
 
-  it("enforces single-game 409 lock, isolates private roles, generates AI report, and persists missions/trivia", async () => {
-    // 1. Start Werewolf
-    const startRes = await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/start`,
-      headers: { cookie: hostCookie },
-      payload: { game: "werewolf" },
-    });
-    expect(startRes.statusCode).toBe(201);
-    expect(startRes.json().data.activeGame).toBe("werewolf");
-    expect(startRes.json().data.myPrivateRole).toBeTruthy();
+  const url = (suffix = "") => `/api/rooms/${code}/game${suffix}`;
+  const view = async (user: TestUser, query = "") =>
+    (await party.call(user, "GET", url(query))).json().data as GameEnvelope;
+  const openLobby = (user: TestUser, kind: string) =>
+    party.call(user, "POST", url("/lobby"), { kind });
+  const sit = (user: TestUser) => party.call(user, "POST", url("/seat"));
 
-    // 2. Starting a second concurrent game is blocked with 409 Conflict
-    const conflictRes = await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/start`,
-      headers: { cookie: hostCookie },
-      payload: { game: "undercover" },
-    });
-    expect(conflictRes.statusCode).toBe(409);
+  it("lets only the host open, start, advance and end a match by default", async () => {
+    const [guest] = party.guests;
+    const refusedOpen = await openLobby(guest!, "undercover");
+    expect(refusedOpen.statusCode).toBe(403);
+    expect(refusedOpen.json().error.messageKey).toBe("games.error.controlForbidden");
 
-    // 3. Guest view masks hidden roles of living other players EVEN if godView=1 is requested,
-    // while Host view with godView=1 sees the true roles
-    const guestView = await built.fastify.inject({
-      method: "GET",
-      url: `/api/rooms/${roomCode}/game?godView=1`,
-      headers: { cookie: guestCookie },
+    expect((await openLobby(party.host, "undercover")).statusCode).toBe(201);
+    for (const g of party.guests.slice(0, 4)) {
+      expect((await sit(g)).statusCode).toBe(200);
+    }
+    for (const suffix of ["/start", "/end"]) {
+      expect((await party.call(guest!, "POST", url(suffix))).statusCode).toBe(403);
+    }
+    expect((await party.call(guest!, "POST", url("/advance"), { seq: 1 })).statusCode).toBe(403);
+    expect(
+      (await party.call(guest!, "DELETE", url(`/seats/${party.guests[1]!.userId}`))).statusCode
+    ).toBe(403);
+    expect((await view(guest!)).canControl).toBe(false);
+    expect((await party.call(party.host, "POST", url("/start"))).statusCode).toBe(200);
+  });
+
+  it("hands control to members when the host changes the policy", async () => {
+    const res = await party.call(party.host, "PATCH", "/api/setup/settings", {
+      firstUserOnlyAdmin: true,
+      roomCreationPolicy: "admin_only",
+      gameControlPolicy: "all_members",
     });
-    expect(guestView.statusCode).toBe(200);
-    const gvData = guestView.json().data as {
-      myPrivateRole: string;
-      state: { players: Array<{ userId: string; role: string }> };
-    };
-    expect(gvData.myPrivateRole).toBeTruthy();
-    expect(gvData.state.players.filter((p) => p.role === "werewolf").length).toBeLessThanOrEqual(
-      gvData.myPrivateRole === "werewolf" ? 1 : 0
+    expect(res.statusCode).toBe(200);
+    expect((await openLobby(party.guests[0]!, "missions")).statusCode).toBe(201);
+  });
+
+  it("waits in a lobby until enough players joined", async () => {
+    await openLobby(party.host, "undercover");
+    for (const g of party.guests.slice(0, 3)) await sit(g);
+    const lobby = await view(party.guests[0]!);
+    expect(lobby.game).toMatchObject({ stage: "lobby", play: null, limits: { min: 4 } });
+    expect(lobby.game!.seats).toHaveLength(3);
+
+    const early = await party.call(party.host, "POST", url("/start"));
+    expect(early.statusCode).toBe(409);
+    expect(early.json().error.messageKey).toBe("games.error.notEnoughPlayers");
+
+    expect((await openLobby(party.host, "trivia")).statusCode).toBe(409);
+
+    await sit(party.guests[3]!);
+    const startRes = await party.call(party.host, "POST", url("/start"));
+    expect(startRes.json().data.game.stage).toBe("playing");
+    // Late arrivals watch.
+    expect((await sit(party.guests[4]!)).statusCode).toBe(409);
+    expect((await view(party.guests[4]!)).game!.seated).toBe(false);
+  });
+
+  it("refuses stale, foreign and out-of-room actions", async () => {
+    await openLobby(party.host, "undercover");
+    for (const g of party.guests.slice(0, 4)) await sit(g);
+    await party.call(party.host, "POST", url("/start"));
+    const player = party.guests[0]!;
+    const seq = (await view(player)).game!.seq;
+    const action = { type: "peek_done" };
+
+    const stale = await party.call(player, "POST", url("/actions"), { seq: seq + 5, action });
+    expect(stale.json().error.messageKey).toBe("games.error.staleAction");
+    const spectator = await party.call(party.guests[5]!, "POST", url("/actions"), { seq, action });
+    expect(spectator.statusCode).toBe(403);
+    const outsider = party.addUser("Outsider");
+    expect((await party.call(outsider, "GET", url())).statusCode).toBe(403);
+    expect((await party.call(player, "POST", url("/actions"), { seq, action })).statusCode).toBe(
+      200
     );
-
-    const hostGodView = await built.fastify.inject({
-      method: "GET",
-      url: `/api/rooms/${roomCode}/game?godView=1`,
-      headers: { cookie: hostCookie },
-    });
-    expect(hostGodView.statusCode).toBe(200);
-    const hvData = hostGodView.json().data as {
-      state: { players: Array<{ role: string }> };
-    };
-    expect(hvData.state.players.some((p) => p.role === "werewolf")).toBe(true);
-    expect(hvData.state.players.some((p) => p.role === "seer")).toBe(true);
-
-    // 4. Step Werewolf & request AI Battle Report
-    const stepRes = await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/step`,
-      headers: { cookie: hostCookie },
-      payload: {},
-    });
-    expect(stepRes.statusCode).toBe(200);
-
-    const reportRes = await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/report`,
-      headers: { cookie: hostCookie },
-      payload: { locale: "zh-CN" },
-    });
-    expect(reportRes.statusCode).toBe(200);
-    expect(reportRes.json().data.text.length).toBeGreaterThan(5);
-
-    // 5. Fetch live Missions & Trivia catalog, then End Werewolf -> unlock -> start Missions & claim
-    const catRes = await built.fastify.inject({
-      method: "GET",
-      url: `/api/rooms/${roomCode}/game/catalog`,
-      headers: { cookie: guestCookie },
-    });
-    expect(catRes.statusCode).toBe(200);
-    const catData = catRes.json().data as {
-      missions: unknown[];
-      trivia: unknown[];
-      undercoverWordCount: number;
-    };
-    expect(catData.missions.length).toBeGreaterThanOrEqual(3);
-    expect(catData.trivia.length).toBeGreaterThanOrEqual(2);
-    expect(catData.undercoverWordCount).toBeGreaterThanOrEqual(12);
-
-    const endRes = await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/end`,
-      headers: { cookie: hostCookie },
-    });
-    expect(endRes.statusCode).toBe(200);
-    expect(endRes.json().data.activeGame).toBeNull();
-
-    await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/start`,
-      headers: { cookie: hostCookie },
-      payload: { game: "missions" },
-    });
-    const mRes = await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/missions/mis-1/toggle`,
-      headers: { cookie: guestCookie },
-    });
-    expect(mRes.statusCode).toBe(200);
   });
 
-  it("delivers private WS wake cues strictly to matching living Werewolf players during night_wolf", async () => {
-    const address = await built.fastify.listen({ port: 0, host: "127.0.0.1" });
-    const wsBase = address.replace("http://", "ws://");
+  it("offers the referee view only to a host who is not playing", async () => {
+    await openLobby(party.host, "werewolf");
+    for (const g of party.guests) await sit(g);
+    await party.call(party.host, "POST", url("/start"));
 
-    const openWs = (cookie: string) =>
-      new Promise<{ ws: WebSocket; msgs: Array<{ channel: string; type: string; payload: Record<string, unknown> }> }>(
-        (resolve, reject) => {
-          const msgs: Array<{ channel: string; type: string; payload: Record<string, unknown> }> = [];
-          const ws = new WebSocket(`${wsBase}/ws?room=${roomCode}`, { headers: { cookie } });
-          ws.on("message", (raw) => {
-            msgs.push(JSON.parse(raw.toString("utf8")) as { channel: string; type: string; payload: Record<string, unknown> });
-          });
-          ws.once("open", () => resolve({ ws, msgs }));
-          ws.once("error", reject);
-        }
-      );
+    const referee = await view(party.host, "?godView=1");
+    expect(referee.canUseGodView).toBe(true);
+    expect((referee.game!.play as WerewolfView).players.every((p) => p.role)).toBe(true);
 
-    // Start Werewolf in night_guard phase
-    const startRes = await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/start`,
-      headers: { cookie: hostCookie },
-      payload: { game: "werewolf", godView: true },
+    const screen = await view(party.host, "?godView=1&audience=1");
+    expect((screen.game!.play as WerewolfView).players.every((p) => p.role === null)).toBe(true);
+
+    const guest = await view(party.guests[0]!, "?godView=1");
+    expect(guest.canUseGodView).toBe(false);
+    expect(guest.game!.godView).toBe(false);
+
+    await party.call(party.host, "POST", url("/end"));
+    await openLobby(party.host, "werewolf");
+    await sit(party.host);
+    for (const g of party.guests) await sit(g);
+    await party.call(party.host, "POST", url("/start"));
+    const playingHost = await view(party.host, "?godView=1");
+    expect(playingHost.canUseGodView).toBe(false);
+    expect(
+      (playingHost.game!.play as WerewolfView).players.filter((p) => p.role).length
+    ).toBeLessThan(7);
+  });
+
+  it("keeps night actions off the public channel and wakes only the actors", async () => {
+    await openLobby(party.host, "werewolf");
+    for (const g of party.guests) await sit(g);
+    const address = await party.built.fastify.listen({ port: 0, host: "127.0.0.1" });
+    const frames = new Map<string, Frame[]>();
+    const sockets: WebSocket[] = [];
+    for (const user of party.guests) {
+      const ws = new WebSocket(`${address.replace("http", "ws")}/ws?room=${code}`, {
+        headers: { cookie: user.cookie },
+      });
+      frames.set(user.userId, []);
+      ws.on("message", (raw) => frames.get(user.userId)!.push(JSON.parse(String(raw)) as Frame));
+      await new Promise((resolve, reject) => {
+        ws.once("open", resolve);
+        ws.once("error", reject);
+      });
+      sockets.push(ws);
+    }
+
+    await party.call(party.host, "POST", url("/start"));
+    const roles = new Map<string, string>();
+    for (const g of party.guests) {
+      roles.set(g.userId, (await view(g)).game!.play!.kind === "werewolf"
+        ? ((await view(g)).game!.play as WerewolfView).myRole!
+        : "");
+    }
+    const wolves = party.guests.filter((g) => roles.get(g.userId) === "werewolf");
+    const others = party.guests.filter((g) => roles.get(g.userId) !== "werewolf");
+    await new Promise((r) => setTimeout(r, 60));
+    for (const f of frames.values()) f.length = 0;
+
+    const wolfView = (await view(wolves[0]!)).game!;
+    await party.call(wolves[0]!, "POST", url("/actions"), {
+      seq: wolfView.seq,
+      action: { type: "wolf_vote", targetUserId: others[0]!.userId },
     });
-    expect(startRes.statusCode).toBe(201);
-    const players = startRes.json().data.state.players as Array<{ userId: string; role: string }>;
-    const wolfUser = players.find((p) => p.role === "werewolf")!;
-    const villagerUser = players.find((p) => p.role === "villager")!;
-
-    const wolfEntry = allUserCookies.find((u) => u.userId === wolfUser.userId)!;
-    const villagerEntry = allUserCookies.find((u) => u.userId === villagerUser.userId)!;
-
-    const wolfConn = await openWs(wolfEntry.cookie);
-    const villagerConn = await openWs(villagerEntry.cookie);
-
-    // Step night_guard -> night_wolf
-    const stepRes = await built.fastify.inject({
-      method: "POST",
-      url: `/api/rooms/${roomCode}/game/step`,
-      headers: { cookie: hostCookie },
-      payload: {},
-    });
-    expect(stepRes.statusCode).toBe(200);
-    expect(stepRes.json().data.state.phase).toBe("night_wolf");
-
     await new Promise((r) => setTimeout(r, 80));
 
-    const wolfWakes = wolfConn.msgs.filter((m) => m.channel === "private" && m.type === "game.private.wake");
-    const villagerWakes = villagerConn.msgs.filter((m) => m.channel === "private" && m.type === "game.private.wake");
+    for (const other of others) {
+      expect(frames.get(other.userId)).toEqual([]);
+    }
+    expect(frames.get(wolves[1]!.userId)!.map((f) => [f.channel, f.type])).toEqual([
+      ["private", "game.private.sync"],
+    ]);
+    const teammate = (await view(wolves[1]!)).game!.play as WerewolfView;
+    expect(teammate.wolves!.votes[wolves[0]!.userId]).toBe(others[0]!.userId);
 
-    expect(wolfWakes.length).toBeGreaterThanOrEqual(1);
-    expect(wolfWakes[0]?.payload).toEqual({ phase: "night_wolf", role: "werewolf" });
-    expect(villagerWakes).toHaveLength(0);
+    await party.call(wolves[1]!, "POST", url("/actions"), {
+      seq: wolfView.seq,
+      action: { type: "wolf_vote", targetUserId: others[0]!.userId },
+    });
+    await new Promise((r) => setTimeout(r, 80));
+    const seer = party.guests.find((g) => roles.get(g.userId) === "seer")!;
+    for (const g of party.guests) {
+      const woken = frames.get(g.userId)!.some((f) => f.type === "game.private.wake");
+      expect(woken).toBe(g === seer);
+      const publicFrames = frames.get(g.userId)!.filter((f) => f.channel === "public");
+      expect(JSON.stringify(publicFrames)).not.toMatch(/role|werewolf"?,"seat|wordPair/);
+    }
+    sockets.forEach((ws) => ws.close());
+  });
 
-    wolfConn.ws.close();
-    villagerConn.ws.close();
+  it("plays undercover to the end and shares one battle report", async () => {
+    await openLobby(party.host, "undercover");
+    const players = party.guests.slice(0, 4);
+    for (const g of players) await sit(g);
+    await party.call(party.host, "POST", url("/start"));
+
+    for (let guard = 0; guard < 80; guard += 1) {
+      const current = (await view(party.host)).game!;
+      if (current.stage === "finished") break;
+      let acted = false;
+      for (const p of players) {
+        const mine = (await view(p)).game!;
+        const play = mine.play!;
+        if (play.kind !== "undercover" || !play.prompt || play.prompt.submitted) continue;
+        const action =
+          play.prompt.action === "peek_done"
+            ? { type: "peek_done" }
+            : play.prompt.action === "clue"
+              ? { type: "clue", text: "sweet" }
+              : { type: "vote", targetUserId: play.prompt.targetUserIds[0] };
+        const res = await party.call(p, "POST", url("/actions"), { seq: mine.seq, action });
+        expect(res.statusCode).toBe(200);
+        acted = true;
+        break;
+      }
+      expect(acted).toBe(true);
+    }
+
+    const done = (await view(players[0]!)).game!;
+    expect(done.stage).toBe("finished");
+    const report = await party.call(players[0]!, "POST", url("/report"), { locale: "de" });
+    expect(report.statusCode).toBe(200);
+    const shared = (await view(players[1]!)).game!.reports;
+    expect(shared.de).toContain("Runde");
+    expect(shared.en).toBeTruthy();
+    expect((await openLobby(party.host, "missions")).statusCode).toBe(201);
+  });
+
+  it("frees a lobby seat when its owner is removed from the room", async () => {
+    await openLobby(party.host, "missions");
+    const guest = party.guests[0]!;
+    await sit(guest);
+    await party.call(party.host, "DELETE", `/api/rooms/${code}/members/${guest.userId}`);
+    expect((await view(party.host)).game!.seats).toEqual([]);
   });
 });

@@ -200,6 +200,11 @@ export class SqliteAuthStore {
     return user ? mapUser(user) : null;
   }
 
+  purgeExpired(nowIso = new Date().toISOString()): void {
+    this.db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(nowIso);
+    this.db.prepare("DELETE FROM oidc_states WHERE expires_at <= ?").run(nowIso);
+  }
+
   deleteSession(sessionId: string): void {
     this.db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
   }

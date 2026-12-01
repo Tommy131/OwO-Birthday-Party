@@ -1,141 +1,139 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { GAME_KINDS } from "../../../../src/domain/gameViews.js";
+import type { Result } from "../../../framework/result.js";
 import type { AuthMiddleware } from "../../auth/interface/httpRoutes.js";
-import type { PartyGameService } from "../application/partyGameService.js";
+import type { PartyGameService, ViewOptions } from "../application/partyGameService.js";
 
-const startSchema = z.object({
-  game: z.enum(["werewolf", "undercover", "missions", "trivia"]),
-  godView: z.boolean().optional(),
-});
+const userId = z.string().min(1).max(100);
 
-const stepSchema = z.object({
-  targetUserId: z.string().optional(),
-  clue: z.string().max(160).optional(),
-  godView: z.boolean().optional(),
-});
+const actionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("guard_protect"), targetUserId: userId.nullable() }),
+  z.object({ type: z.literal("wolf_vote"), targetUserId: userId }),
+  z.object({ type: z.literal("seer_check"), targetUserId: userId }),
+  z.object({
+    type: z.literal("witch_act"),
+    save: z.boolean(),
+    poisonTargetUserId: userId.nullable(),
+  }),
+  z.object({ type: z.literal("hunter_shoot"), targetUserId: userId.nullable() }),
+  z.object({ type: z.literal("ready") }),
+  z.object({ type: z.literal("day_vote"), targetUserId: userId.nullable() }),
+  z.object({ type: z.literal("peek_done") }),
+  z.object({ type: z.literal("clue"), text: z.string().max(160) }),
+  z.object({ type: z.literal("vote"), targetUserId: userId }),
+  z.object({ type: z.literal("mission_toggle"), missionId: z.string().min(1).max(100) }),
+  z.object({ type: z.literal("trivia_answer"), optionIndex: z.number().int().min(0).max(10) }),
+]);
 
-const triviaSchema = z.object({
-  optionIndex: z.number().int().min(0).max(10),
-});
+const lobbySchema = z.object({ kind: z.enum(GAME_KINDS) });
+const stepSchema = z.object({ seq: z.number().int().min(0) });
+const submitSchema = stepSchema.extend({ action: actionSchema });
+const reportSchema = z.object({ locale: z.enum(["de", "en", "zh-CN", "id"]) });
 
-const reportSchema = z.object({
-  locale: z.enum(["de", "en", "zh-CN", "id"]).optional(),
-});
+function viewOptions(request: FastifyRequest): ViewOptions {
+  const query = (request.query ?? {}) as { godView?: string; audience?: string };
+  return { godView: query.godView === "1", audience: query.audience === "1" };
+}
+
+function send<T>(reply: FastifyReply, result: Result<T>, status = 200) {
+  if (!result.ok) {
+    return reply.code(result.error.statusCode).send({ ok: false, error: result.error });
+  }
+  return reply.code(status).send({ ok: true, data: result.data });
+}
+
+function parse<T>(reply: FastifyReply, schema: z.ZodType<T>, body: unknown): T | null {
+  const parsed = schema.safeParse(body ?? {});
+  if (!parsed.success) {
+    void reply.code(400).send({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        messageKey: "games.error.invalidAction",
+        message: "Invalid game request",
+      },
+    });
+    return null;
+  }
+  return parsed.data;
+}
 
 export function registerPartyGameRoutes(
   app: FastifyInstance,
-  partyGameService: PartyGameService,
+  games: PartyGameService,
   auth: AuthMiddleware
 ): void {
-  app.get("/api/rooms/:code/game/catalog", { preHandler: auth.requireAuth }, async (request, reply) => {
-    const { code } = request.params as { code: string };
-    const res = partyGameService.getCatalog(request.authUser!, code);
-    if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
-    return reply.code(200).send({ ok: true, data: res.data });
-  });
+  const guard = { preHandler: auth.requireAuth };
+  const code = (request: FastifyRequest) => (request.params as { code: string }).code;
 
-  app.get("/api/rooms/:code/game", { preHandler: auth.requireAuth }, async (request, reply) => {
-    const { code } = request.params as { code: string };
-    const query = (request.query ?? {}) as { godView?: string };
-    const godView = query.godView === "1" || query.godView === "true";
-    const res = partyGameService.getGameView(request.authUser!, code, godView);
-    if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
-    return reply.code(200).send({ ok: true, data: res.data });
-  });
+  app.get("/api/rooms/:code/game", guard, async (request, reply) =>
+    send(reply, games.getGame(request.authUser!, code(request), viewOptions(request)))
+  );
 
-  app.post("/api/rooms/:code/game/start", { preHandler: auth.requireAuth }, async (request, reply) => {
-    const { code } = request.params as { code: string };
-    const parsed = startSchema.safeParse(request.body);
-    if (!parsed.success) {
-      return reply.code(400).send({
-        ok: false,
-        error: { code: "VALIDATION_ERROR", messageKey: "common.errorGeneric", message: "Invalid game selection" },
-      });
-    }
-    const res = partyGameService.startGame(
-      request.authUser!,
-      code,
-      parsed.data.game,
-      parsed.data.godView ?? false
+  app.post("/api/rooms/:code/game/lobby", guard, async (request, reply) => {
+    const body = parse(reply, lobbySchema, request.body);
+    if (!body) return reply;
+    return send(
+      reply,
+      games.openLobby(request.authUser!, code(request), body.kind, viewOptions(request)),
+      201
     );
-    if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
-    return reply.code(201).send({ ok: true, data: res.data });
   });
 
-  app.post("/api/rooms/:code/game/step", { preHandler: auth.requireAuth }, async (request, reply) => {
-    const { code } = request.params as { code: string };
-    const parsed = stepSchema.safeParse(request.body ?? {});
-    if (!parsed.success) {
-      return reply.code(400).send({
-        ok: false,
-        error: { code: "VALIDATION_ERROR", messageKey: "common.errorGeneric", message: "Invalid game step input" },
-      });
-    }
-    const res = partyGameService.stepGame(request.authUser!, code, parsed.data);
-    if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
-    return reply.code(200).send({ ok: true, data: res.data });
-  });
-
-  app.post("/api/rooms/:code/game/end", { preHandler: auth.requireAuth }, async (request, reply) => {
-    const { code } = request.params as { code: string };
-    const res = partyGameService.endGame(request.authUser!, code);
-    if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
-    return reply.code(200).send({ ok: true, data: res.data });
-  });
-
-  app.post(
-    "/api/rooms/:code/game/missions/:missionId/toggle",
-    { preHandler: auth.requireAuth },
-    async (request, reply) => {
-      const { code, missionId } = request.params as { code: string; missionId: string };
-      const res = partyGameService.toggleMission(request.authUser!, code, missionId);
-      if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
-      return reply.code(200).send({ ok: true, data: res.data });
-    }
+  app.post("/api/rooms/:code/game/seat", guard, async (request, reply) =>
+    send(reply, games.joinSeat(request.authUser!, code(request), viewOptions(request)))
   );
 
-  app.post(
-    "/api/rooms/:code/game/trivia/:questionId/answer",
-    { preHandler: auth.requireAuth },
-    async (request, reply) => {
-      const { code, questionId } = request.params as { code: string; questionId: string };
-      const parsed = triviaSchema.safeParse(request.body);
-      if (!parsed.success) {
-        return reply.code(400).send({
-          ok: false,
-          error: { code: "VALIDATION_ERROR", messageKey: "common.errorGeneric", message: "Invalid trivia answer" },
-        });
-      }
-      const res = partyGameService.submitTriviaAnswer(
+  app.delete("/api/rooms/:code/game/seat", guard, async (request, reply) =>
+    send(reply, games.leaveSeat(request.authUser!, code(request), viewOptions(request)))
+  );
+
+  app.delete("/api/rooms/:code/game/seats/:userId", guard, async (request, reply) => {
+    const target = (request.params as { userId: string }).userId;
+    return send(
+      reply,
+      games.removeSeat(request.authUser!, code(request), target, viewOptions(request))
+    );
+  });
+
+  app.post("/api/rooms/:code/game/start", guard, async (request, reply) =>
+    send(reply, games.start(request.authUser!, code(request), viewOptions(request)))
+  );
+
+  app.post("/api/rooms/:code/game/actions", guard, async (request, reply) => {
+    const body = parse(reply, submitSchema, request.body);
+    if (!body) return reply;
+    return send(
+      reply,
+      games.act(request.authUser!, code(request), body.seq, body.action, viewOptions(request))
+    );
+  });
+
+  app.post("/api/rooms/:code/game/advance", guard, async (request, reply) => {
+    const body = parse(reply, stepSchema, request.body);
+    if (!body) return reply;
+    return send(
+      reply,
+      games.advance(request.authUser!, code(request), body.seq, viewOptions(request))
+    );
+  });
+
+  app.post("/api/rooms/:code/game/end", guard, async (request, reply) =>
+    send(reply, games.end(request.authUser!, code(request), viewOptions(request)))
+  );
+
+  app.post("/api/rooms/:code/game/report", guard, async (request, reply) => {
+    const body = parse(reply, reportSchema, request.body);
+    if (!body) return reply;
+    return send(
+      reply,
+      await games.generateReport(
         request.authUser!,
-        code,
-        questionId,
-        parsed.data.optionIndex
-      );
-      if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
-      return reply.code(200).send({ ok: true, data: res.data });
-    }
-  );
-
-  app.post(
-    "/api/rooms/:code/game/report",
-    { preHandler: auth.requireAuth },
-    async (request, reply) => {
-      const { code } = request.params as { code: string };
-      const parsed = reportSchema.safeParse(request.body ?? {});
-      if (!parsed.success) {
-        return reply.code(400).send({
-          ok: false,
-          error: { code: "VALIDATION_ERROR", messageKey: "common.errorGeneric", message: "Invalid report parameters" },
-        });
-      }
-      const res = await partyGameService.generateBattleReport(
-        request.authUser!,
-        code,
-        parsed.data.locale
-      );
-      if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
-      return reply.code(200).send({ ok: true, data: res.data });
-    }
-  );
+        code(request),
+        body.locale,
+        viewOptions(request)
+      )
+    );
+  });
 }

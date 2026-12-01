@@ -1,0 +1,239 @@
+import { describe, expect, it } from "vitest";
+import type { GameAction, GameKind, GameSeat } from "@domain/gameViews";
+import type { EngineEnv } from "../../../server/features/party-games/domain/common.js";
+import {
+  applyEngineAction,
+  openLobby,
+  playerLimits,
+  startSession,
+  takeSeat,
+  advanceEngine,
+  type GameSession,
+} from "../../../server/features/party-games/domain/session.js";
+import {
+  advanceUndercover,
+  applyUndercoverAction,
+  createUndercover,
+  undercoverCountFor,
+  type UndercoverState,
+} from "../../../server/features/party-games/domain/undercover.js";
+import { projectGame } from "../../../server/features/party-games/domain/views.js";
+import { loadGameContent } from "../../../server/features/party-games/infrastructure/gameContentLoader.js";
+
+const content = loadGameContent();
+const env: EngineEnv = { rng: () => 0.42, now: 1_000_000 };
+
+function seats(count: number): GameSeat[] {
+  return Array.from({ length: count }, (_, i) => ({
+    userId: `u${i + 1}`,
+    name: `P${i + 1}`,
+    seat: i + 1,
+  }));
+}
+
+function lobby(kind: GameKind, players: number): GameSession {
+  return seats(players).reduce((session, seat) => {
+    const result = takeSeat(session, seat, playerLimits(kind, content));
+    return result.ok ? result.session : session;
+  }, openLobby("g1", kind));
+}
+
+function started(kind: GameKind, players: number): GameSession {
+  const result = startSession(lobby(kind, players), content, env);
+  if (!result.ok) throw new Error(result.reason);
+  return result.session;
+}
+
+function act(state: UndercoverState, actor: string, action: GameAction): UndercoverState {
+  const result = applyUndercoverAction(state, actor, action, env);
+  if (!result.ok) throw new Error(`${actor} ${action.type}: ${result.reason}`);
+  return result.state;
+}
+
+const newMatch = (players: number) => createUndercover(seats(players), content.wordPairs[0]!, env);
+const peekAll = (state: UndercoverState) =>
+  state.players.reduce((s, p) => act(s, p.userId, { type: "peek_done" }), state);
+const finishClues = (state: UndercoverState) => {
+  let s = state;
+  while (s.phase === "clue") {
+    s = act(s, s.turnOrder[s.turnIndex]!, { type: "clue", text: "hint" });
+  }
+  return s;
+};
+
+describe("Lobby", () => {
+  it.each([
+    ["werewolf", 6, 15],
+    ["undercover", 4, 15],
+    ["missions", 1, 50],
+    ["trivia", 1, 50],
+  ] as const)("%s needs %i to %i players", (kind, min, max) => {
+    expect(playerLimits(kind, content)).toEqual({ min, max });
+    expect(startSession(lobby(kind, min - 1), content, env)).toEqual({
+      ok: false,
+      reason: "notEnoughPlayers",
+    });
+    expect(startSession(lobby(kind, min), content, env).ok).toBe(true);
+    expect(lobby(kind, max + 2).seats).toHaveLength(max);
+  });
+
+  it("closes the seats once the match runs", () => {
+    const session = started("undercover", 4);
+    expect(
+      takeSeat(session, { userId: "late", name: "Late" }, playerLimits("undercover", content))
+    ).toEqual({ ok: false, reason: "notInLobby" });
+  });
+});
+
+describe("Undercover rules", () => {
+  it("scales the number of undercover players", () => {
+    expect([4, 6, 7, 10, 11, 15].map(undercoverCountFor)).toEqual([1, 1, 2, 2, 3, 3]);
+  });
+
+  it("enforces the speaking order", () => {
+    const s = peekAll(newMatch(5));
+    expect(s.phase).toBe("clue");
+    const other = s.turnOrder[1]!;
+    expect(applyUndercoverAction(s, other, { type: "clue", text: "x" }, env)).toEqual({
+      ok: false,
+      reason: "notYourTurn",
+    });
+  });
+
+  it("never eliminates anybody without votes", () => {
+    let s = finishClues(peekAll(newMatch(5)));
+    expect(s.phase).toBe("vote");
+    s = advanceUndercover(s, env);
+    expect(s.players.every((p) => p.alive)).toBe(true);
+    expect(s.phase).toBe("clue");
+    expect(s.round).toBe(2);
+  });
+
+  it("waits for every ballot, then reveals the eliminated side and decides the winner", () => {
+    let s = finishClues(peekAll(newMatch(5)));
+    const spy = s.players.find((p) => p.role === "undercover")!.userId;
+    const civilians = s.players.filter((p) => p.userId !== spy).map((p) => p.userId);
+    for (const voter of civilians) {
+      s = act(s, voter, { type: "vote", targetUserId: spy });
+      expect(s.phase).toBe("vote");
+    }
+    s = act(s, spy, { type: "vote", targetUserId: civilians[0]! });
+    expect(s.lastEliminated).toEqual({ userId: spy, role: "undercover" });
+    expect(s.winner).toBe("civilian");
+  });
+
+  it("lets the undercover side win when civilians run low", () => {
+    let s = finishClues(peekAll(newMatch(4)));
+    const spy = s.players.find((p) => p.role === "undercover")!.userId;
+    const victim = s.players.find((p) => p.userId !== spy)!.userId;
+    for (const p of s.players) {
+      s = act(s, p.userId, { type: "vote", targetUserId: p.userId === victim ? spy : victim });
+    }
+    expect(s.winner).toBe("undercover");
+  });
+
+  it("revotes once after a tie, then moves on", () => {
+    let s = finishClues(peekAll(newMatch(4)));
+    const ballots = { u1: "u2", u2: "u1", u3: "u1", u4: "u2" };
+    for (const [voter, target] of Object.entries(ballots)) {
+      s = act(s, voter, { type: "vote", targetUserId: target });
+    }
+    expect(s.voteRound).toBe(2);
+    expect(s.voteCandidateIds?.sort()).toEqual(["u1", "u2"]);
+    for (const [voter, target] of Object.entries(ballots)) {
+      s = act(s, voter, { type: "vote", targetUserId: target });
+    }
+    expect(s.phase).toBe("clue");
+    expect(s.players.every((p) => p.alive)).toBe(true);
+  });
+});
+
+describe("Per-viewer privacy", () => {
+  it("never tells an undercover player their side or shows another word", () => {
+    const session = started("undercover", 5);
+    const engine = session.engine as UndercoverState;
+    for (const player of engine.players) {
+      const view = projectGame(session, content, { userId: player.userId, godView: false });
+      const play = view.play!;
+      if (play.kind !== "undercover") throw new Error("wrong game");
+      expect(play.players.every((p) => p.role === null && p.word === null)).toBe(true);
+      const otherWord =
+        player.role === "undercover" ? engine.wordPair.civilian : engine.wordPair.undercover;
+      expect(JSON.stringify(view)).not.toContain(otherWord.en);
+      expect(JSON.stringify(view)).not.toContain('"undercover":{');
+    }
+  });
+
+  it("shows the audience no words and no werewolf secrets", () => {
+    const undercover = started("undercover", 5);
+    const words = (undercover.engine as UndercoverState).wordPair;
+    const audience = JSON.stringify(
+      projectGame(undercover, content, { userId: null, godView: false })
+    );
+    expect(audience).not.toContain(words.civilian.en);
+    expect(audience).not.toContain(words.undercover.en);
+
+    const wolfGame = projectGame(started("werewolf", 11), content, {
+      userId: null,
+      godView: false,
+    }).play!;
+    if (wolfGame.kind !== "werewolf") throw new Error("wrong game");
+    expect(wolfGame.players.every((p) => p.role === null)).toBe(true);
+    expect(wolfGame).toMatchObject({ wolves: null, seerChecks: null, witch: null, prompt: null });
+    expect(JSON.stringify(wolfGame)).not.toMatch(/lastTargetId|savedTonight|wolfTargetId/);
+  });
+
+  it("shows werewolves their pack and nobody else", () => {
+    const session = started("werewolf", 8);
+    const players = (session.engine as { players: Array<{ userId: string; role: string }> }).players;
+    for (const player of players) {
+      const play = projectGame(session, content, { userId: player.userId, godView: false }).play!;
+      if (play.kind !== "werewolf") throw new Error("wrong game");
+      const visible = play.players.filter((p) => p.role !== null).map((p) => p.userId);
+      const expected =
+        player.role === "werewolf"
+          ? players.filter((p) => p.role === "werewolf").map((p) => p.userId)
+          : [player.userId];
+      expect(visible).toEqual(expected);
+    }
+  });
+
+  it("keeps the trivia answer secret until the reveal", () => {
+    let session = started("trivia", 2);
+    const before = projectGame(session, content, { userId: "u1", godView: false });
+    expect(JSON.stringify(before)).not.toContain("correctIndex");
+    const answered = applyEngineAction(
+      session.engine!,
+      "u1",
+      { type: "trivia_answer", optionIndex: 0 },
+      env
+    );
+    if (!answered.ok) throw new Error(answered.reason);
+    expect(
+      applyEngineAction(answered.state, "u1", { type: "trivia_answer", optionIndex: 1 }, env)
+    ).toEqual({ ok: false, reason: "alreadyDone" });
+    session = { ...session, engine: advanceEngine(answered.state, env) };
+    const after = projectGame(session, content, { userId: "u1", godView: false }).play!;
+    if (after.kind !== "trivia") throw new Error("wrong game");
+    expect(after.reveal?.correctIndex).toBe(content.trivia[0]!.correctIndex);
+    expect(after.reveal?.optionCounts[0]).toBe(1);
+  });
+
+  it("ranks mission points", () => {
+    const session = started("missions", 2);
+    const claimed = applyEngineAction(
+      session.engine!,
+      "u2",
+      { type: "mission_toggle", missionId: content.missions[0]!.id },
+      env
+    );
+    if (!claimed.ok) throw new Error(claimed.reason);
+    const play = projectGame({ ...session, engine: claimed.state }, content, {
+      userId: "u1",
+      godView: false,
+    }).play!;
+    if (play.kind !== "missions") throw new Error("wrong game");
+    expect(play.leaderboard[0]).toMatchObject({ userId: "u2", score: content.missions[0]!.points });
+    expect(play.myClaimedIds).toEqual([]);
+  });
+});

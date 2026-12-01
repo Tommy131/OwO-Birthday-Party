@@ -1,11 +1,17 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { RoomCreationPolicy, SystemSettings, UpdateSetupInput } from "../domain/settings.js";
+import type {
+  GameControlPolicy,
+  RoomCreationPolicy,
+  SystemSettings,
+  UpdateSetupInput,
+} from "../domain/settings.js";
 
 interface SettingsRow {
   id: number;
   setup_completed: number;
   first_user_only_admin: number;
   room_creation_policy: RoomCreationPolicy;
+  game_control_policy: GameControlPolicy;
   updated_at: string;
 }
 
@@ -14,6 +20,7 @@ function mapSettings(row: SettingsRow): SystemSettings {
     setupCompleted: row.setup_completed === 1,
     firstUserOnlyAdmin: row.first_user_only_admin === 1,
     roomCreationPolicy: row.room_creation_policy,
+    gameControlPolicy: row.game_control_policy,
     updatedAt: row.updated_at,
   };
 }
@@ -30,6 +37,7 @@ export class SqliteSettingsStore {
         setupCompleted: false,
         firstUserOnlyAdmin: true,
         roomCreationPolicy: "admin_only",
+        gameControlPolicy: "admin_only",
         updatedAt: new Date().toISOString(),
       };
     }
@@ -44,6 +52,7 @@ export class SqliteSettingsStore {
          SET setup_completed = CASE WHEN ? = 1 THEN 1 ELSE setup_completed END,
              first_user_only_admin = ?,
              room_creation_policy = ?,
+             game_control_policy = COALESCE(?, game_control_policy),
              updated_at = ?
          WHERE id = 1`
       )
@@ -51,6 +60,7 @@ export class SqliteSettingsStore {
         markCompleted ? 1 : 0,
         input.firstUserOnlyAdmin ? 1 : 0,
         input.roomCreationPolicy,
+        input.gameControlPolicy ?? null,
         now
       );
     return this.getSettings();

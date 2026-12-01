@@ -1,0 +1,274 @@
+/**
+ * Whitelist projections: every field a viewer receives is copied explicitly, so new engine
+ * state stays private until somebody decides otherwise.
+ */
+import type {
+  GameView,
+  MissionsView,
+  TriviaView,
+  UndercoverView,
+  WerewolfPrompt,
+  WerewolfView,
+} from "../../../../src/domain/gameViews.js";
+import {
+  missionsLeaderboard,
+  triviaLeaderboard,
+  type MissionsState,
+  type TriviaState,
+} from "./casual.js";
+import { playerLimits, type GameContent, type GameSession } from "./session.js";
+import { currentSpeakerId, undercoverCountFor, type UndercoverState } from "./undercover.js";
+import { actorsFor, canWitchSave, type WerewolfState } from "./werewolf.js";
+
+export interface Viewer {
+  /** `null` renders the audience view used by the TV stage. */
+  userId: string | null;
+  /** Referee view; the caller guarantees the viewer is an unseated host. */
+  godView: boolean;
+}
+
+function werewolfPrompt(state: WerewolfState, userId: string): WerewolfPrompt | null {
+  if (!actorsFor(state).some((p) => p.userId === userId)) return null;
+  const alive = state.players.filter((p) => p.alive);
+  const others = alive.filter((p) => p.userId !== userId).map((p) => p.userId);
+  const make = (
+    action: WerewolfPrompt["action"],
+    targetUserIds: string[],
+    submitted = false,
+    selectedUserId: string | null = null
+  ): WerewolfPrompt => ({ action, targetUserIds, submitted, selectedUserId });
+
+  switch (state.phase) {
+    case "night_guard":
+      return make(
+        "guard_protect",
+        alive.map((p) => p.userId).filter((id) => id !== state.guard.lastTargetId)
+      );
+    case "night_wolf": {
+      const mine = state.wolfVotes[userId] ?? null;
+      return make(
+        "wolf_vote",
+        alive.filter((p) => p.role !== "werewolf").map((p) => p.userId),
+        mine !== null,
+        mine
+      );
+    }
+    case "night_seer":
+      return make("seer_check", others);
+    case "night_witch":
+      return make("witch_act", state.witch.poisonUsed ? [] : others);
+    case "hunter_shot":
+      return make("hunter_shoot", others);
+    case "day_discuss":
+      return make("ready", [], state.readyIds.includes(userId));
+    case "day_vote":
+      return make(
+        "day_vote",
+        state.voteCandidateIds ? others.filter((id) => state.voteCandidateIds!.includes(id)) : others,
+        userId in state.dayVotes,
+        state.dayVotes[userId] ?? null
+      );
+    default:
+      return null;
+  }
+}
+
+export function projectWerewolf(state: WerewolfState, viewer: Viewer): WerewolfView {
+  const me = state.players.find((p) => p.userId === viewer.userId) ?? null;
+  const over = state.phase === "game_over";
+  const seesAll = viewer.godView || over;
+  const isWolf = me?.role === "werewolf";
+  const isWitchTurn = state.phase === "night_witch" && me?.role === "witch" && me.alive;
+  const roleCounts: WerewolfView["roleCounts"] = {};
+  for (const p of state.players) {
+    roleCounts[p.role] = (roleCounts[p.role] ?? 0) + 1;
+  }
+  const teammates = state.players.filter((p) => p.role === "werewolf").map((p) => p.userId);
+  const aliveCount = state.players.filter((p) => p.alive).length;
+
+  return {
+    kind: "werewolf",
+    phase: state.phase,
+    round: state.round,
+    voteRound: state.voteRound,
+    roleCounts,
+    players: state.players.map((p) => ({
+      userId: p.userId,
+      name: p.name,
+      seat: p.seat,
+      alive: p.alive,
+      role:
+        seesAll || p.userId === viewer.userId || (isWolf && p.role === "werewolf") ? p.role : null,
+    })),
+    myRole: me?.role ?? null,
+    prompt: me ? werewolfPrompt(state, me.userId) : null,
+    wolves:
+      isWolf || viewer.godView
+        ? {
+            teammateIds: teammates,
+            votes: state.phase === "night_wolf" ? { ...state.wolfVotes } : {},
+          }
+        : null,
+    seerChecks: me?.role === "seer" || viewer.godView ? [...state.seerChecks] : null,
+    witch:
+      isWitchTurn && me
+        ? {
+            // A witch without antidote no longer learns who was attacked.
+            victimUserId: state.witch.saveUsed ? null : state.wolfTargetId,
+            canSave: canWitchSave(state, me.userId),
+            canPoison: !state.witch.poisonUsed,
+          }
+        : null,
+    voteProgress:
+      state.phase === "day_vote"
+        ? { submitted: Object.keys(state.dayVotes).length, total: aliveCount }
+        : state.phase === "day_discuss"
+          ? { submitted: state.readyIds.length, total: aliveCount }
+          : null,
+    voteCandidateIds: state.voteCandidateIds,
+    lastVote: state.lastVote,
+    hunterUserId: state.pendingHunter?.userId ?? null,
+    log: state.log,
+    winner: state.winner,
+  };
+}
+
+export function projectUndercover(state: UndercoverState, viewer: Viewer): UndercoverView {
+  const me = state.players.find((p) => p.userId === viewer.userId) ?? null;
+  const over = state.phase === "game_over";
+  const seesAll = viewer.godView || over;
+  const wordFor = (role: "civilian" | "undercover") =>
+    role === "undercover" ? state.wordPair.undercover : state.wordPair.civilian;
+  const speaker = currentSpeakerId(state);
+  const alive = state.players.filter((p) => p.alive);
+
+  let prompt: UndercoverView["prompt"] = null;
+  if (me?.alive) {
+    if (state.phase === "peek") {
+      prompt = { action: "peek_done", targetUserIds: [], submitted: me.seen, selectedUserId: null };
+    } else if (state.phase === "clue" && speaker === me.userId) {
+      prompt = { action: "clue", targetUserIds: [], submitted: false, selectedUserId: null };
+    } else if (state.phase === "vote") {
+      const mine = state.votes[me.userId] ?? null;
+      prompt = {
+        action: "vote",
+        targetUserIds: alive
+          .map((p) => p.userId)
+          .filter(
+            (id) =>
+              id !== me.userId &&
+              (!state.voteCandidateIds || state.voteCandidateIds.includes(id))
+          ),
+        submitted: mine !== null,
+        selectedUserId: mine,
+      };
+    }
+  }
+
+  return {
+    kind: "undercover",
+    phase: state.phase,
+    round: state.round,
+    voteRound: state.voteRound,
+    undercoverCount: undercoverCountFor(state.players.length),
+    players: state.players.map((p) => {
+      // Eliminated players' sides are announced publicly.
+      const revealed = seesAll || !p.alive;
+      return {
+        userId: p.userId,
+        name: p.name,
+        seat: p.seat,
+        alive: p.alive,
+        role: revealed ? p.role : null,
+        word: seesAll ? wordFor(p.role) : null,
+        seen: p.seen,
+        clues: p.clues,
+      };
+    }),
+    myWord: me ? wordFor(me.role) : null,
+    currentSpeakerId: speaker,
+    prompt,
+    voteProgress:
+      state.phase === "vote"
+        ? { submitted: Object.keys(state.votes).length, total: alive.length }
+        : state.phase === "peek"
+          ? { submitted: alive.filter((p) => p.seen).length, total: alive.length }
+          : null,
+    voteCandidateIds: state.voteCandidateIds,
+    lastVote: state.lastVote,
+    lastEliminated: state.lastEliminated,
+    log: state.log,
+    winner: state.winner,
+  };
+}
+
+export function projectMissions(state: MissionsState, viewer: Viewer): MissionsView {
+  const seated = state.players.some((p) => p.userId === viewer.userId);
+  return {
+    kind: "missions",
+    phase: state.phase,
+    missions: state.missions,
+    myClaimedIds: viewer.userId ? (state.claimed[viewer.userId] ?? []) : [],
+    canClaim: seated && state.phase === "active",
+    leaderboard: missionsLeaderboard(state),
+  };
+}
+
+export function projectTrivia(state: TriviaState, viewer: Viewer): TriviaView {
+  const question = state.phase === "game_over" ? null : state.questions[state.index]!;
+  const seated = state.players.some((p) => p.userId === viewer.userId);
+  const myAnswer =
+    question && viewer.userId ? (state.answers[viewer.userId]?.[question.id] ?? null) : null;
+  const chosen = question
+    ? state.players
+        .map((p) => state.answers[p.userId]?.[question.id])
+        .filter((a): a is number => a !== undefined)
+    : [];
+  return {
+    kind: "trivia",
+    phase: state.phase,
+    questionNumber: state.index + 1,
+    questionCount: state.questions.length,
+    question: question
+      ? { id: question.id, question: question.question, options: question.options }
+      : null,
+    reveal:
+      question && state.phase === "reveal"
+        ? {
+            correctIndex: question.correctIndex,
+            funFact: question.funFact,
+            optionCounts: question.options.en.map(
+              (_option, idx) => chosen.filter((a) => a === idx).length
+            ),
+          }
+        : null,
+    myAnswer,
+    canAnswer: seated && state.phase === "question" && myAnswer === null,
+    answerProgress: { submitted: chosen.length, total: state.players.length },
+    leaderboard: triviaLeaderboard(state),
+  };
+}
+
+export function projectGame(session: GameSession, content: GameContent, viewer: Viewer): GameView {
+  const engine = session.engine;
+  let play: GameView["play"] = null;
+  if (engine?.kind === "werewolf") play = projectWerewolf(engine, viewer);
+  else if (engine?.kind === "undercover") play = projectUndercover(engine, viewer);
+  else if (engine?.kind === "missions") play = projectMissions(engine, viewer);
+  else if (engine?.kind === "trivia") play = projectTrivia(engine, viewer);
+
+  return {
+    gameId: session.gameId,
+    kind: session.kind,
+    stage: session.stage,
+    seq: engine?.step ?? 0,
+    seats: session.seats,
+    limits: playerLimits(session.kind, content),
+    seated: session.seats.some((s) => s.userId === viewer.userId),
+    godView: viewer.godView,
+    startedAt: session.startedAt,
+    timerEndsAt: engine?.timerEndsAt ? new Date(engine.timerEndsAt).toISOString() : null,
+    play,
+    reports: session.stage === "finished" ? session.reports : {},
+  };
+}

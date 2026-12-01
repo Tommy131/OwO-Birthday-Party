@@ -11,6 +11,7 @@ interface RoomRow {
   status: "open" | "closed";
   schema_version: number;
   created_at: string;
+  cake_time_utc: string | null;
 }
 
 interface MemberJoinedRow {
@@ -59,11 +60,21 @@ export class SqliteRoomStore {
     return row ? mapRoom(row) : null;
   }
 
-  listOpenRooms(): RoomEntity[] {
+  /** Open rooms the user has not been removed from, newest first. */
+  listOpenRooms(userId: string): RoomEntity[] {
     const rows = this.db
-      .prepare("SELECT * FROM rooms WHERE status = 'open' ORDER BY created_at DESC LIMIT 20")
-      .all() as unknown as RoomRow[];
+      .prepare(
+        `SELECT * FROM rooms
+         WHERE status = 'open'
+           AND id NOT IN (SELECT room_id FROM room_removed_members WHERE user_id = ?)
+         ORDER BY created_at DESC LIMIT 20`
+      )
+      .all(userId) as unknown as RoomRow[];
     return rows.map(mapRoom);
+  }
+
+  closeRoom(roomId: string): void {
+    this.db.prepare("UPDATE rooms SET status = 'closed' WHERE id = ?").run(roomId);
   }
 
   addMember(roomId: string, userId: string): void {
@@ -75,6 +86,28 @@ export class SqliteRoomStore {
          ON CONFLICT(room_id, user_id) DO NOTHING`
       )
       .run(roomId, userId, now);
+  }
+
+  /** Removes the membership and keeps the user from joining this room again. */
+  removeMember(roomId: string, userId: string): void {
+    this.db
+      .prepare("DELETE FROM room_members WHERE room_id = ? AND user_id = ?")
+      .run(roomId, userId);
+    this.db
+      .prepare(
+        `INSERT INTO room_removed_members (room_id, user_id, removed_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(room_id, user_id) DO NOTHING`
+      )
+      .run(roomId, userId, new Date().toISOString());
+  }
+
+  isRemoved(roomId: string, userId: string): boolean {
+    return Boolean(
+      this.db
+        .prepare("SELECT 1 as ok FROM room_removed_members WHERE room_id = ? AND user_id = ?")
+        .get(roomId, userId)
+    );
   }
 
   isMember(roomId: string, userId: string): boolean {
@@ -102,5 +135,16 @@ export class SqliteRoomStore {
       preferredLocale: r.preferred_locale,
       joinedAt: r.joined_at,
     }));
+  }
+
+  getCakeTime(roomId: string): string | null {
+    const row = this.db.prepare("SELECT cake_time_utc FROM rooms WHERE id = ?").get(roomId) as
+      | { cake_time_utc: string | null }
+      | undefined;
+    return row?.cake_time_utc ?? null;
+  }
+
+  setCakeTime(roomId: string, cakeTimeUtc: string | null): void {
+    this.db.prepare("UPDATE rooms SET cake_time_utc = ? WHERE id = ?").run(cakeTimeUtc, roomId);
   }
 }

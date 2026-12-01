@@ -1,397 +1,416 @@
-import fs from "node:fs";
-import path from "node:path";
+import { randomInt, randomUUID } from "node:crypto";
+import type {
+  GameAction,
+  GameEnvelope,
+  GameKind,
+} from "../../../../src/domain/gameViews.js";
+import { GAME_KINDS } from "../../../../src/domain/gameViews.js";
+import type { GameControlPolicy } from "../../../../src/domain/types.js";
 import { appError, err, ok, type Result } from "../../../framework/result.js";
 import type { AiHostService } from "../../ai-host/application/aiHostService.js";
 import type { AuthUser, SupportedLocale } from "../../auth/domain/types.js";
 import type { RealtimeHub } from "../../realtime/wsHub.js";
+import { resolveRoomAccess } from "../../rooms/application/roomAccess.js";
+import type { RoomEntity } from "../../rooms/domain/room.js";
 import type { SqliteRoomStore } from "../../rooms/infrastructure/sqliteRoomStore.js";
+import type { SqliteSettingsStore } from "../../setup/infrastructure/sqliteSettingsStore.js";
+import type { ActionError, EngineEnv } from "../domain/common.js";
 import {
-  createServerUndercover,
-  createServerWerewolf,
-  sanitizeGameStateForViewer,
-  stepServerUndercover,
-  stepServerWerewolf,
-  type GameKind,
-  type MissionCardRecord,
-  type SanitizedGameResponse,
-  type ServerGameState,
-  type TriviaQuestionRecord,
-  type WordPair,
-} from "../domain/gameEngine.js";
+  advanceEngine,
+  applyEngineAction,
+  leaveSeat,
+  openLobby,
+  playerLimits,
+  startSession,
+  takeSeat,
+  withEngine,
+  type GameContent,
+  type GameSession,
+  type SessionError,
+  type SessionResult,
+} from "../domain/session.js";
+import { projectGame } from "../domain/views.js";
+import { actorsFor, isNightPhase } from "../domain/werewolf.js";
+import { currentSpeakerId } from "../domain/undercover.js";
 import type { SqliteGameStore } from "../infrastructure/sqliteGameStore.js";
 
-function loadUndercoverWordPairs(): WordPair[] {
-  const jsonPath = path.resolve(process.cwd(), "data/games/undercover-words.json");
-  if (fs.existsSync(jsonPath)) {
-    const raw = JSON.parse(fs.readFileSync(jsonPath, "utf8")) as { pairs?: WordPair[] };
-    if (raw.pairs && raw.pairs.length > 0) {
-      return raw.pairs;
-    }
-  }
-  return [
-    {
-      id: "boba-latte",
-      category: "food",
-      civilian: { en: "Bubble Tea", "zh-CN": "珍珠奶茶", de: "Bubble Tea", id: "Teh Boba" },
-      undercover: { en: "Iced Latte", "zh-CN": "冰拿铁", de: "Eislatte", id: "Es Latte" },
-    },
-  ];
+export interface ViewOptions {
+  godView?: boolean | undefined;
+  /** Public projection for shared screens, whoever is signed in on them. */
+  audience?: boolean | undefined;
 }
 
-function loadMissionsCatalog(): MissionCardRecord[] {
-  const jsonPath = path.resolve(process.cwd(), "data/games/missions.json");
-  if (fs.existsSync(jsonPath)) {
-    const raw = JSON.parse(fs.readFileSync(jsonPath, "utf8")) as { missions?: MissionCardRecord[] };
-    if (raw.missions && raw.missions.length > 0) {
-      return raw.missions;
-    }
-  }
-  return [
-    {
-      id: "mis-1",
-      title: {
-        en: "Four-Language Cheers",
-        "zh-CN": "跨语干杯挑战",
-        de: "Vier-Sprachen-Prost",
-        id: "Tantangan Bersulang 4 Bahasa",
-      },
-      detail: {
-        en: "Say 'Cheers!' in a friend's native language and snap a Polaroid together.",
-        "zh-CN": "找一位母语不同的朋友教你用他的语言说“干杯”，并一起拍一张拍立得！",
-        de: "Lerne 'Prost!' in einer anderen Muttersprache und macht ein Polaroid.",
-        id: "Pelajari kata 'Bersulang!' dalam bahasa teman lain dan foto Polaroid bareng.",
-      },
-      points: 20,
-    },
-  ];
-}
+export type EnvFactory = () => EngineEnv;
 
-function loadTriviaCatalog(): TriviaQuestionRecord[] {
-  const jsonPath = path.resolve(process.cwd(), "data/games/trivia.json");
-  if (fs.existsSync(jsonPath)) {
-    const raw = JSON.parse(fs.readFileSync(jsonPath, "utf8")) as {
-      questions?: TriviaQuestionRecord[];
-    };
-    if (raw.questions && raw.questions.length > 0) {
-      return raw.questions;
-    }
-  }
-  return [
-    {
-      id: "triv-1",
-      question: {
-        en: "How many native languages are supported in OwO Birthday Party?",
-        "zh-CN": "本派对应用支持多少种界面语言？",
-        de: "Wie viele Sprachen unterstützt die App?",
-        id: "Berapa bahasa yang didukung di aplikasi pesta ini?",
-      },
-      options: {
-        en: ["2", "3", "4 (DE/EN/ZH/ID)", "1"],
-        "zh-CN": ["2 种", "3 种", "4 种（德/英/中/印尼）", "1 种"],
-        de: ["2", "3", "4 (DE/EN/ZH/ID)", "1"],
-        id: ["2", "3", "4 (DE/EN/ZH/ID)", "1"],
-      },
-      correctIndex: 2,
-      funFact: {
-        en: "German, English, Chinese, and Indonesian!",
-        "zh-CN": "德语、英语、中文和印尼语全部实时切换！",
-        de: "Deutsch, Englisch, Chinesisch und Indonesisch!",
-        id: "Jerman, Inggris, Mandarin, dan Indonesia!",
-      },
-    },
-  ];
+const RNG_RANGE = 2 ** 31;
+
+const systemEnv: EnvFactory = () => ({
+  rng: () => randomInt(RNG_RANGE) / RNG_RANGE,
+  now: Date.now(),
+});
+
+const ACTION_STATUS: Record<ActionError, 400 | 403 | 409> = {
+  notPlayer: 403,
+  wrongPhase: 409,
+  alreadyDone: 409,
+  notYourTurn: 409,
+  invalidTarget: 400,
+  potionUnavailable: 400,
+  invalidAction: 400,
+};
+
+function gameError(reason: string, status: 400 | 403 | 404 | 409) {
+  const code = status === 403 ? "FORBIDDEN" : status === 400 ? "VALIDATION_ERROR" : "CONFLICT";
+  return err(appError(code, `games.error.${reason}`, `Game request rejected: ${reason}`, status));
 }
 
 export class PartyGameService {
-  private readonly wordPairs: WordPair[];
-
   constructor(
     private readonly gameStore: SqliteGameStore,
     private readonly roomStore: SqliteRoomStore,
+    private readonly settingsStore: SqliteSettingsStore,
     private readonly realtimeHub: RealtimeHub,
-    private readonly aiHostService: AiHostService
-  ) {
-    this.wordPairs = loadUndercoverWordPairs();
+    private readonly aiHostService: AiHostService,
+    private readonly loadContent: () => GameContent,
+    private readonly createEnv: EnvFactory = systemEnv
+  ) {}
+
+  private controlPolicy(): GameControlPolicy {
+    return this.settingsStore.getSettings().gameControlPolicy;
   }
 
-  private ensureRoom(user: AuthUser, roomCode: string) {
-    const room = this.roomStore.findByCode(roomCode);
-    if (!room) {
-      return err(appError("NOT_FOUND", "rooms.notFound", "Room not found", 404));
-    }
-    this.roomStore.addMember(room.id, user.id);
-    return ok({
-      room,
-      members: this.roomStore.listMembers(room.id),
-    });
+  private canControl(user: AuthUser): boolean {
+    return user.role === "host" || this.controlPolicy() === "all_members";
   }
 
-  private pushPrivateRoleSnapshots(roomCode: string, activeGame: GameKind, state: ServerGameState): void {
-    if (state.kind === "werewolf") {
-      for (const p of state.players) {
-        this.realtimeHub.sendPrivate(roomCode, p.userId, {
-          type: "game.private.role",
-          payload: { activeGame, role: p.role, seat: p.seat },
-        });
-      }
-    } else if (state.kind === "undercover") {
-      for (const p of state.players) {
-        this.realtimeHub.sendPrivate(roomCode, p.userId, {
-          type: "game.private.role",
-          payload: {
-            activeGame,
-            role: p.role,
-            word: p.role === "undercover" ? state.wordPair.undercover : state.wordPair.civilian,
-          },
-        });
-      }
-    }
+  private envelope(user: AuthUser, roomId: string, options: ViewOptions): GameEnvelope {
+    const content = this.loadContent();
+    const session = this.gameStore.getSession(roomId);
+    const seated = Boolean(session?.seats.some((s) => s.userId === user.id));
+    // A host who plays must not be able to look at other people's cards.
+    const canUseGodView = !options.audience && user.role === "host" && !seated;
+    return {
+      game: session
+        ? projectGame(session, content, {
+            userId: options.audience ? null : user.id,
+            godView: canUseGodView && Boolean(options.godView),
+          })
+        : null,
+      catalog: GAME_KINDS.map((kind) => ({ kind, limits: playerLimits(kind, content) })),
+      controlPolicy: this.controlPolicy(),
+      canControl: this.canControl(user),
+      canUseGodView,
+    };
   }
 
-  private pushPrivateWakeIfNeeded(roomCode: string, state: ServerGameState): void {
-    if (state.kind !== "werewolf") {
-      return;
-    }
-    let targetRole: "guard" | "werewolf" | "seer" | "witch" | null = null;
-    if (state.phase === "night_guard") targetRole = "guard";
-    else if (state.phase === "night_wolf") targetRole = "werewolf";
-    else if (state.phase === "night_seer") targetRole = "seer";
-    else if (state.phase === "night_witch") targetRole = "witch";
-
-    if (!targetRole) {
-      return;
-    }
-    for (const p of state.players) {
-      if (p.alive && p.role === targetRole) {
-        this.realtimeHub.sendPrivate(roomCode, p.userId, {
-          type: "game.private.wake",
-          payload: { phase: state.phase, role: targetRole },
-        });
-      }
-    }
+  getGame(user: AuthUser, roomCode: string, options: ViewOptions = {}): Result<GameEnvelope> {
+    const room = resolveRoomAccess(this.roomStore, user, roomCode, "read");
+    if (!room.ok) return room;
+    return ok(this.envelope(user, room.data.id, options));
   }
 
-  getGameView(user: AuthUser, roomCode: string, requestedGodView = false): Result<SanitizedGameResponse> {
-    const roomRes = this.ensureRoom(user, roomCode);
-    if (!roomRes.ok) return roomRes;
-    const saved = this.gameStore.getSession(roomRes.data.room.id);
-    const allowGodView = requestedGodView && user.role === "host";
-    return ok(
-      sanitizeGameStateForViewer(
-        saved?.activeGame ?? null,
-        saved?.startedAt ?? null,
-        saved?.state ?? null,
-        user.id,
-        allowGodView
-      )
+  /** Common checks of every request that changes the current match. */
+  private withSession(
+    user: AuthUser,
+    roomCode: string,
+    needsControl: boolean
+  ): Result<{ room: RoomEntity; session: GameSession }> {
+    const room = resolveRoomAccess(this.roomStore, user, roomCode, "write");
+    if (!room.ok) return room;
+    if (needsControl && !this.canControl(user)) {
+      return gameError("controlForbidden", 403);
+    }
+    const session = this.gameStore.getSession(room.data.id);
+    if (!session) {
+      return gameError("noneActive", 409);
+    }
+    return ok({ room: room.data, session });
+  }
+
+  private commitLobby(
+    user: AuthUser,
+    room: RoomEntity,
+    result: SessionResult,
+    options: ViewOptions
+  ): Result<GameEnvelope> {
+    if (!result.ok) {
+      return gameError(result.reason satisfies SessionError, 409);
+    }
+    this.gameStore.saveSession(room.id, result.session);
+    this.announce(room.code, result.session);
+    return ok(this.envelope(user, room.id, options));
+  }
+
+  openLobby(
+    user: AuthUser,
+    roomCode: string,
+    kind: GameKind,
+    options: ViewOptions = {}
+  ): Result<GameEnvelope> {
+    const room = resolveRoomAccess(this.roomStore, user, roomCode, "write");
+    if (!room.ok) return room;
+    if (!this.canControl(user)) {
+      return gameError("controlForbidden", 403);
+    }
+    const existing = this.gameStore.getSession(room.data.id);
+    if (existing && existing.stage !== "finished") {
+      return gameError("alreadyActive", 409);
+    }
+    return this.commitLobby(
+      user,
+      room.data,
+      { ok: true, session: openLobby(randomUUID(), kind) },
+      options
     );
   }
 
-  startGame(
+  joinSeat(user: AuthUser, roomCode: string, options: ViewOptions = {}): Result<GameEnvelope> {
+    const ctx = this.withSession(user, roomCode, false);
+    if (!ctx.ok) return ctx;
+    const { room, session } = ctx.data;
+    return this.commitLobby(
+      user,
+      room,
+      takeSeat(
+        session,
+        { userId: user.id, name: user.displayName },
+        playerLimits(session.kind, this.loadContent())
+      ),
+      options
+    );
+  }
+
+  leaveSeat(user: AuthUser, roomCode: string, options: ViewOptions = {}): Result<GameEnvelope> {
+    const ctx = this.withSession(user, roomCode, false);
+    if (!ctx.ok) return ctx;
+    return this.commitLobby(user, ctx.data.room, leaveSeat(ctx.data.session, user.id), options);
+  }
+
+  removeSeat(
     user: AuthUser,
     roomCode: string,
-    game: GameKind,
-    requestedGodView = false
-  ): Result<SanitizedGameResponse> {
-    const roomRes = this.ensureRoom(user, roomCode);
-    if (!roomRes.ok) return roomRes;
-    const { room, members } = roomRes.data;
-    const existing = this.gameStore.getSession(room.id);
-    if (existing?.activeGame) {
-      return err(
-        appError(
-          "CONFLICT",
-          "games.alreadyActive",
-          `Only one game may run at a time (${existing.activeGame} active)`,
-          409
+    targetUserId: string,
+    options: ViewOptions = {}
+  ): Result<GameEnvelope> {
+    const ctx = this.withSession(user, roomCode, true);
+    if (!ctx.ok) return ctx;
+    return this.commitLobby(user, ctx.data.room, leaveSeat(ctx.data.session, targetUserId), options);
+  }
+
+  start(user: AuthUser, roomCode: string, options: ViewOptions = {}): Result<GameEnvelope> {
+    const ctx = this.withSession(user, roomCode, true);
+    if (!ctx.ok) return ctx;
+    const { room, session } = ctx.data;
+    const result = startSession(session, this.loadContent(), this.createEnv());
+    if (!result.ok) {
+      return gameError(result.reason, 409);
+    }
+    this.gameStore.saveSession(room.id, result.session);
+    this.announce(room.code, result.session);
+    this.wake(room.code, result.session);
+    return ok(this.envelope(user, room.id, options));
+  }
+
+  act(
+    user: AuthUser,
+    roomCode: string,
+    seq: number,
+    action: GameAction,
+    options: ViewOptions = {}
+  ): Result<GameEnvelope> {
+    const ctx = this.withSession(user, roomCode, false);
+    if (!ctx.ok) return ctx;
+    const { room, session } = ctx.data;
+    const engine = session.engine;
+    if (session.stage !== "playing" || !engine) {
+      return gameError("wrongPhase", 409);
+    }
+    if (engine.step !== seq) {
+      return gameError("staleAction", 409);
+    }
+    const result = applyEngineAction(engine, user.id, action, this.createEnv());
+    if (!result.ok) {
+      return gameError(result.reason, ACTION_STATUS[result.reason]);
+    }
+    this.commitEngine(room.id, room.code, session, withEngine(session, result.state));
+    return ok(this.envelope(user, room.id, options));
+  }
+
+  advance(
+    user: AuthUser,
+    roomCode: string,
+    seq: number,
+    options: ViewOptions = {}
+  ): Result<GameEnvelope> {
+    const ctx = this.withSession(user, roomCode, true);
+    if (!ctx.ok) return ctx;
+    const { room, session } = ctx.data;
+    const engine = session.engine;
+    if (session.stage !== "playing" || !engine) {
+      return gameError("wrongPhase", 409);
+    }
+    if (engine.step !== seq) {
+      return gameError("staleAction", 409);
+    }
+    const next = advanceEngine(engine, this.createEnv());
+    this.commitEngine(room.id, room.code, session, withEngine(session, next));
+    return ok(this.envelope(user, room.id, options));
+  }
+
+  end(user: AuthUser, roomCode: string, options: ViewOptions = {}): Result<GameEnvelope> {
+    const ctx = this.withSession(user, roomCode, true);
+    if (!ctx.ok) return ctx;
+    const { room } = ctx.data;
+    this.gameStore.deleteSession(room.id);
+    this.realtimeHub.broadcastPublic(room.code, {
+      type: "game.state.updated",
+      payload: { gameId: null },
+    });
+    return ok(this.envelope(user, room.id, options));
+  }
+
+  /** Called when a member is removed from the room: free the lobby seat. */
+  releaseMember(roomId: string, roomCode: string, userId: string): void {
+    const session = this.gameStore.getSession(roomId);
+    if (!session) return;
+    const result = leaveSeat(session, userId);
+    if (result.ok) {
+      this.gameStore.saveSession(roomId, result.session);
+      this.announce(roomCode, result.session);
+    }
+  }
+
+  releaseRoom(roomId: string): void {
+    this.gameStore.deleteSession(roomId);
+  }
+
+  /** Advances phases whose timeout elapsed (night roles that can no longer act). */
+  sweep(): void {
+    for (const { roomId, roomCode, session } of this.gameStore.listActive()) {
+      const env = this.createEnv();
+      const engine = session.engine;
+      if (engine?.autoAdvanceAt && engine.autoAdvanceAt <= env.now) {
+        this.commitEngine(roomId, roomCode, session, withEngine(session, advanceEngine(engine, env)));
+      }
+    }
+  }
+
+  async generateReport(
+    user: AuthUser,
+    roomCode: string,
+    locale: SupportedLocale,
+    options: ViewOptions = {}
+  ): Promise<Result<GameEnvelope>> {
+    const ctx = this.withSession(user, roomCode, false);
+    if (!ctx.ok) return ctx;
+    const { room, session } = ctx.data;
+    const engine = session.engine;
+    if (
+      session.stage !== "finished" ||
+      !engine ||
+      (engine.kind !== "werewolf" && engine.kind !== "undercover")
+    ) {
+      return gameError("noReport", 409);
+    }
+
+    const locales = new Set<SupportedLocale>([locale]);
+    for (const member of this.roomStore.listMembers(room.id)) {
+      if (session.seats.some((s) => s.userId === member.userId)) {
+        locales.add(member.preferredLocale);
+      }
+    }
+    const missing = [...locales].filter((l) => !session.reports[l]);
+    if (missing.length > 0) {
+      const narrations = await Promise.all(
+        missing.map((target) =>
+          this.aiHostService.narrate({
+            gameType: engine.kind,
+            phase: "game_over",
+            roundNumber: engine.round,
+            aliveCount: engine.players.filter((p) => p.alive).length,
+            eliminatedNames: engine.players.filter((p) => !p.alive).map((p) => p.name),
+            winner: engine.winner ?? undefined,
+            locale: target,
+          })
         )
       );
+      // The match may have been replaced while the narrator was busy.
+      const current = this.gameStore.getSession(room.id);
+      if (current?.gameId !== session.gameId) {
+        return gameError("noReport", 409);
+      }
+      const reports = { ...current.reports };
+      for (const narration of narrations) {
+        reports[narration.locale] = narration.text;
+      }
+      const updated = { ...current, reports };
+      this.gameStore.saveSession(room.id, updated);
+      this.announce(room.code, updated);
     }
-
-    let nextState: ServerGameState;
-    if (game === "werewolf") {
-      nextState = createServerWerewolf(members, Date.now());
-    } else if (game === "undercover") {
-      const pair = this.wordPairs[Math.floor(Date.now() / 1000) % this.wordPairs.length]!;
-      nextState = createServerUndercover(members, pair, Date.now());
-    } else if (game === "missions") {
-      nextState = { kind: "missions", claimedByUser: {} };
-    } else {
-      nextState = { kind: "trivia", answersByUser: {} };
-    }
-
-    const startedAt = new Date().toISOString();
-    this.gameStore.saveSession(room.id, game, startedAt, nextState);
-    this.realtimeHub.broadcastPublic(room.code, {
-      type: "game.state.updated",
-      payload: { activeGame: game, startedAt },
-    });
-    this.pushPrivateRoleSnapshots(room.code, game, nextState);
-    this.pushPrivateWakeIfNeeded(room.code, nextState);
-
-    const allowGodView = requestedGodView && user.role === "host";
-    return ok(sanitizeGameStateForViewer(game, startedAt, nextState, user.id, allowGodView));
+    return ok(this.envelope(user, room.id, options));
   }
 
-  stepGame(
-    user: AuthUser,
+  private commitEngine(
+    roomId: string,
     roomCode: string,
-    input: { targetUserId?: string | undefined; clue?: string | undefined; godView?: boolean | undefined }
-  ): Result<SanitizedGameResponse> {
-    const roomRes = this.ensureRoom(user, roomCode);
-    if (!roomRes.ok) return roomRes;
-    const { room } = roomRes.data;
-    const saved = this.gameStore.getSession(room.id);
-    if (!saved?.activeGame || !saved.state) {
-      return err(appError("CONFLICT", "games.noneActive", "No active game in this room", 409));
+    before: GameSession,
+    after: GameSession
+  ): void {
+    this.gameStore.saveSession(roomId, after);
+    const stepped = before.engine?.step !== after.engine?.step || before.stage !== after.stage;
+    const engine = after.engine;
+    if (!stepped && engine?.kind === "werewolf" && isNightPhase(engine.phase)) {
+      // A public refresh here would tell everyone that somebody just acted in the dark.
+      const recipients = new Set([
+        ...engine.players.filter((p) => p.role === "werewolf").map((p) => p.userId),
+        ...this.roomStore
+          .listMembers(roomId)
+          .filter((m) => m.role === "host")
+          .map((m) => m.userId),
+      ]);
+      for (const userId of recipients) {
+        this.realtimeHub.sendPrivate(roomCode, userId, { type: "game.private.sync", payload: {} });
+      }
+      return;
     }
-
-    let nextState = saved.state;
-    if (saved.state.kind === "werewolf") {
-      nextState = stepServerWerewolf(saved.state, input.targetUserId);
-    } else if (saved.state.kind === "undercover") {
-      nextState = stepServerUndercover(saved.state, user.id, input.clue, input.targetUserId);
+    this.announce(roomCode, after);
+    if (stepped) {
+      this.wake(roomCode, after);
     }
-
-    this.gameStore.saveSession(room.id, saved.activeGame, saved.startedAt, nextState);
-    this.realtimeHub.broadcastPublic(room.code, {
-      type: "game.state.updated",
-      payload: { activeGame: saved.activeGame, startedAt: saved.startedAt },
-    });
-    this.pushPrivateWakeIfNeeded(room.code, nextState);
-    const allowGodView = Boolean(input.godView && user.role === "host");
-    return ok(
-      sanitizeGameStateForViewer(saved.activeGame, saved.startedAt, nextState, user.id, allowGodView)
-    );
   }
 
-  endGame(user: AuthUser, roomCode: string): Result<SanitizedGameResponse> {
-    const roomRes = this.ensureRoom(user, roomCode);
-    if (!roomRes.ok) return roomRes;
-    const { room } = roomRes.data;
-    this.gameStore.saveSession(room.id, null, null, null);
-    this.realtimeHub.broadcastPublic(room.code, {
+  /** The public channel only says that something changed; clients fetch their own view. */
+  private announce(roomCode: string, session: GameSession): void {
+    this.realtimeHub.broadcastPublic(roomCode, {
       type: "game.state.updated",
-      payload: { activeGame: null, startedAt: null },
-    });
-    return ok(sanitizeGameStateForViewer(null, null, null, user.id));
-  }
-
-  toggleMission(user: AuthUser, roomCode: string, missionId: string): Result<SanitizedGameResponse> {
-    const roomRes = this.ensureRoom(user, roomCode);
-    if (!roomRes.ok) return roomRes;
-    const { room } = roomRes.data;
-    const saved = this.gameStore.getSession(room.id);
-    if (saved?.activeGame !== "missions" || saved.state?.kind !== "missions") {
-      return err(appError("CONFLICT", "games.missionsNotActive", "Missions mode is not active", 409));
-    }
-    const current = saved.state.claimedByUser[user.id] ?? [];
-    const nextUserMissions = current.includes(missionId)
-      ? current.filter((m) => m !== missionId)
-      : [...current, missionId];
-    const nextState: ServerGameState = {
-      kind: "missions",
-      claimedByUser: {
-        ...saved.state.claimedByUser,
-        [user.id]: nextUserMissions,
+      payload: {
+        gameId: session.gameId,
+        kind: session.kind,
+        stage: session.stage,
+        seq: session.engine?.step ?? 0,
       },
-    };
-    this.gameStore.saveSession(room.id, "missions", saved.startedAt, nextState);
-    this.realtimeHub.broadcastPublic(room.code, {
-      type: "game.state.updated",
-      payload: { activeGame: "missions" },
     });
-    return ok(sanitizeGameStateForViewer("missions", saved.startedAt, nextState, user.id));
   }
 
-  submitTriviaAnswer(
-    user: AuthUser,
-    roomCode: string,
-    questionId: string,
-    optionIndex: number
-  ): Result<SanitizedGameResponse> {
-    const roomRes = this.ensureRoom(user, roomCode);
-    if (!roomRes.ok) return roomRes;
-    const { room } = roomRes.data;
-    const saved = this.gameStore.getSession(room.id);
-    if (saved?.activeGame !== "trivia" || saved.state?.kind !== "trivia") {
-      return err(appError("CONFLICT", "games.triviaNotActive", "Trivia mode is not active", 409));
+  /** Buzz exactly the players who have to act now. */
+  private wake(roomCode: string, session: GameSession): void {
+    const engine = session.engine;
+    if (session.stage !== "playing" || !engine) return;
+    let userIds: string[] = [];
+    if (
+      engine.kind === "werewolf" &&
+      (isNightPhase(engine.phase) || engine.phase === "hunter_shot")
+    ) {
+      userIds = actorsFor(engine).map((p) => p.userId);
+    } else if (engine.kind === "undercover") {
+      const speaker = currentSpeakerId(engine);
+      userIds = speaker ? [speaker] : [];
     }
-    const existingUserAnswers = saved.state.answersByUser[user.id] ?? {};
-    const nextState: ServerGameState = {
-      kind: "trivia",
-      answersByUser: {
-        ...saved.state.answersByUser,
-        [user.id]: {
-          ...existingUserAnswers,
-          [questionId]: optionIndex,
-        },
-      },
-    };
-    this.gameStore.saveSession(room.id, "trivia", saved.startedAt, nextState);
-    this.realtimeHub.broadcastPublic(room.code, {
-      type: "game.state.updated",
-      payload: { activeGame: "trivia" },
-    });
-    return ok(sanitizeGameStateForViewer("trivia", saved.startedAt, nextState, user.id));
-  }
-
-  getCatalog(
-    user: AuthUser,
-    roomCode: string
-  ): Result<{
-    missions: MissionCardRecord[];
-    trivia: TriviaQuestionRecord[];
-    undercoverWordCount: number;
-  }> {
-    const roomRes = this.ensureRoom(user, roomCode);
-    if (!roomRes.ok) return roomRes;
-    return ok({
-      missions: loadMissionsCatalog(),
-      trivia: loadTriviaCatalog(),
-      undercoverWordCount: this.wordPairs.length,
-    });
-  }
-
-  async generateBattleReport(
-    user: AuthUser,
-    roomCode: string,
-    locale?: SupportedLocale
-  ): Promise<Result<{ text: string; source: "chatgpt-cli" | "template-fallback"; locale: SupportedLocale }>> {
-    const roomRes = this.ensureRoom(user, roomCode);
-    if (!roomRes.ok) return roomRes;
-    const { room } = roomRes.data;
-    const saved = this.gameStore.getSession(room.id);
-    if (!saved?.activeGame || (saved.activeGame !== "werewolf" && saved.activeGame !== "undercover")) {
-      return err(appError("CONFLICT", "games.noReportGame", "Start Werewolf or Undercover for a battle report", 409));
-    }
-    const targetLocale = locale ?? user.preferredLocale;
-    if (saved.state?.kind === "werewolf") {
-      const aliveCount = saved.state.players.filter((p) => p.alive).length;
-      const eliminatedNames = saved.state.players.filter((p) => !p.alive).map((p) => p.name);
-      const { narration } = await this.aiHostService.narrateAndSpeak({
-        gameType: "werewolf",
-        phase: saved.state.phase,
-        roundNumber: saved.state.round,
-        aliveCount,
-        eliminatedNames,
-        locale: targetLocale,
+    for (const userId of userIds) {
+      this.realtimeHub.sendPrivate(roomCode, userId, {
+        type: "game.private.wake",
+        payload: { phase: engine.phase },
       });
-      return ok(narration);
     }
-    if (saved.state?.kind === "undercover") {
-      const aliveCount = saved.state.players.filter((p) => p.alive).length;
-      const eliminatedNames = saved.state.players.filter((p) => !p.alive).map((p) => p.name);
-      const { narration } = await this.aiHostService.narrateAndSpeak({
-        gameType: "undercover",
-        phase: saved.state.phase,
-        roundNumber: saved.state.round,
-        aliveCount,
-        eliminatedNames,
-        locale: targetLocale,
-      });
-      return ok(narration);
-    }
-    return err(appError("INTERNAL_ERROR", "common.errorGeneric", "Invalid game session", 500));
   }
 }

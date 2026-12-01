@@ -9,10 +9,19 @@ interface QrCodeCardProps {
   compact?: boolean | undefined;
   title: string;
   subtitle: string;
+  /** Label of the open link; defaults to the Spotify wording. */
+  openLabel?: string | undefined;
 }
 
-/** QR code plus copy / open actions for a Spotify Jam invite. */
-export function QrCodeCard({ locale, url, compact = false, title, subtitle }: QrCodeCardProps) {
+/** QR code plus copy / open actions for a link: Spotify Jam invites and room join links. */
+export function QrCodeCard({
+  locale,
+  url,
+  compact = false,
+  title,
+  subtitle,
+  openLabel,
+}: QrCodeCardProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
@@ -83,9 +92,9 @@ export function QrCodeCard({ locale, url, compact = false, title, subtitle }: Qr
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="party-chip party-chip--spotify party-chip--link"
+            className={`party-chip party-chip--link ${openLabel ? "" : "party-chip--spotify"}`}
           >
-            {defaultLocalizer.t(locale, "spotify.openInSpotify")}
+            {openLabel ?? defaultLocalizer.t(locale, "spotify.openInSpotify")}
           </a>
         </div>
       </div>

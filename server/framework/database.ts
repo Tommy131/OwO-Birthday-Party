@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { stripPlaceholderTranslations } from "../features/photo-wall/domain/photo.js";
 
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -22,6 +23,22 @@ function ensureColumn(db: DatabaseSync, table: string, column: string, definitio
   const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
   if (!cols.some((c) => c.name === column)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
+}
+
+/** Idempotent data fix: drop the suffix-only "translations" written before v8. */
+function removePlaceholderTranslations(db: DatabaseSync): void {
+  const rows = db
+    .prepare("SELECT id, wish_original, wish_translations_json FROM photos")
+    .all() as Array<{ id: string; wish_original: string; wish_translations_json: string }>;
+  const update = db.prepare("UPDATE photos SET wish_translations_json = ? WHERE id = ?");
+  for (const row of rows) {
+    const cleaned = JSON.stringify(
+      stripPlaceholderTranslations(row.wish_original, JSON.parse(row.wish_translations_json))
+    );
+    if (cleaned !== row.wish_translations_json) {
+      update.run(cleaned, row.id);
+    }
   }
 }
 
@@ -164,6 +181,19 @@ export function migrateDatabase(db: DatabaseSync): void {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS game_sessions (
+      room_id TEXT PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE,
+      state_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS room_removed_members (
+      room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      removed_at TEXT NOT NULL,
+      PRIMARY KEY (room_id, user_id)
+    );
+
     CREATE TABLE IF NOT EXISTS spotify_queue_items (
       id TEXT PRIMARY KEY,
       room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
@@ -225,6 +255,11 @@ export function migrateDatabase(db: DatabaseSync): void {
   ensureColumn(db, "invitations", "location_lng", "REAL");
   ensureColumn(db, "invitations", "location_display_name", "TEXT");
   ensureColumn(db, "invitations", "custom_note_html", "TEXT NOT NULL DEFAULT ''");
+  // v8 (expand only: an older release ignores these columns after a rollback)
+  ensureColumn(db, "system_settings", "game_control_policy", "TEXT NOT NULL DEFAULT 'admin_only'");
+  ensureColumn(db, "rooms", "cake_time_utc", "TEXT");
+
+  removePlaceholderTranslations(db);
 
   const existingSettings = db
     .prepare("SELECT id FROM system_settings WHERE id = 1")
