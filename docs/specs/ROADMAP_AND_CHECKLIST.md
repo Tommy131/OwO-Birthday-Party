@@ -51,3 +51,23 @@ flowchart LR
 | P2-1 | M4 | 已完成 | **大屏生日祝福弹幕与切蛋糕倒计时庆典** | FR-7 | `src/modules/tv-stage/`, `server/features/photo-wall/` | 倒计时归零或触发庆典展示生日横幅，支持实时弹幕持久化 |
 | P2-2 | M5 | 已完成 | **发布产物 SHA-256 校验与 SQLite 备份恢复演练** | NFR-2, NFR-3 | `scripts/release_verify.mjs` | 校验 `dist`/`dist-server` 清单并完成临时库 `VACUUM INTO` + `integrity_check` |
 | P2-3 | M5 | 已完成 | **生产部署就绪配置（反代 / Docker / 上线自检脚本）与外置任务词库** | NFR-1, NFR-4 | `deploy/`, `scripts/preflight_check.mjs`, `data/games/` | `npm run preflight` 脱敏校验环境与游戏 JSON，反代模板含 HTTPS 与 `/ws` 转发 |
+
+### v0.2.0 — 现场可用性修订（见 [ADR-0006](../adr/0006-current-party-room-and-authoritative-games.md)）
+
+> v0.1.0 中 P0-8 至 P0-11、P1-1、P1-2、P2-1 虽标记完成，实际无法在生产环境使用，本版本重做并补上端到端验证。
+
+| ID | 状态 | 任务项 | 验证 |
+|---|---|---|---|
+| R-1 | 已完成 | 当前房间、成员身份、在线名单 | `tests/integration/rooms/`、`tests/e2e/partyRoom.spec.ts` |
+| R-2 | 已完成 | 照片上传修复、删除、翻译、限流 | `tests/integration/photo-wall/` |
+| R-3 | 已完成 | 权威游戏引擎、大厅、权限、视图隔离 | `tests/unit/party-games/`、`tests/e2e/games.spec.ts` |
+| R-4 | 已完成 | 四语动画教学 | `tests/e2e/games.spec.ts`、`tests/unit/localization/` |
+| R-5 | 已完成 | 大屏、错误本地化、移除演示模式 | `tests/e2e/` |
+| R-6 | 代码完成，待部署 | 生产部署与真机冒烟（iOS / Android） | [DEPLOYMENT.md](DEPLOYMENT.md) |
+
+### 后续
+
+- 在真机 iOS Safari 上确认声音唤醒与 HEIC 照片。
+- 启用 CosyVoice / ChatGPT CLI 后做一次联调。
+- 前端按页面做代码分割（当前单包约 1 MB）。
+

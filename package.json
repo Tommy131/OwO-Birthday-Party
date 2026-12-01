@@ -1,16 +1,15 @@
 {
   "name": "owo-birthday-party",
-  "version": "0.1.0-m1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Multilingual real-time birthday party web app with Polaroid Photo Wall, Local AI Host (CosyVoice + ChatGPT CLI), Party Games, Invitations, and OwO SSO.",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "dev": "tsx watch server/index.ts",
     "dev:client": "vite",
-    "dev:demo": "vite --host 127.0.0.1 --port 5173",
     "dev:lan": "vite --host 0.0.0.0 --port 5173",
     "build:client": "vite build",
     "build:server": "tsc -p tsconfig.server.json",
@@ -23,6 +22,7 @@
     "check:docs": "python scripts/check_docs_layout.py .",
     "check:i18n": "python scripts/check_i18n.py locales --baseline en",
     "preflight": "node scripts/preflight_check.mjs",
+    "backup": "node scripts/backup_data.mjs",
     "check:all": "npm run check:docs && npm run check:i18n && npm run typecheck && npm run lint && npm run test:unit && npm run test:integration && npm run build"
   },
   "dependencies": {

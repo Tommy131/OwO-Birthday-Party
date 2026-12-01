@@ -1,5 +1,5 @@
 # Multi-stage production Dockerfile for OwO-Birthday-Party
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -13,7 +13,7 @@ COPY locales ./locales
 COPY data/games ./data/games
 RUN npm run build
 
-FROM node:22-slim AS runner
+FROM node:24-slim AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -28,8 +28,12 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/dist-server ./dist-server
 COPY --from=builder /app/data/games ./data/games
 COPY --from=builder /app/locales ./locales
+COPY scripts/backup_data.mjs ./scripts/backup_data.mjs
 
-RUN mkdir -p /app/data/runtime/uploads
+RUN mkdir -p /app/data/runtime/uploads && chown -R node:node /app/data/runtime
+
+# Never run the app as root. A bind-mounted data directory must be writable by this user.
+USER node
 
 EXPOSE 3000
 

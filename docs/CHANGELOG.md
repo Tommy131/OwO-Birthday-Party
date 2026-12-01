@@ -3,6 +3,33 @@
 > 硬约束：每次发布前 MUST 在顶部新增 `## v<版本> — <YYYY-MM-DD>` 段落；无对应项写“无”。
 > CI 从对应段落自动生成 Release notes。
 
+## v0.2.0 — 2026-12-01
+
+### 新增
+- 狼人杀与谁是卧底可完整对局：每人在自己手机上行动与投票，服务端结算（[ADR-0006](adr/0006-current-party-room-and-authoritative-games.md)）。
+- 游戏等待大厅、最低人数检查、默认仅房主控制（设置页可改）；问答与任务排行榜；全员共享战报。
+- 四款游戏的四语动画新手教学。
+- 登录后自动进入当前房间、`/join/CODE` 扫码加入、在线名单、关闭房间与移除成员。
+- 照片：拍照上传、删除、双指与滚轮缩放、真实翻译（配置本机 CLI 时）。
+- 大屏：游戏局势与自动旁白、全房间共享的切蛋糕倒计时、加入二维码、新照片飞入。
+- 数据备份脚本与[部署说明](specs/DEPLOYMENT.md)。
+
+### 调整
+- 数据库 Schema v8（兼容式扩展，可回滚到旧版本）。房间接口要求先加入房间；游戏接口整体替换。
+- Node.js 24；容器以非 root 用户运行（从 root 版本升级需调整数据目录属主）。
+- 端到端测试改为针对真实服务端运行并进入 CI。
+
+### 删除
+- 演示模式（`?demo=1`、演示按钮与数据）及前端游戏引擎。
+- 在原文后拼接后缀的假翻译（启动时自动清理旧数据）。
+
+### 修复
+- 上传照片没有任何反应：房间丢失时请求从未发出；超过 4000 像素的手机照片被拒绝且错误被忽略。
+- 游戏没有大厅即开局，任何人可替全员行动、结束对局。
+- 泄密：卧底词与身份、狼人杀夜间状态、问答答案。
+- 断线重连后游戏停留在旧阶段；会话过期仍显示已登录；SSO 回调失败显示原始 JSON。
+- 减弱动态效果时照片背面不可见；深色主题主按钮对比度不足。
+
 ## v0.1.0 — 2026-12-01
 
 ### 新增
@@ -11,10 +38,10 @@
   - 多语生日邀请函与 OpenStreetMap（Nominatim 搜索补全 / 地图选点 / GPS 当前定位）及 XSS 安全净化富文本宿主留言。
   - M2 拍立得照片墙全端实现：严格魔数校验、`/api/media/:filename` 安全分发、自由拖拽坐标持久化、单人单类点击切换回应、弹幕及独立离线 HTML 纪念相册导出。
   - M3 互动游戏厅全端状态机与隐私隔离：单局独占锁（409 冲突防护）、10 人狼人杀 / 8 人谁是卧底权威推进、WebSocket 私有底牌与夜间唤醒定向推送（含仅 Host 可用上帝视角 RBAC），配套写实立绘/卡背/场景背景、多轨 BGM/阶段音效，以及 CosyVoice `POST /api/ai-host/speak` 服务端合成播报与浏览器语音自动降级。
-  - 外置可编辑多语破冰任务与快问快答词库（[missions.json](file:///d:/Workspace/independent-project/owo-birthday-party/data/games/missions.json)、[trivia.json](file:///d:/Workspace/independent-project/owo-birthday-party/data/games/trivia.json) 及 `GET /api/rooms/:code/game/catalog`），房主改 JSON 即刻生效。
-  - 前端全局房间 WebSocket 保活与断线指数退避重连（[useRoomRealtime.ts](file:///d:/Workspace/independent-project/owo-birthday-party/src/core/realtime/useRoomRealtime.ts)），支撑大厅、照片墙、游戏厅与大屏弹幕跨页面实时同步。
+  - 外置可编辑多语破冰任务与快问快答词库（[missions.json](../data/games/missions.json)、[trivia.json](../data/games/trivia.json) 及 `GET /api/rooms/:code/game/catalog`），房主改 JSON 即刻生效。
+  - 前端全局房间 WebSocket 保活与断线指数退避重连（[useRoomRealtime.ts](../src/core/realtime/useRoomRealtime.ts)），支撑大厅、照片墙、游戏厅与大屏弹幕跨页面实时同步。
   - M4 友情破冰任务卡、寿星快问快答、AI 赛后高光战报与客厅大屏切蛋糕倒计时庆典。
-  - 手机端专项体验与开场视觉升级：新增非阻塞工业风全息脉冲入场动画及模块 3D 级联切换动效（[PartyIntroStage.tsx](file:///d:/Workspace/independent-project/owo-birthday-party/src/app/PartyIntroStage.tsx)），移动端（`< 650px`）采用紧凑粘性毛玻璃顶栏、悬浮胶囊底部图标导航栏与上拉半屏点歌抽屉。
+  - 手机端专项体验与开场视觉升级：新增非阻塞工业风全息脉冲入场动画及模块 3D 级联切换动效（[PartyIntroStage.tsx](../src/app/PartyIntroStage.tsx)），移动端（`< 650px`）采用紧凑粘性毛玻璃顶栏、悬浮胶囊底部图标导航栏与上拉半屏点歌抽屉。
   - 新增 **Spotify 扫码点歌台**（SQLite Schema v6 + 实时 WS `spotify.queue.updated` / `spotify.session.updated` + oEmbed 曲目信息抓取 + 双模式二维码：默认生成真实公开 Spotify 链接与官方 Spotify Code 波纹条码以供手机与 Spotify App 直接扫码，支持绑定房主 Spotify Jam / 协作歌单链接及局域网 LAN IP 探测 `/api/network/lan-info` + 本地 `127.0.0.1` 回环地址提醒 + Spotify 内嵌播放器与客厅大屏扫码墙）。
   - M5 全站「毛玻璃 × 工业风」设计系统、跨页持久化全局后台音乐播放器（支持本地音频文件与自定义 URL 添加）、`scripts/release_verify.mjs` 产物 SHA-256 校验清单与 SQLite WAL 备份恢复演练、`HOST`/`TRUST_PROXY` 生产反代模板（`deploy/`）、`scripts/preflight_check.mjs` 上线前检查脚本，以及 Playwright 桌面/移动端无障碍（WCAG AA）E2E 回归用例。
 

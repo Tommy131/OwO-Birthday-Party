@@ -148,7 +148,8 @@ export function registerPhotoWallRoutes(
 
   app.post(
     "/api/rooms/:code/photos/arrange",
-    { preHandler: auth.requireAuth },
+    // The validator walks the whole array before it checks `max`, so cap the request itself.
+    { preHandler: auth.requireAuth, bodyLimit: 128 * 1024 },
     async (request, reply) => {
       const { code } = request.params as { code: string };
       const parsed = arrangeSchema.safeParse(request.body);

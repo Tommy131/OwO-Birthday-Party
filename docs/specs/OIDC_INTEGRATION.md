@@ -30,3 +30,8 @@
 ## 3. 环境变量契约（开源安全铁律）
 
 本项目面向开源发布，**严禁将任何真实 `OIDC_CLIENT_ID`、`OIDC_CLIENT_SECRET`、`SESSION_SECRET` 或个人生产凭据提交至 Git 仓库**（包括源码、测试夹具、Markdown 文档与 `.env.example`）。所有真实凭据仅通过本地 `.env`（已被 `.gitignore` 忽略）或部署环境密钥管理注入；仓库内仅保留通用占位模板 [.env.example](../../.env.example)。
+
+## 浏览器侧失败处理
+
+回调失败时，浏览器导航请求（`Accept` 含 `text/html`）会被重定向到 `/?authError=<messageKey>` 并显示本地化提示；接口调用仍返回 JSON 错误信封。过期的会话与 OIDC state 每小时清理一次。
+

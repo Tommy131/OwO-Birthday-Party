@@ -45,13 +45,16 @@
 
 - **FR-1（全员强制 OwO SSO 登录与权限控制）**：接入 OIDC Provider（Authorization Code + PKCE + BFF HttpOnly Session Cookie）。所有用户进入房间、提交 RSVP、上传照片或游玩游戏均**必须完成 OwO SSO 注册与登录**；管理员（`host`）判定与开房权限由首次部署初始化向导（FR-9）动态决定，支持仅首位登录用户为管理员或启用 `HOST_SSO_USERNAMES` 扩展。
 - **FR-2（四语实时国际化）**：支持 `de`（德语）、`en`（英语）、`zh-CN`（中文）、`id`（印尼语）实时切换无需刷新；回退链 `当前语言 → en → key`；游戏词卡与系统提示四语同步对齐。
-- **FR-3（拍立得记忆照片墙 · M2）**：从 `New-Year-Celebration` 抽取并升级——支持上传/现场拍照、手写体祝福与时间戳、拍立得卡片点击翻转查看背面四语翻译祝福、表情回应、客厅大屏实时飞入轮播、以及聚会后一键导出照片墙纪念包。
-- **FR-4（派对房间与双通道实时同步 · M1）**：支持创建房间（权限受 `room_creation_policy` 控制：仅管理员或全部成员）与 6 位房间码加入；WebSocket 升级阶段强制校验 Session Cookie，维护在线成员表与严格隔离的 **Public Broadcast** 与 **Private Channel** 双通道。
-- **FR-5（“谁是卧底？”多语同步引擎 · M3）**：支持 4~15 人、四语语义对齐词对、发言倒计时、全员投票、平票加赛、ChatGPT CLI 局势分析与点评。
-- **FR-6（“狼人杀”确定性引擎 + CosyVoice/ChatGPT CLI 旁白裁判 · M3）**：支持 6~15 人预设板子；严格区分白昼公屏与夜间私密行动；夜间向对应玩家 Private Channel 推送唤醒信号（Android 震动 + iOS Web Audio/边缘光效降级）及防偷窥长按查看；客厅大屏优先调用本机 CosyVoice 生成语音旁白并辅以 ChatGPT CLI 局势解说，失败自动降级。
+- **FR-3（拍立得记忆照片墙 · M2）**：从 `New-Year-Celebration` 抽取并升级——支持上传 / 现场拍照（浏览器端缩放重编码，去除定位等元数据）、手写体祝福与时间戳、点击翻转查看祝福（配置本机翻译器时附四语翻译，否则如实标注未翻译）、表情回应、作者或房主删除、大屏实时飞入轮播与一键导出纪念包。上传失败必须显示原因并保留已填内容。
+- **FR-4（派对房间与双通道实时同步 · M1）**：支持创建房间（权限受 `room_creation_policy` 控制）与 6 位房间码或二维码链接加入；登录后自动回到记住的房间或唯一开放的房间；房间级接口与 WebSocket 均要求成员身份；维护在线名单；房主可关闭房间与移除成员；严格隔离 **Public Broadcast** 与 **Private Channel**，重连后对齐权威状态。
+- **FR-5（“谁是卧底？”· M3）**：4~15 人，卧底 1/2/3 人；玩家只获知自己的母语词汇；轮流发言、秘密投票、平票重投一次；胜负由服务端确定性引擎裁决；赛后战报向全员共享。
+- **FR-6（“狼人杀”确定性引擎 + CosyVoice/ChatGPT CLI 旁白 · M3）**：6~15 人按板子配置；守卫、狼人、预言家、女巫、猎人各自在本机操作，身份与夜间信息只对有权者可见；夜间向行动者 Private Channel 推送唤醒（震动 + 声音 + 视觉降级）；大屏自动播报旁白（CosyVoice，浏览器语音兜底）。
 - **FR-7（友情破冰扩展模块 · M4）**：秘密破冰任务卡（`missions`）、寿星快问快答（`trivia`）、生日祝福弹幕与切蛋糕倒计时。
 - **FR-8（多语生日邀请函与 OpenStreetMap 选址 · M1）**：Host 可在派对前创建带时间、地点（支持 OpenStreetMap 交互点击选点、模糊地址自动补全、获取当前定位）、四语欢迎语的专属邀请函链接（`/invite/:code`）。好友打开链接无需登录即可查看对应母语的派对邀请函与地图位置，点击“使用 OwO SSO 注册 / 登录以确认出席”完成提前建号与登录，回跳后填写 RSVP 并同步绑定语言偏好。
 - **FR-9（首次部署初始化配置向导 · M1）**：首次访问空库实例时弹出可视化初始化向导，配置：① 是否只允许首次登录平台的用户为管理员（`first_user_only_admin`）；② 开启新派对房间的权限归属（`admin_only` 或 `all_members`）。初始化完成后自动锁定为仅管理员可修改。
+- **FR-10（等待大厅与游戏控制）**：任何游戏先进入等待大厅，显示座位、在线状态与人数要求，不足最低人数不可开始；开大厅、开始、跳过、结束默认仅房主（`game_control_policy` 可改为全员），服务端鉴权。
+- **FR-11（新手动画教学）**：每款游戏提供随界面语言切换的分步动画说明，首次进入大厅自动播放，支持暂停、翻页、朗读与减弱动态效果。
+- **FR-12（无演示模式）**：应用不提供任何绕过登录或使用假数据的入口。
 
 ### 非功能性需求（NFR · 对标 ISO/IEC 25010）
 
@@ -104,9 +107,9 @@ sequenceDiagram
 
 ## 6. 数据模型与演进策略
 
-- 所有持久化表与声明式 JSON 均携带 `schemaVersion`（当前 `1`），由 `schema_meta` 幂等管理。
+- 声明式 JSON 携带 `schemaVersion`；数据库版本由 `schema_meta` 幂等管理。
 - M1 核心表：`users`、`sessions`、`oidc_states`、`invitations`、`rsvps`、`rooms`、`room_members`。
-- M2/M3 增量扩展表：`photos`、`photo_reactions`、`game_sessions`（遵循 Expand/Contract 模式）。
+- M2/M3 增量扩展表：`photos`、`photo_reactions`、`game_sessions`、`room_removed_members`（当前 Schema v8，遵循 Expand/Contract 模式，见 [ADR-0006](adr/0006-current-party-room-and-authoritative-games.md)）。
 
 ## 7. 接口与 UI 状态契约
 
@@ -115,7 +118,7 @@ sequenceDiagram
 
 ## 8. 路线图
 
-详尽开发流程图与 P0/P1/P2 清单见 [ROADMAP_AND_CHECKLIST.md](specs/ROADMAP_AND_CHECKLIST.md)。
+详尽开发流程图与 P0/P1/P2 清单见 [ROADMAP_AND_CHECKLIST.md](specs/ROADMAP_AND_CHECKLIST.md)；部署与备份见 [DEPLOYMENT.md](specs/DEPLOYMENT.md)。
 
 ## 9. Phase 0 决策闭环记录（已全部确认）
 

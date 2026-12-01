@@ -22,7 +22,7 @@
 
 ## 目录 = 命名空间映射
 
-- `src/domain/` → `@domain/*`（纯前端领域类型与状态机契约，**零 React/DOM/IO 依赖**）
+- `src/domain/` → `@domain/*`（前后端共享的领域类型与视图契约，如 `gameViews.ts`，**零 React/DOM/IO 依赖**）；游戏规则只实现在 `server/features/party-games/domain/`
 - `src/core/` → `@core/*`（主题 token、Localizer、模块注册表）
 - `src/modules/` → `@modules/*`（按功能切分：邀请函与 RSVP、房间大厅、拍立得照片墙、卧底、狼人杀、破冰任务、快问快答、认证、大屏舞台）
 - `src/app/` → `@app/*`（Shell 装配与路由入口）
@@ -53,7 +53,7 @@
 
 | 改动 | 必须连带检查 |
 |---|---|
-| 游戏领域模型 / 状态事件字段 | `server/features/party-games/`、WebSocket 隐私过滤、`src/domain/`、`tests/unit/party-games/` |
+| 游戏领域模型 / 状态事件字段 | `server/features/party-games/`（引擎与白名单投影 `views.ts`）、`src/domain/gameViews.ts`、教学脚本与 `games.*` / `tutorial.*` 文案、`tests/unit/party-games/` |
 | 四语词库或游戏配置 Schema | `data/games/`、`locales/*.json`、`scripts/check_i18n.py` |
 | OIDC / Session / 邀请函契约 | `docs/specs/OIDC_INTEGRATION.md`、`.env.example`、BFF 回调路由、WS 握手鉴权 |
 | 语义 CSS Token / Shell 断点 | `src/core/theme/tokens.css`、`docs/specs/UI_DESIGN_SYSTEM.md`、浅深主题 Playwright 截图与 `axe-core` |

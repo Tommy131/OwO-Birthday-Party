@@ -13,7 +13,7 @@
 
 | 语义角色 | Light（Warm Berry Party） | Dark（Candlelight Night） | 用途说明 |
 |---|---|---|---|
-| Primary / On-Primary | `#C2185B` / `#FFFFFF` | `#F06292` / `#1A0B14` | 主按钮、选中态、主品牌焦点 |
+| Primary / On-Primary | `#BE123C` / `#FFFFFF` | `#F43F5E` / `#1A0B14` | 主按钮、选中态、主品牌焦点 |
 | Secondary / On-Secondary | `#7B2CBF` / `#FFFFFF` | `#C084FC` / `#1A0B24` | 游戏/房间徽章与次级强调 |
 | Accent / On-Accent | `#B45309` / `#FFFFFF` | `#FBBF24` / `#1A1205` | 香槟金派对亮点、重要提示 |
 | Background | `#FCF8F5` | `#181320` | 页面画布底色 |
@@ -51,3 +51,6 @@
   - **多语邀请函落地页**：零门槛切换四语展示活动时间地点，主行动按钮直接触发 OwO SSO 注册/登录。
   - **拍立得照片墙（M2）**：保留经典拍立得留白与手写区比例，支持键盘 `Enter`/`Space` 翻转，`prefers-reduced-motion` 下退化为无旋转平滑切换。
   - **狼人杀夜间防偷窥（M3）**：夜间低亮度护眼态 + 长按查看底牌 + 声光/震动跨平台降级。
+  - **等待大厅与对局**：大厅显示人数进度与缺口；手机上行动面板紧随局势区，音频控制放在对局下方。
+  - **新手教学**：分步动画对话框，焦点限制在框内，支持方向键与 `Escape`；`prefers-reduced-motion` 下为静态分步。动画场景纯装饰（`aria-hidden`），信息全部在文字中。
+
