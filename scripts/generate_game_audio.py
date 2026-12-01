@@ -370,6 +370,41 @@ def build_bgm_undercover() -> None:
     write_mp3("bgm-undercover.mp3", out_l, out_r, "128k")
 
 
+def build_bgm_undercover_vote() -> None:
+    # Tense spotlight interrogation groove in F# minor / C#7: driving bass + muted noir stabs + clock tick
+    left, right = make_buffer(17.6)
+    chords = [
+        (0.0, 4.0, [42, 54, 57, 61, 64]),   # F#m7
+        (4.0, 4.0, [40, 52, 56, 59, 64]),   # E6
+        (8.0, 4.0, [38, 50, 54, 57, 61]),   # Dmaj7
+        (12.0, 4.0, [37, 49, 53, 56, 59]),  # C#7
+    ]
+    rng = random.Random(57)
+    for st, dur, notes in chords:
+        add_warm_pad_chord(left, right, notes, st, dur + 0.35, amp=0.14)
+        # Driving 8th-pulse detective bassline
+        for step in range(8):
+            bass_note = notes[0] if step % 2 == 0 else notes[0] + (7 if step == 5 else 12)
+            add_pluck_note(left, right, bass_note, st + step * 0.5, 0.55, amp=0.15 if step % 2 == 0 else 0.10, pan=0.5, brightness=0.18)
+        # Tense heartbeat pulse on beats 1 & 3 + crisp rim tick on off-beats
+        for beat in range(4):
+            add_soft_pulse(left, right, st + beat * 1.0, freq_start=98.0, freq_end=40.0, amp=0.16 if beat % 2 == 0 else 0.11, dur_s=0.16)
+            tick_i = int((st + beat * 1.0 + 0.5) * SAMPLE_RATE)
+            for off in range(min(int(0.03 * SAMPLE_RATE), len(left) - tick_i)):
+                env = math.exp(-off / (0.006 * SAMPLE_RATE))
+                n = rng.uniform(-1.0, 1.0) * env * 0.05
+                left[tick_i + off] += n * 0.85
+                right[tick_i + off] += n * 1.15
+        # High suspense vibraphone accents
+        add_pluck_note(left, right, notes[3] + 12, st + 0.5, 1.4, amp=0.08, pan=0.35, brightness=0.45)
+        add_pluck_note(left, right, notes[4] + 12, st + 2.5, 1.2, amp=0.075, pan=0.65, brightness=0.45)
+    add_warm_pad_chord(left, right, chords[0][2], 16.0, 1.6, amp=0.14)
+    add_stereo_reverb(left, right, delay_l_s=0.21, delay_r_s=0.30, feedback=0.40, wet=0.30)
+    lowpass_stereo(left, right, 5000.0)
+    out_l, out_r = crossfade_loop(left, right, 1.6)
+    write_mp3("bgm-undercover-vote.mp3", out_l, out_r, "128k")
+
+
 def build_bgm_party_upbeat() -> None:
     # Playful festive birthday marimba/kalimba groove in C major
     left, right = make_buffer(17.6)
@@ -472,6 +507,23 @@ def build_sfx() -> None:
     add_stereo_reverb(l, r, 0.22, 0.30, 0.42, 0.35)
     write_mp3("sfx-victory.mp3", l, r, "96k")
 
+    # 8. Clue Turn: crisp speakeasy lounge bell two-note cue
+    l, r = make_buffer(1.1)
+    add_pluck_note(l, r, 72, 0.03, 0.65, amp=0.22, pan=0.42, brightness=0.52)
+    add_pluck_note(l, r, 79, 0.16, 0.85, amp=0.24, pan=0.58, brightness=0.58)
+    add_stereo_reverb(l, r, 0.16, 0.23, 0.38, 0.30)
+    write_mp3("sfx-clue-turn.mp3", l, r, "96k")
+
+    # 9. Spy Reveal: dramatic noir showdown sting
+    l, r = make_buffer(2.0)
+    add_soft_pulse(l, r, 0.02, freq_start=120.0, freq_end=38.0, amp=0.34, dur_s=0.55)
+    add_warm_pad_chord(l, r, [45, 52, 57, 60, 64], 0.04, 1.75, amp=0.24)
+    for idx, m in enumerate([69, 72, 76, 81]):
+        add_pluck_note(l, r, m, 0.08 + idx * 0.09, 1.3, amp=0.18, pan=0.35 + idx * 0.1, brightness=0.54)
+    add_stereo_reverb(l, r, 0.24, 0.34, 0.45, 0.38)
+    lowpass_stereo(l, r, 3800.0)
+    write_mp3("sfx-spy-reveal.mp3", l, r, "96k")
+
 
 def main() -> None:
     print(f"Synthesizing party game BGM & SFX into {AUDIO_DIR} ...")
@@ -479,6 +531,7 @@ def main() -> None:
     build_bgm_werewolf_night()
     build_bgm_werewolf_day()
     build_bgm_undercover()
+    build_bgm_undercover_vote()
     build_bgm_party_upbeat()
     build_sfx()
     generated = sorted(p.name for p in AUDIO_DIR.glob("*.mp3"))

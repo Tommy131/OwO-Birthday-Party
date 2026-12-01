@@ -72,6 +72,150 @@
       "category": "daily",
       "civilian": { "en": "Wristwatch", "zh-CN": "手表", "de": "Armbanduhr", "id": "Jam Tangan" },
       "undercover": { "en": "Friendship Bracelet", "zh-CN": "手链", "de": "Freundschaftsband", "id": "Gelang Persahabatan" }
+    },
+    {
+      "id": "matcha-greentea",
+      "category": "food",
+      "civilian": { "en": "Matcha Latte", "zh-CN": "抹茶拿铁", "de": "Matcha Latte", "id": "Matcha Latte" },
+      "undercover": { "en": "Jasmine Green Tea", "zh-CN": "茉莉绿茶", "de": "Jasmin-Grüntee", "id": "Teh Hijau Melati" }
+    },
+    {
+      "id": "pizza-flammkuchen",
+      "category": "food",
+      "civilian": { "en": "Neapolitan Pizza", "zh-CN": "意式披萨", "de": "Steinofenpizza", "id": "Pizza Italia" },
+      "undercover": { "en": "Alsatian Flammkuchen", "zh-CN": "法式薄饼", "de": "Elsässer Flammkuchen", "id": "Flammkuchen" }
+    },
+    {
+      "id": "hotpot-fondue",
+      "category": "food",
+      "civilian": { "en": "Hot Pot", "zh-CN": "火锅", "de": "Hot Pot", "id": "Hot Pot" },
+      "undercover": { "en": "Cheese Fondue", "zh-CN": "奶酪火锅", "de": "Käsefondue", "id": "Fondue Keju" }
+    },
+    {
+      "id": "tiramisu-cheesecake",
+      "category": "food",
+      "civilian": { "en": "Tiramisu", "zh-CN": "提拉米苏", "de": "Tiramisu", "id": "Tiramisu" },
+      "undercover": { "en": "Basque Cheesecake", "zh-CN": "巴斯克芝士蛋糕", "de": "Baskischer Käsekuchen", "id": "Kue Keju Basque" }
+    },
+    {
+      "id": "satay-yakitori",
+      "category": "food",
+      "civilian": { "en": "Chicken Satay", "zh-CN": "沙爹烤串", "de": "Hähnchen-Saté", "id": "Sate Ayam" },
+      "undercover": { "en": "Yakitori Skewers", "zh-CN": "日式烤鸡串", "de": "Yakitori-Spieße", "id": "Yakitori" }
+    },
+    {
+      "id": "champagne-spritzer",
+      "category": "food",
+      "civilian": { "en": "Champagne", "zh-CN": "香槟", "de": "Champagner", "id": "Sampanye" },
+      "undercover": { "en": "Apple Spritzer", "zh-CN": "气泡苹果汁", "de": "Apfelschorle", "id": "Jus Apel Soda" }
+    },
+    {
+      "id": "fireworks-sparkler",
+      "category": "party",
+      "civilian": { "en": "Fireworks", "zh-CN": "烟花", "de": "Feuerwerk", "id": "Kembang Api Besar" },
+      "undercover": { "en": "Sparkler", "zh-CN": "仙女棒", "de": "Wunderkerze", "id": "Kembang Api Kawat" }
+    },
+    {
+      "id": "confetti-balloon",
+      "category": "party",
+      "civilian": { "en": "Confetti Cannon", "zh-CN": "礼花筒", "de": "Konfettikanone", "id": "Meriam Konfeti" },
+      "undercover": { "en": "Helium Balloon", "zh-CN": "氦气球", "de": "Heliumballon", "id": "Balon Helium" }
+    },
+    {
+      "id": "boardgame-cardgame",
+      "category": "party",
+      "civilian": { "en": "Board Game", "zh-CN": "桌面游戏", "de": "Brettspiel", "id": "Permainan Papan" },
+      "undercover": { "en": "Card Game", "zh-CN": "卡牌游戏", "de": "Kartenspiel", "id": "Permainan Kartu" }
+    },
+    {
+      "id": "escaperoom-mystery",
+      "category": "party",
+      "civilian": { "en": "Escape Room", "zh-CN": "密室逃脱", "de": "Escape Room", "id": "Escape Room" },
+      "undercover": { "en": "Murder Mystery", "zh-CN": "剧本杀", "de": "Krimidinner", "id": "Permainan Detektif" }
+    },
+    {
+      "id": "giftbox-greetingcard",
+      "category": "party",
+      "civilian": { "en": "Wrapped Gift Box", "zh-CN": "礼盒", "de": "Geschenkbox", "id": "Kotak Kado" },
+      "undercover": { "en": "Greeting Card", "zh-CN": "祝福贺卡", "de": "Glückwunschkarte", "id": "Kartu Ucapan" }
+    },
+    {
+      "id": "ferriswheel-coaster",
+      "category": "travel",
+      "civilian": { "en": "Ferris Wheel", "zh-CN": "摩天轮", "de": "Riesenrad", "id": "Bianglala" },
+      "undercover": { "en": "Roller Coaster", "zh-CN": "过山车", "de": "Achterbahn", "id": "Roller Coaster" }
+    },
+    {
+      "id": "cablecar-subway",
+      "category": "travel",
+      "civilian": { "en": "Mountain Cable Car", "zh-CN": "登山缆车", "de": "Seilbahn", "id": "Kereta Gantung" },
+      "undercover": { "en": "Subway Metro", "zh-CN": "地铁", "de": "U-Bahn", "id": "Kereta Bawah Tanah" }
+    },
+    {
+      "id": "camping-picnic",
+      "category": "travel",
+      "civilian": { "en": "Night Camping", "zh-CN": "露营", "de": "Camping", "id": "Berkemah" },
+      "undercover": { "en": "Park Picnic", "zh-CN": "公园野餐", "de": "Picknick im Park", "id": "Piknik di Taman" }
+    },
+    {
+      "id": "passport-boardingpass",
+      "category": "travel",
+      "civilian": { "en": "Passport", "zh-CN": "护照", "de": "Reisepass", "id": "Paspor" },
+      "undercover": { "en": "Boarding Pass", "zh-CN": "登机牌", "de": "Bordkarte", "id": "Boarding Pass" }
+    },
+    {
+      "id": "lighthouse-windmill",
+      "category": "travel",
+      "civilian": { "en": "Lighthouse", "zh-CN": "灯塔", "de": "Leuchtturm", "id": "Mercusuar" },
+      "undercover": { "en": "Windmill", "zh-CN": "风车", "de": "Windmühle", "id": "Kincir Angin" }
+    },
+    {
+      "id": "headphones-earbuds",
+      "category": "daily",
+      "civilian": { "en": "Over-Ear Headphones", "zh-CN": "头戴式耳机", "de": "Bügelkopfhörer", "id": "Headphone" },
+      "undercover": { "en": "Wireless Earbuds", "zh-CN": "蓝牙豆耳机", "de": "In-Ear-Ohrhörer", "id": "Earbuds Nirkabel" }
+    },
+    {
+      "id": "umbrella-raincoat",
+      "category": "daily",
+      "civilian": { "en": "Folding Umbrella", "zh-CN": "折叠雨伞", "de": "Regenschirm", "id": "Payung Lipat" },
+      "undercover": { "en": "Raincoat", "zh-CN": "雨衣", "de": "Regenmantel", "id": "Jas Hujan" }
+    },
+    {
+      "id": "alarmclock-hourglass",
+      "category": "daily",
+      "civilian": { "en": "Alarm Clock", "zh-CN": "闹钟", "de": "Wecker", "id": "Jam Weker" },
+      "undercover": { "en": "Sand Hourglass", "zh-CN": "沙漏", "de": "Sanduhr", "id": "Jam Pasir" }
+    },
+    {
+      "id": "scentedcandle-diffuser",
+      "category": "daily",
+      "civilian": { "en": "Scented Candle", "zh-CN": "香薰蜡烛", "de": "Duftkerze", "id": "Lilin Aromaterapi" },
+      "undercover": { "en": "Reed Diffuser", "zh-CN": "无火香薰", "de": "Raumduft-Stäbchen", "id": "Pengharum Ruangan" }
+    },
+    {
+      "id": "vinyl-cassette",
+      "category": "culture",
+      "civilian": { "en": "Vinyl Record", "zh-CN": "黑胶唱片", "de": "Schallplatte", "id": "Piringan Hitam" },
+      "undercover": { "en": "Cassette Tape", "zh-CN": "磁带", "de": "Kassette", "id": "Kaset Pita" }
+    },
+    {
+      "id": "museum-library",
+      "category": "culture",
+      "civilian": { "en": "Art Museum", "zh-CN": "美术馆", "de": "Kunstmuseum", "id": "Museum Seni" },
+      "undercover": { "en": "Public Library", "zh-CN": "图书馆", "de": "Bibliothek", "id": "Perpustakaan" }
+    },
+    {
+      "id": "origami-calligraphy",
+      "category": "culture",
+      "civilian": { "en": "Origami", "zh-CN": "折纸", "de": "Origami", "id": "Origami" },
+      "undercover": { "en": "Calligraphy", "zh-CN": "书法", "de": "Kalligrafie", "id": "Kaligrafi" }
+    },
+    {
+      "id": "cinema-theater",
+      "category": "culture",
+      "civilian": { "en": "Movie Theater", "zh-CN": "电影院", "de": "Kino", "id": "Bioskop" },
+      "undercover": { "en": "Stage Theater", "zh-CN": "话剧院", "de": "Schauspielhaus", "id": "Teater Panggung" }
     }
   ]
 }
