@@ -19,6 +19,7 @@ interface InvitationRow {
   location_lng: number | null;
   location_display_name: string | null;
   location_city: string;
+  location_i18n: string | null;
   welcome_message_json: string;
   custom_note_html: string;
   expires_at: string | null;
@@ -52,6 +53,9 @@ function mapInvitation(row: InvitationRow): InvitationEntity {
     locationLng: row.location_lng ?? null,
     locationDisplayName: row.location_display_name ?? null,
     locationCity: row.location_city ?? "",
+    locationI18n: row.location_i18n
+      ? (JSON.parse(row.location_i18n) as InvitationEntity["locationI18n"])
+      : {},
     welcomeMessage: JSON.parse(row.welcome_message_json) as LocalizedTextMap,
     customNoteHtml: row.custom_note_html ?? "",
     expiresAt: row.expires_at,
@@ -89,6 +93,7 @@ export class SqliteInvitationStore {
     locationLng: number | null;
     locationDisplayName: string | null;
     locationCity: string;
+    locationI18n: InvitationEntity["locationI18n"];
     welcomeMessage: LocalizedTextMap;
     customNoteHtml: string;
     expiresAt: string | null;
@@ -99,9 +104,9 @@ export class SqliteInvitationStore {
       .prepare(
         `INSERT INTO invitations (
           id, code, host_user_id, event_title_json, event_time_utc, location,
-          location_lat, location_lng, location_display_name, location_city,
+          location_lat, location_lng, location_display_name, location_city, location_i18n,
           welcome_message_json, custom_note_html, expires_at, is_active, schema_version, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 3, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 3, ?)`
       )
       .run(
         id,
@@ -114,6 +119,7 @@ export class SqliteInvitationStore {
         input.locationLng,
         input.locationDisplayName,
         input.locationCity,
+        JSON.stringify(input.locationI18n),
         JSON.stringify(input.welcomeMessage),
         input.customNoteHtml,
         input.expiresAt,

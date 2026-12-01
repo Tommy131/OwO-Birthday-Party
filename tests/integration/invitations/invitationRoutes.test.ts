@@ -31,6 +31,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
         return ok([
           {
             shortLabel: `Marienplatz (${locale})`,
+            formatted: `Marienplatz 1, 80331 Munich (${locale})`,
             city: "Munich",
             displayName: `${query}, Marienplatz, Munich, Germany`,
             lat: 48.137154,
@@ -38,10 +39,17 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
           },
         ]);
       },
-      async reverse(lat, lng) {
+      async reverse(lat, lng, locale) {
+        const spelled = {
+          de: ["Sendlinger Straße 10, 80331 München, Bayern", "München"],
+          en: ["Sendlinger Straße 10, 80331 Munich, Bavaria, Germany", "Munich"],
+          "zh-CN": ["Sendlinger Straße 10, 80331 慕尼黑, 巴伐利亚州, 德国", "慕尼黑"],
+          id: ["Sendlinger Straße 10, 80331 Munich, Bavaria, Jerman", "Munich"],
+        }[locale];
         return ok({
-          shortLabel: "Sendlinger Str. 10, Munich",
-          city: "Munich",
+          shortLabel: spelled[0]!,
+          formatted: spelled[0]!,
+          city: spelled[1]!,
           displayName: "Sendlinger Str. 10, Altstadt, Munich, Germany",
           lat,
           lng,
@@ -114,7 +122,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
       headers: { cookie: hostCookie },
     });
     expect(reverseRes.statusCode).toBe(200);
-    expect(reverseRes.json().data.place.shortLabel).toBe("Sendlinger Str. 10, Munich");
+    expect(reverseRes.json().data.place.formatted).toBe("Sendlinger Straße 10, 80331 Munich, Bavaria, Germany");
 
     // 2. Host creates invitation with OSM coordinates
     const createRes = await built.fastify.inject({
@@ -134,6 +142,8 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
         locationLng: 11.573,
         locationDisplayName: "Sendlinger Str. 10, Altstadt, Munich, Germany",
         locationCity: "Munich",
+        localizeAddress: true,
+        localizeCity: true,
         welcomeMessage: {
           en: "Join us!",
           "zh-CN": "一起来玩！",
@@ -162,12 +172,27 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
       url: `/api/invitations/${inviteCode}`,
       headers: { cookie: guestCookie },
     });
-    expect(signedIn.json().data.view.address).toEqual({
-      location: "Sendlinger Str. 10, Munich",
+    // Everyone reads the address in their own language, written the way Germany writes it.
+    const inGerman = await built.fastify.inject({
+      method: "GET",
+      url: `/api/invitations/${inviteCode}?lang=de`,
+      headers: { cookie: guestCookie },
+    });
+    expect(inGerman.json().data.view.address).toEqual({
+      location: "Sendlinger Straße 10, 80331 München, Bayern",
       lat: 48.135,
       lng: 11.573,
-      displayName: "Sendlinger Str. 10, Altstadt, Munich, Germany",
+      displayName: null,
     });
+    expect(inGerman.json().data.view.locationCity).toBe("München");
+    expect(signedIn.json().data.view.address.location).toBe(
+      "Sendlinger Straße 10, 80331 Munich, Bavaria, Germany"
+    );
+    const inChinese = await built.fastify.inject({
+      method: "GET",
+      url: `/api/invitations/${inviteCode}?lang=zh-CN`,
+    });
+    expect(inChinese.json().data.view.locationCity).toBe("慕尼黑");
     // A forged cookie is not a sign-in.
     const forged = await built.fastify.inject({
       method: "GET",

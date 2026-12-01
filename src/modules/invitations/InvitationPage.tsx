@@ -58,7 +58,7 @@ export function InvitationPage({
   const loadInvitation = useCallback(async () => {
     setErrorMsg(null);
     const res = await apiFetch<{ view: PublicInvitation; myRsvp: RsvpRecord | null }>(
-      `/api/invitations/${encodeURIComponent(code)}`
+      `/api/invitations/${encodeURIComponent(code)}?lang=${encodeURIComponent(locale)}`
     );
     if (!res.ok) {
       setErrorMsg(errorText(locale, res.error));
@@ -193,9 +193,6 @@ export function InvitationPage({
               {address ? (
                 <>
                   <p className="invite-fact__value">{address.location}</p>
-                  {address.displayName && address.displayName !== address.location ? (
-                    <p className="invite-fact__note">{address.displayName}</p>
-                  ) : null}
                 </>
               ) : (
                 <>

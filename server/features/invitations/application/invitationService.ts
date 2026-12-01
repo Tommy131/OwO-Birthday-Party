@@ -3,8 +3,11 @@ import type { AppConfig } from "../../../framework/config.js";
 import { appError, err, ok, type Result } from "../../../framework/result.js";
 import type { AuthUser, SupportedLocale } from "../../auth/domain/types.js";
 import type { SqliteAuthStore } from "../../auth/infrastructure/sqliteAuthStore.js";
+import type { GeocodingPort } from "../domain/geocoding.js";
 import {
   addressFor,
+  cityFor,
+  type LocalizedPlace,
   generateInvitationCode,
   isInvitationExpired,
   type InvitationEntity,
@@ -23,6 +26,9 @@ export interface CreateInvitationInput {
   locationLng?: number | null | undefined;
   locationDisplayName?: string | null | undefined;
   locationCity: string;
+  /** The address text is the one the map suggested, so it may be re-read in other languages. */
+  localizeAddress?: boolean | undefined;
+  localizeCity?: boolean | undefined;
   welcomeMessage: LocalizedTextMap;
   customNoteHtml?: string | undefined;
   expiresAt?: string | null | undefined;
@@ -39,13 +45,34 @@ export class InvitationService {
   constructor(
     private readonly config: AppConfig,
     private readonly invitationStore: SqliteInvitationStore,
-    private readonly authStore: SqliteAuthStore
+    private readonly authStore: SqliteAuthStore,
+    private readonly geocoding?: GeocodingPort
   ) {}
 
-  createInvitation(
+  /** Reads the spot in all four languages; whatever the map cannot answer stays as typed. */
+  private async localizePlace(
+    input: CreateInvitationInput
+  ): Promise<InvitationEntity["locationI18n"]> {
+    const { locationLat: lat, locationLng: lng } = input;
+    const wanted = input.localizeAddress || input.localizeCity;
+    if (!this.geocoding || !wanted || lat == null || lng == null) return {};
+    const out: Partial<Record<SupportedLocale, LocalizedPlace>> = {};
+    for (const locale of ["de", "en", "zh-CN", "id"] as const) {
+      const res = await this.geocoding.reverse(lat, lng, locale);
+      if (!res.ok || !res.data) continue;
+      out[locale] = {
+        address: input.localizeAddress ? res.data.formatted : undefined,
+        city: input.localizeCity && res.data.city ? res.data.city : undefined,
+      };
+    }
+    return out;
+  }
+
+  async createInvitation(
     hostUser: AuthUser,
     input: CreateInvitationInput
-  ): Result<{ invitation: InvitationEntity; shareUrl: string }> {
+  ): Promise<Result<{ invitation: InvitationEntity; shareUrl: string }>> {
+    const locationI18n = await this.localizePlace(input);
     let code = generateInvitationCode();
     for (let attempt = 0; attempt < 5; attempt += 1) {
       if (!this.invitationStore.findByCode(code)) {
@@ -64,6 +91,7 @@ export class InvitationService {
       locationLng: input.locationLng ?? null,
       locationDisplayName: input.locationDisplayName?.trim() || null,
       locationCity: input.locationCity.trim(),
+      locationI18n,
       welcomeMessage: input.welcomeMessage,
       customNoteHtml: sanitizeRichHtml(input.customNoteHtml ?? ""),
       expiresAt: input.expiresAt ?? null,
@@ -77,7 +105,8 @@ export class InvitationService {
 
   getPublicInvitation(
     code: string,
-    currentUser: AuthUser | null
+    currentUser: AuthUser | null,
+    locale: SupportedLocale = "en"
   ): Result<{ view: PublicInvitationView; myRsvp: RsvpRecord | null }> {
     const invitation = this.invitationStore.findByCode(code);
     if (!invitation) {
@@ -96,8 +125,8 @@ export class InvitationService {
         code: invitation.code,
         eventTitle: invitation.eventTitle,
         eventTimeUtc: invitation.eventTimeUtc,
-        locationCity: invitation.locationCity,
-        address: addressFor(invitation, currentUser !== null),
+        locationCity: cityFor(invitation, locale),
+        address: addressFor(invitation, currentUser !== null, locale),
         welcomeMessage: invitation.welcomeMessage,
         customNoteHtml: invitation.customNoteHtml,
         isExpired: isInvitationExpired(invitation.expiresAt),

@@ -1,11 +1,16 @@
 import type { Logger } from "../../../framework/logger.js";
 import { appError, err, ok, type Result } from "../../../framework/result.js";
 import type { SupportedLocale } from "../../auth/domain/types.js";
+import { formatAddress, type StructuredAddress } from "../domain/addressFormat.js";
 import type { GeoPlace, GeocodingPort } from "../domain/geocoding.js";
 
 interface NominatimAddress {
   road?: string;
+  pedestrian?: string;
+  footway?: string;
   house_number?: string;
+  postcode?: string;
+  country_code?: string;
   city?: string;
   town?: string;
   village?: string;
@@ -35,6 +40,22 @@ function cityOf(address: NominatimAddress | undefined): string {
   );
 }
 
+function structuredOf(
+  item: { name?: string | undefined; address?: NominatimAddress | undefined }
+): StructuredAddress {
+  const a = item.address;
+  return {
+    name: item.name,
+    road: a?.road ?? a?.pedestrian ?? a?.footway,
+    houseNumber: a?.house_number,
+    postcode: a?.postcode,
+    city: cityOf(a),
+    state: a?.state,
+    country: a?.country,
+    countryCode: a?.country_code,
+  };
+}
+
 interface NominatimReverseItem {
   display_name?: string;
   lat?: string;
@@ -58,8 +79,17 @@ function toAcceptLanguage(locale: SupportedLocale): string {
 
 export class NominatimGeocodingClient implements GeocodingPort {
   private readonly baseUrl = "https://nominatim.openstreetmap.org";
+  /** The public server allows one request per second. */
+  private nextSlotAt = 0;
 
   constructor(private readonly logger: Logger) {}
+
+  private async waitForSlot(): Promise<void> {
+    const now = Date.now();
+    const at = Math.max(now, this.nextSlotAt);
+    this.nextSlotAt = at + 1100;
+    if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
+  }
 
   async search(query: string, locale: SupportedLocale): Promise<Result<GeoPlace[]>> {
     const q = query.trim();
@@ -72,7 +102,9 @@ export class NominatimGeocodingClient implements GeocodingPort {
       url.searchParams.set("format", "jsonv2");
       url.searchParams.set("limit", "6");
       url.searchParams.set("addressdetails", "1");
+      url.searchParams.set("accept-language", toAcceptLanguage(locale));
 
+      await this.waitForSlot();
       const res = await fetch(url.toString(), {
         headers: {
           "User-Agent": "OwO-Birthday-Party/0.1 (OpenStreetMap Nominatim Client)",
@@ -97,6 +129,9 @@ export class NominatimGeocodingClient implements GeocodingPort {
         places.push({
           displayName: item.display_name,
           shortLabel: item.name || item.display_name.split(",")[0] || item.display_name,
+          formatted:
+            formatAddress(structuredOf(item), locale) ||
+            item.display_name,
           city: cityOf(item.address),
           lat,
           lng,
@@ -130,7 +165,9 @@ export class NominatimGeocodingClient implements GeocodingPort {
       url.searchParams.set("lon", String(lng));
       url.searchParams.set("format", "jsonv2");
       url.searchParams.set("addressdetails", "1");
+      url.searchParams.set("accept-language", toAcceptLanguage(locale));
 
+      await this.waitForSlot();
       const res = await fetch(url.toString(), {
         headers: {
           "User-Agent": "OwO-Birthday-Party/0.1 (OpenStreetMap Nominatim Client)",
@@ -148,17 +185,12 @@ export class NominatimGeocodingClient implements GeocodingPort {
       if (!item.display_name) {
         return ok(null);
       }
-      const shortParts = [
-        item.name,
-        item.address?.road
-          ? `${item.address.road}${item.address.house_number ? ` ${item.address.house_number}` : ""}`
-          : undefined,
-        item.address?.city ?? item.address?.town ?? item.address?.village,
-      ].filter(Boolean);
+      const formatted = formatAddress(structuredOf(item), locale) || item.display_name;
 
       return ok({
         displayName: item.display_name,
-        shortLabel: shortParts.join(", ") || item.display_name,
+        shortLabel: formatted,
+        formatted,
         city: cityOf(item.address),
         lat: Number(item.lat ?? lat),
         lng: Number(item.lon ?? lng),

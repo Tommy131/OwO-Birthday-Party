@@ -20,6 +20,8 @@ const createInvitationSchema = z.object({
   locationLng: z.number().min(-180).max(180).nullable().optional(),
   locationDisplayName: z.string().max(400).nullable().optional(),
   locationCity: z.string().trim().min(1).max(80),
+  localizeAddress: z.boolean().optional(),
+  localizeCity: z.boolean().optional(),
   welcomeMessage: localizedTextSchema,
   customNoteHtml: z.string().max(8000).optional(),
   expiresAt: z.string().datetime().nullable().optional(),
@@ -85,7 +87,8 @@ export function registerInvitationRoutes(
   app.get("/api/invitations/:code", async (request, reply) => {
     const { code } = request.params as { code: string };
     const currentUser = auth.resolveUserFromCookieHeader(request.headers.cookie);
-    const res = service.getPublicInvitation(code, currentUser);
+    const lang = (request.query as { lang?: string }).lang;
+    const res = service.getPublicInvitation(code, currentUser, normalizeLocale(lang));
     if (!res.ok) {
       return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
     }
@@ -107,7 +110,7 @@ export function registerInvitationRoutes(
           },
         });
       }
-      const res = service.createInvitation(request.authUser!, parsed.data);
+      const res = await service.createInvitation(request.authUser!, parsed.data);
       if (!res.ok) {
         return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
       }

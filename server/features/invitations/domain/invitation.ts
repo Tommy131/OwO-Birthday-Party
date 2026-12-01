@@ -16,12 +16,19 @@ export interface InvitationEntity {
   locationDisplayName: string | null;
   /** The only part of the address that anonymous visitors may see. */
   locationCity: string;
+  /** Address and city re-read from the map in each language (only where they were not typed). */
+  locationI18n: Partial<Record<SupportedLocale, LocalizedPlace>>;
   welcomeMessage: LocalizedTextMap;
   customNoteHtml: string;
   expiresAt: string | null;
   isActive: boolean;
   schemaVersion: number;
   createdAt: string;
+}
+
+export interface LocalizedPlace {
+  address?: string | undefined;
+  city?: string | undefined;
 }
 
 export interface RsvpRecord {
@@ -47,16 +54,22 @@ export interface InvitationAddress {
 /** Detailed address data leaves the server only for signed-in viewers. */
 export function addressFor(
   invitation: InvitationEntity,
-  signedIn: boolean
+  signedIn: boolean,
+  locale: SupportedLocale
 ): InvitationAddress | null {
   return signedIn
     ? {
-        location: invitation.location,
+        location: invitation.locationI18n[locale]?.address || invitation.location,
         lat: invitation.locationLat,
         lng: invitation.locationLng,
-        displayName: invitation.locationDisplayName,
+        // The raw map label is in whichever language the host happened to use.
+        displayName: null,
       }
     : null;
+}
+
+export function cityFor(invitation: InvitationEntity, locale: SupportedLocale): string {
+  return invitation.locationI18n[locale]?.city || invitation.locationCity;
 }
 
 export interface PublicInvitationView {

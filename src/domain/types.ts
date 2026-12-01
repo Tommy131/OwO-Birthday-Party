@@ -20,6 +20,8 @@ export interface PublicSetupStatus {
 export interface GeoPlace {
   displayName: string;
   shortLabel: string;
+  /** In the order the country writes it, in the requested language. */
+  formatted: string;
   city: string;
   lat: number;
   lng: number;

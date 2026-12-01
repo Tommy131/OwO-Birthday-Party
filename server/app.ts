@@ -97,8 +97,8 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const authMiddleware = createAuthMiddleware(config, oidcService);
 
   const invitationStore = new SqliteInvitationStore(db);
-  const invitationService = new InvitationService(config, invitationStore, authStore);
   const geocodingPort = deps.geocodingPort ?? new NominatimGeocodingClient(logger);
+  const invitationService = new InvitationService(config, invitationStore, authStore, geocodingPort);
 
   const roomStore = new SqliteRoomStore(db);
   const roomService = new RoomService(roomStore);

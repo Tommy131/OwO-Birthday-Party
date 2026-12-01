@@ -43,6 +43,8 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
   const [selectedLocation, setSelectedLocation] = useState<SelectedLocationValue>({
     location: "",
     city: "",
+    autoLocation: null,
+    autoCity: null,
     lat: null,
     lng: null,
     displayName: null,
@@ -107,6 +109,12 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
           eventTimeUtc: new Date(eventTimeLocal).toISOString(),
           location: selectedLocation.location,
           locationCity: selectedLocation.city.trim(),
+          // Still the map's own wording: each guest may read it in their language.
+          localizeAddress:
+            selectedLocation.lat !== null &&
+            selectedLocation.location === selectedLocation.autoLocation,
+          localizeCity:
+            selectedLocation.lat !== null && selectedLocation.city === selectedLocation.autoCity,
           locationLat: selectedLocation.lat,
           locationLng: selectedLocation.lng,
           locationDisplayName: selectedLocation.displayName,
@@ -284,7 +292,7 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                     {formatDateTime(locale, entry.invitation.eventTimeUtc)}
                   </p>
                   <p className="party-muted">
-                    {entry.invitation.locationDisplayName || entry.invitation.location}
+                    {entry.invitation.location}
                   </p>
                   <p className="party-muted">
                     {t("hostInvite.publicCity", {
@@ -374,7 +382,7 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
           </div>
           <div>
             <strong>{t("invite.where")}:</strong>{" "}
-            {selectedLocation.displayName || selectedLocation.location}
+            {selectedLocation.location}
           </div>
           <div>{t("hostInvite.publicCity", { city: selectedLocation.city })}</div>
           <div>

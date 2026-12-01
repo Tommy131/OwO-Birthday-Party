@@ -11,6 +11,9 @@ export interface SelectedLocationValue {
   lng: number | null;
   displayName: string | null;
   city: string;
+  /** What the map last suggested; text still equal to it may be re-read in other languages. */
+  autoLocation: string | null;
+  autoCity: string | null;
 }
 
 interface OsmLocationPickerProps {
@@ -76,6 +79,8 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
           latestValueRef.current.location ||
           `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
         city: latestValueRef.current.city,
+        autoLocation: latestValueRef.current.autoLocation,
+        autoCity: latestValueRef.current.autoCity,
         lat,
         lng,
         displayName: latestValueRef.current.displayName,
@@ -85,7 +90,9 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
     if (res.data.place) {
       suppressSearchRef.current = true;
       latestOnChangeRef.current({
-        location: res.data.place.displayName || res.data.place.shortLabel,
+        location: res.data.place.formatted,
+        autoLocation: res.data.place.formatted,
+        autoCity: res.data.place.city,
         city: res.data.place.city,
         lat: res.data.place.lat,
         lng: res.data.place.lng,
@@ -95,6 +102,8 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
       suppressSearchRef.current = true;
       latestOnChangeRef.current({
         location: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+        autoLocation: null,
+        autoCity: null,
         city: "",
         lat,
         lng,
@@ -171,7 +180,9 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
     setGeoWarning(null);
     placeMarker(place.lat, place.lng, true);
     onChange({
-      location: place.displayName || place.shortLabel,
+      location: place.formatted,
+      autoLocation: place.formatted,
+      autoCity: place.city,
       city: place.city,
       lat: place.lat,
       lng: place.lng,
@@ -252,7 +263,7 @@ export function OsmLocationPicker({ locale, value, onChange }: OsmLocationPicker
                 className="party-osm-suggestion-btn"
                 onClick={() => handleSelectPlace(place)}
               >
-                {place.displayName}
+                {place.formatted}
               </button>
             </li>
           ))}
