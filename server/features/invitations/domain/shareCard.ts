@@ -1,7 +1,7 @@
 /**
  * The few lines a link preview (WhatsApp, Telegram, iMessage, Slack…) shows for an invitation.
  * Crawlers do not run scripts, so the server writes these into the page head. Only what an
- * anonymous visitor may see goes in: title, welcome text, date and city — never the address.
+ * anonymous visitor may see goes in: title, the host's note, date and city — never the address.
  */
 import type { SupportedLocale } from "../../auth/domain/types.js";
 import { pickLocalizedText, type PublicInvitationView } from "./invitation.js";
@@ -26,6 +26,21 @@ const escapeAttr = (value: string): string =>
 const truncate = (value: string, max: number): string =>
   value.length <= max ? value : `${value.slice(0, max - 1).trimEnd()}…`;
 
+/** The text of the host's (already sanitized) rich note, on one line. */
+export function plainText(html: string): string {
+  return html
+    .replace(/<\/(p|li|h[1-6]|blockquote|div)>|<br\s*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&amp;", "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function describeInvitation(
   view: PublicInvitationView,
   locale: SupportedLocale
@@ -38,8 +53,8 @@ export function describeInvitation(
   const facts = [`🗓 ${date}`, view.locationCity ? `📍 ${view.locationCity}` : ""]
     .filter(Boolean)
     .join(" · ");
-  const welcome = truncate(pickLocalizedText(view.welcomeMessage, locale).replace(/\s+/g, " "), 110);
-  return { title: truncate(title, 90), description: `${facts}\n${welcome}`.trim() };
+  const note = truncate(plainText(view.customNoteHtml), 110);
+  return { title: truncate(title, 90), description: `${facts}\n${note}`.trim() };
 }
 
 export function renderShareHead(

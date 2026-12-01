@@ -311,7 +311,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
         locationLat: 48.76,
         locationLng: 11.42,
         locationCity: "Ingolstadt",
-        welcomeMessage: { en: "Come!", "zh-CN": "来！", de: "Komm vorbei!", id: "Ayo!" },
+        customNoteHtml: "<p>Bring <strong>cake</strong> &amp; a smile!</p><ul><li>Dress: casual</li></ul>",
       },
     });
     const code = created.json().data.invitation.code as string;
@@ -322,6 +322,7 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
     expect(german.body).toContain('<meta property="og:title" content="Mias 30. Geburtstag" />');
     expect(german.body).toContain("Samstag, 5. Dezember 2026");
     expect(german.body).toContain("Ingolstadt");
+    expect(german.body).toContain("Bring cake &amp; a smile! Dress: casual");
     expect(german.body).toContain(`content="http://127.0.0.1:3000/og-invite.jpg"`);
     expect(german.body).toContain('content="http://127.0.0.1:3000/invite/' + code + '?lang=de"');
     expect(german.body).toContain('name="twitter:card" content="summary_large_image"');

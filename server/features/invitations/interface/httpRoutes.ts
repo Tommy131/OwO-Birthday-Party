@@ -22,7 +22,8 @@ const createInvitationSchema = z.object({
   locationCity: z.string().trim().min(1).max(80),
   localizeAddress: z.boolean().optional(),
   localizeCity: z.boolean().optional(),
-  welcomeMessage: localizedTextSchema,
+  // Retired: the host's note replaced it. Old clients may still send it; it is ignored.
+  welcomeMessage: localizedTextSchema.optional(),
   customNoteHtml: z.string().max(8000).optional(),
   expiresAt: z.string().datetime().nullable().optional(),
 });

@@ -29,7 +29,7 @@ export interface CreateInvitationInput {
   /** The address text is the one the map suggested, so it may be re-read in other languages. */
   localizeAddress?: boolean | undefined;
   localizeCity?: boolean | undefined;
-  welcomeMessage: LocalizedTextMap;
+  welcomeMessage?: LocalizedTextMap | undefined;
   customNoteHtml?: string | undefined;
   expiresAt?: string | null | undefined;
 }
@@ -92,7 +92,7 @@ export class InvitationService {
       locationDisplayName: input.locationDisplayName?.trim() || null,
       locationCity: input.locationCity.trim(),
       locationI18n,
-      welcomeMessage: input.welcomeMessage,
+      welcomeMessage: { de: "", en: "", "zh-CN": "", id: "" },
       customNoteHtml: sanitizeRichHtml(input.customNoteHtml ?? ""),
       expiresAt: input.expiresAt ?? null,
     });
@@ -127,7 +127,6 @@ export class InvitationService {
         eventTimeUtc: invitation.eventTimeUtc,
         locationCity: cityFor(invitation, locale),
         address: addressFor(invitation, currentUser !== null, locale),
-        welcomeMessage: invitation.welcomeMessage,
         customNoteHtml: invitation.customNoteHtml,
         isExpired: isInvitationExpired(invitation.expiresAt),
         isActive: invitation.isActive,

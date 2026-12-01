@@ -154,7 +154,8 @@ export function InvitationPage({
   }
 
   const title = defaultLocalizer.pick(view.eventTitle, locale);
-  const welcome = defaultLocalizer.pick(view.welcomeMessage, locale);
+  const note = sanitizeRichHtml(view.customNoteHtml);
+  const noteText = note.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   const when = formatDateTime(locale, view.eventTimeUtc);
   const { address } = view;
 
@@ -165,7 +166,7 @@ export function InvitationPage({
           locale={locale}
           code={view.code}
           title={title}
-          welcome={welcome}
+          message={noteText}
           when={when}
           city={view.locationCity}
           onDone={closeLetter}
@@ -187,7 +188,6 @@ export function InvitationPage({
         <header className="invite-sheet__header">
           <span className="invite-sheet__eyebrow">{t("invite.pageTitle")}</span>
           <h1 className="invite-sheet__title">{title}</h1>
-          <p className="invite-sheet__welcome">{welcome}</p>
         </header>
 
         <div className="invite-facts">
@@ -231,10 +231,10 @@ export function InvitationPage({
           />
         ) : null}
 
-        {view.customNoteHtml ? (
+        {note ? (
           <div
             className="rich-note-rendered invite-sheet__note"
-            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(view.customNoteHtml) }}
+            dangerouslySetInnerHTML={{ __html: note }}
           />
         ) : null}
 

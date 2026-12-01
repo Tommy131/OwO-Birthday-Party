@@ -50,7 +50,8 @@ interface EnvelopeIntroProps {
   locale: SupportedLocale;
   code: string;
   title: string;
-  welcome: string;
+  /** First lines of the host's note; empty when there is none. */
+  message: string;
   when: string;
   city: string;
   onDone: () => void;
@@ -62,7 +63,7 @@ export function EnvelopeIntro({
   locale,
   code,
   title,
-  welcome,
+  message,
   when,
   city,
   onDone,
@@ -146,7 +147,7 @@ export function EnvelopeIntro({
             <strong className="unfold__title">{title}</strong>
           </div>
           <div className="unfold__panel unfold__panel--middle">
-            <p className="unfold__welcome">{welcome}</p>
+            <p className="unfold__welcome">{message || t("invite.letterTo")}</p>
           </div>
           <div className="unfold__panel unfold__panel--bottom">
             <span>🗓 {when}</span>

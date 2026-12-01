@@ -345,11 +345,6 @@
   overflow-wrap: anywhere;
 }
 
-.invite-sheet__welcome {
-  margin: 0;
-  max-width: 46ch;
-  color: var(--color-text-secondary);
-}
 
 .invite-facts {
   display: grid;

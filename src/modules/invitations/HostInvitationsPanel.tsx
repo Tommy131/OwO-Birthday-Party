@@ -51,7 +51,6 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
   });
   const [eventTimeLocal, setEventTimeLocal] = useState("");
   const [titles, setTitles] = useState(() => defaultTexts("hostInvite.defaultTitle"));
-  const [welcomes, setWelcomes] = useState(() => defaultTexts("hostInvite.defaultWelcome"));
   const [textLocale, setTextLocale] = useState<SupportedLocale>(locale);
   const [customNoteHtml, setCustomNoteHtml] = useState("");
   const [copied, setCopied] = useState<{ code: string; ok: boolean } | null>(null);
@@ -81,7 +80,7 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
   }, [loadList]);
 
   const textsComplete = SUPPORTED_LOCALES.every(
-    ({ code }) => titles[code].trim() && welcomes[code].trim()
+    ({ code }) => titles[code].trim()
   );
 
   const handleRequestCreate = (e: FormEvent) => {
@@ -118,7 +117,6 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
           locationLat: selectedLocation.lat,
           locationLng: selectedLocation.lng,
           locationDisplayName: selectedLocation.displayName,
-          welcomeMessage: welcomes,
           customNoteHtml: sanitizeRichHtml(customNoteHtml),
         }),
       }
@@ -207,20 +205,6 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                 maxLength={120}
                 value={titles[textLocale]}
                 onChange={(e) => setTitles((prev) => ({ ...prev, [textLocale]: e.target.value }))}
-              />
-            </div>
-            <div className="party-field">
-              <label htmlFor="invite-welcome" className="party-label">
-                {t("hostInvite.welcomeLabel")}
-              </label>
-              <textarea
-                id="invite-welcome"
-                className="party-textarea"
-                maxLength={400}
-                value={welcomes[textLocale]}
-                onChange={(e) =>
-                  setWelcomes((prev) => ({ ...prev, [textLocale]: e.target.value }))
-                }
               />
             </div>
           </fieldset>

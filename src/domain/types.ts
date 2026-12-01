@@ -51,7 +51,6 @@ export interface PublicInvitation {
   locationCity: string;
   /** `null` until the viewer is signed in. */
   address: InvitationAddress | null;
-  welcomeMessage: LocalizedTextMap;
   customNoteHtml: string;
   isExpired: boolean;
   isActive: boolean;
