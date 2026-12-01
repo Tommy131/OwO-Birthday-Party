@@ -110,6 +110,14 @@ export class SqliteAuthStore {
     return rows.map(mapUser);
   }
 
+  /** The picture address the SSO sent for this user, if any. */
+  getAvatarSource(userId: string): string | null {
+    const row = this.db.prepare("SELECT avatar_url FROM users WHERE id = ?").get(userId) as
+      | { avatar_url: string | null }
+      | undefined;
+    return row?.avatar_url ?? null;
+  }
+
   countUsers(): number {
     const row = this.db.prepare("SELECT COUNT(*) as total FROM users").get() as { total: number };
     return row.total;

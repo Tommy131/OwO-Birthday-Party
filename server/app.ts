@@ -11,6 +11,8 @@ import { OidcService } from "./features/auth/application/oidcService.js";
 import type { OidcAuthPort } from "./features/auth/domain/types.js";
 import { OidcHttpClient } from "./features/auth/infrastructure/oidcHttpClient.js";
 import { SqliteAuthStore } from "./features/auth/infrastructure/sqliteAuthStore.js";
+import { originOf } from "./features/auth/domain/avatar.js";
+import { registerAvatarRoutes, type AvatarFetch } from "./features/auth/interface/avatarRoutes.js";
 import { createAuthMiddleware, registerAuthRoutes } from "./features/auth/interface/httpRoutes.js";
 import { injectShareHead, previewLocale, renderShareHead } from "./features/invitations/domain/shareCard.js";
 import type { EnvFactory } from "./features/party-games/application/partyGameService.js";
@@ -59,6 +61,8 @@ export interface AppDependencies {
   staticDir?: string | undefined;
   /** Clock and dice of the games; tests use it to skip waiting. */
   gameEnv?: EnvFactory | undefined;
+  /** How avatars on the SSO host are fetched; tests replace it. */
+  avatarFetch?: AvatarFetch | undefined;
 }
 
 export interface BuiltApp {
@@ -112,7 +116,8 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const invitationService = new InvitationService(config, invitationStore, authStore, geocodingPort);
 
   const gameStore = new SqliteGameStore(db);
-  const roomStore = new SqliteRoomStore(db);
+  const issuerOrigin = originOf(config.oidcIssuerUrl);
+  const roomStore = new SqliteRoomStore(db, issuerOrigin);
   const roomService = new RoomService(roomStore, (roomId) => gameStore.listMemberActiveGames(roomId));
 
   const realtimeHub = new RealtimeHub(logger);
@@ -236,6 +241,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   registerAuthRoutes(fastify, config, oidcService, authMiddleware, (userId) =>
     realtimeHub.disconnectEverywhere(userId)
   );
+  registerAvatarRoutes(fastify, authStore, authMiddleware, issuerOrigin, deps.avatarFetch);
   registerInvitationRoutes(fastify, invitationService, authMiddleware, geocodingPort);
   registerRoomRoutes(fastify, roomService, authMiddleware, realtimeHub, settingsStore, {
     onClosed: (room) => partyGameService.releaseRoom(room.id),

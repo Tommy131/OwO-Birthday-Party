@@ -1,3 +1,4 @@
+import { publicAvatarUrl } from "../../auth/domain/avatar.js";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { SupportedLocale, UserRole } from "../../auth/domain/types.js";
@@ -18,6 +19,7 @@ interface MemberJoinedRow {
   username: string;
   display_name: string;
   avatar_url: string | null;
+  updated_at: string;
   role: UserRole;
   preferred_locale: SupportedLocale;
   joined_at: string;
@@ -36,7 +38,11 @@ function mapRoom(row: RoomRow): RoomEntity {
 }
 
 export class SqliteRoomStore {
-  constructor(private readonly db: DatabaseSync) {}
+  /** `issuerOrigin` lets member pictures stored on the SSO host be served through this app. */
+  constructor(
+    private readonly db: DatabaseSync,
+    private readonly issuerOrigin: string | null = null
+  ) {}
 
   createRoom(input: { code: string; name: string; hostUserId: string }): RoomEntity {
     const id = randomUUID();
@@ -120,7 +126,7 @@ export class SqliteRoomStore {
   listMembers(roomId: string): RoomMemberView[] {
     const rows = this.db
       .prepare(
-        `SELECT rm.user_id, u.username, u.display_name, u.avatar_url, u.role, u.preferred_locale, rm.joined_at
+        `SELECT rm.user_id, u.username, u.display_name, u.avatar_url, u.updated_at, u.role, u.preferred_locale, rm.joined_at
          FROM room_members rm
          JOIN users u ON u.id = rm.user_id
          WHERE rm.room_id = ?
@@ -131,7 +137,7 @@ export class SqliteRoomStore {
       userId: r.user_id,
       username: r.username,
       displayName: r.display_name,
-      avatarUrl: r.avatar_url,
+      avatarUrl: publicAvatarUrl(r.user_id, r.avatar_url, r.updated_at, this.issuerOrigin),
       role: r.role,
       preferredLocale: r.preferred_locale,
       joinedAt: r.joined_at,

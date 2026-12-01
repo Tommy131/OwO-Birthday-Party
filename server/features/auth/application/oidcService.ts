@@ -161,6 +161,11 @@ export class OidcService {
         }
       }
 
+      this.logger.info("SSO login profile picture", {
+        provided: avatarUrl !== null,
+        claimPresent: Boolean(claims.picture),
+      });
+
       const settings = this.settingsStore?.getSettings();
       const firstUserOnlyAdmin = settings?.firstUserOnlyAdmin ?? true;
       const normalizedUsername = username.trim().toLowerCase();

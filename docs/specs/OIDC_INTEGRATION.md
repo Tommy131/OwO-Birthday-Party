@@ -39,3 +39,7 @@
 ## 头像（picture 声明）
 
 `profile` scope 下 SSO 可返回 `picture`（ID Token 或 userinfo）。服务端只保存 `https:` 地址（≤500 字符，不含账号口令），登录时刷新，SSO 不再提供则清空，存于 `users.avatar_url`（Schema v14）。前端按“SSO 头像 → 游戏资产头像（仅本人看到自己的角色牌，其他玩家显示通用牌背）→ 用户名首字母”依次回退；图片加载失败同样回退。
+
+### SSO 头像地址与代理
+
+SSO 的 `picture` 给出 `https://<sso>/assets/avatars/<uuid>`，但该公网路径返回的是 SSO 前端页面（HTML），真正出图的 `/bff/assets/avatars/<uuid>` 又带 `Cross-Origin-Resource-Policy: same-origin`，别的网站无法直接嵌入。因此本应用对位于 SSO 主机上的头像由服务端代取并从本站提供：`GET /api/avatars/:userId`（需登录，仅抓取 SSO 主机的该路径、只转发 ≤2 MB 的 png/jpeg/webp/gif、不跟随重定向）。其它 https 头像保持原地址直接加载。成员列表里的 `avatarUrl` 已是最终可用地址。
