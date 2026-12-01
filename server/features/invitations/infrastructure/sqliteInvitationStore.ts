@@ -139,6 +139,14 @@ export class SqliteInvitationStore {
     return row ? mapInvitation(row) : null;
   }
 
+  /** Party dates of every invitation that is still live. */
+  listActiveEventTimes(): string[] {
+    const rows = this.db
+      .prepare("SELECT event_time_utc FROM invitations WHERE is_active = 1")
+      .all() as unknown as Array<{ event_time_utc: string }>;
+    return rows.map((row) => row.event_time_utc);
+  }
+
   listByHost(hostUserId: string): InvitationEntity[] {
     const rows = this.db
       .prepare("SELECT * FROM invitations WHERE host_user_id = ? ORDER BY created_at DESC")

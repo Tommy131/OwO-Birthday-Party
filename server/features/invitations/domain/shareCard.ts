@@ -5,9 +5,8 @@
  */
 import type { SupportedLocale } from "../../auth/domain/types.js";
 import { pickLocalizedText, type PublicInvitationView } from "./invitation.js";
+import { PARTY_TIME_ZONE } from "./partyTime.js";
 
-/** The hosts live in Germany; the preview shows the date there (no clock time, to stay safe). */
-const PARTY_TIME_ZONE = "Europe/Berlin";
 
 const OG_LOCALE: Record<SupportedLocale, string> = {
   en: "en_US",

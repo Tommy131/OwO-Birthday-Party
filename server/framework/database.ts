@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { stripPlaceholderTranslations } from "../features/photo-wall/domain/photo.js";
 
-export const CURRENT_SCHEMA_VERSION = 10;
+export const CURRENT_SCHEMA_VERSION = 11;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -269,6 +269,8 @@ export function migrateDatabase(db: DatabaseSync): void {
   ensureColumn(db, "system_settings", "cake_time_utc", "TEXT");
   // v10: the address in every language, so each guest reads it in theirs
   ensureColumn(db, "invitations", "location_i18n", "TEXT");
+  // v11: who may use the living-room screen besides the hosts
+  ensureColumn(db, "system_settings", "tv_user_ids", "TEXT");
 
   removePlaceholderTranslations(db);
 

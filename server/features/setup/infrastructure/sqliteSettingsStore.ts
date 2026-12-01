@@ -58,6 +58,25 @@ export class SqliteSettingsStore {
       .run(cakeTimeUtc);
   }
 
+  /** Guests (besides the hosts) who may use the shared living-room screen. */
+  getTvUserIds(): string[] {
+    const row = this.db.prepare("SELECT tv_user_ids FROM system_settings WHERE id = 1").get() as
+      | { tv_user_ids: string | null }
+      | undefined;
+    try {
+      const parsed: unknown = row?.tv_user_ids ? JSON.parse(row.tv_user_ids) : [];
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+
+  setTvUserIds(userIds: string[]): void {
+    this.db
+      .prepare("UPDATE system_settings SET tv_user_ids = ? WHERE id = 1")
+      .run(JSON.stringify(userIds));
+  }
+
   saveSetup(input: UpdateSetupInput, markCompleted = true): SystemSettings {
     const now = new Date().toISOString();
     this.db

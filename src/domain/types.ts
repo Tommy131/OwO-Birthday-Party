@@ -49,8 +49,11 @@ export interface PublicInvitation {
   eventTitle: LocalizedTextMap;
   eventTimeUtc: string;
   locationCity: string;
-  /** `null` until the viewer is signed in. */
+  /** `null` unless the viewer is a confirmed guest on or after the party day. */
   address: InvitationAddress | null;
+  addressAccess: "visible" | "sign_in" | "confirm" | "wait";
+  /** When confirmed guests start to see the address (ISO). */
+  addressUnlockAt: string;
   customNoteHtml: string;
   isExpired: boolean;
   isActive: boolean;

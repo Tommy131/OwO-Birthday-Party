@@ -5,7 +5,9 @@ import type { AuthUser, SupportedLocale } from "../../auth/domain/types.js";
 import type { SqliteAuthStore } from "../../auth/infrastructure/sqliteAuthStore.js";
 import type { GeocodingPort } from "../domain/geocoding.js";
 import {
+  addressAccessFor,
   addressFor,
+  addressUnlockMs,
   cityFor,
   type LocalizedPlace,
   generateInvitationCode,
@@ -106,7 +108,8 @@ export class InvitationService {
   getPublicInvitation(
     code: string,
     currentUser: AuthUser | null,
-    locale: SupportedLocale = "en"
+    locale: SupportedLocale = "en",
+    nowMs: number = Date.now()
   ): Result<{ view: PublicInvitationView; myRsvp: RsvpRecord | null }> {
     const invitation = this.invitationStore.findByCode(code);
     if (!invitation) {
@@ -120,13 +123,25 @@ export class InvitationService {
       ? this.invitationStore.findUserRsvp(invitation.id, currentUser.id)
       : null;
 
+    const access = addressAccessFor(
+      invitation,
+      {
+        signedIn: currentUser !== null,
+        isHost: currentUser?.role === "host",
+        attending: myRsvp?.status === "attending",
+      },
+      nowMs
+    );
+
     return ok({
       view: {
         code: invitation.code,
         eventTitle: invitation.eventTitle,
         eventTimeUtc: invitation.eventTimeUtc,
         locationCity: cityFor(invitation, locale),
-        address: addressFor(invitation, currentUser !== null, locale),
+        address: addressFor(invitation, access, locale),
+        addressAccess: access,
+        addressUnlockAt: new Date(addressUnlockMs(invitation)).toISOString(),
         customNoteHtml: invitation.customNoteHtml,
         isExpired: isInvitationExpired(invitation.expiresAt),
         isActive: invitation.isActive,

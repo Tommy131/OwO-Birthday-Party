@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { SupportedLocale } from "../../auth/domain/types.js";
+import { startOfDayMs } from "./partyTime.js";
 
 export type LocalizedTextMap = Record<SupportedLocale, string>;
 export type RsvpStatus = "attending" | "maybe" | "declined";
@@ -51,13 +52,42 @@ export interface InvitationAddress {
   displayName: string | null;
 }
 
-/** Detailed address data leaves the server only for signed-in viewers. */
+/**
+ * Why a viewer does or does not get the street address:
+ * - `sign_in`: not signed in; `confirm`: has not said they are coming;
+ * - `wait`: coming, but the party day has not begun; `visible`: may read it.
+ */
+export type AddressAccess = "visible" | "sign_in" | "confirm" | "wait";
+
+export interface AddressViewer {
+  signedIn: boolean;
+  isHost: boolean;
+  attending: boolean;
+}
+
+/** From 00:00 on the day of the party (Berlin time) confirmed guests may see the address. */
+export function addressUnlockMs(invitation: InvitationEntity): number {
+  return startOfDayMs(invitation.eventTimeUtc);
+}
+
+export function addressAccessFor(
+  invitation: InvitationEntity,
+  viewer: AddressViewer,
+  nowMs: number
+): AddressAccess {
+  if (!viewer.signedIn) return "sign_in";
+  if (viewer.isHost) return "visible";
+  if (!viewer.attending) return "confirm";
+  return nowMs >= addressUnlockMs(invitation) ? "visible" : "wait";
+}
+
+/** Detailed address data leaves the server only when the viewer is allowed to read it. */
 export function addressFor(
   invitation: InvitationEntity,
-  signedIn: boolean,
+  access: AddressAccess,
   locale: SupportedLocale
 ): InvitationAddress | null {
-  return signedIn
+  return access === "visible"
     ? {
         location: invitation.locationI18n[locale]?.address || invitation.location,
         lat: invitation.locationLat,
@@ -77,8 +107,11 @@ export interface PublicInvitationView {
   eventTitle: LocalizedTextMap;
   eventTimeUtc: string;
   locationCity: string;
-  /** Street-level address: `null` until the viewer is signed in. */
+  /** Street-level address: `null` unless `addressAccess` is `visible`. */
   address: InvitationAddress | null;
+  addressAccess: AddressAccess;
+  /** When confirmed guests start to see the address (ISO). */
+  addressUnlockAt: string;
   customNoteHtml: string;
   isExpired: boolean;
   isActive: boolean;

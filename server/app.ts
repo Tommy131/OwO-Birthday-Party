@@ -13,6 +13,8 @@ import { OidcHttpClient } from "./features/auth/infrastructure/oidcHttpClient.js
 import { SqliteAuthStore } from "./features/auth/infrastructure/sqliteAuthStore.js";
 import { createAuthMiddleware, registerAuthRoutes } from "./features/auth/interface/httpRoutes.js";
 import { injectShareHead, previewLocale, renderShareHead } from "./features/invitations/domain/shareCard.js";
+import { AccessService } from "./features/access/application/accessService.js";
+import { registerAccessGuard, registerAccessRoutes } from "./features/access/interface/httpRoutes.js";
 import { InvitationService } from "./features/invitations/application/invitationService.js";
 import type { GeocodingPort } from "./features/invitations/domain/geocoding.js";
 import { NominatimGeocodingClient } from "./features/invitations/infrastructure/nominatimClient.js";
@@ -207,6 +209,10 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     },
   }));
 
+  const accessService = new AccessService(invitationStore, settingsStore, authStore);
+  // Hooks only reach routes registered after them.
+  registerAccessGuard(fastify, accessService, authMiddleware);
+  registerAccessRoutes(fastify, accessService, authMiddleware);
   registerSetupRoutes(fastify, setupService, authMiddleware);
   registerCountdownRoutes(fastify, settingsStore, authMiddleware, realtimeHub);
   registerAuthRoutes(fastify, config, oidcService, authMiddleware);

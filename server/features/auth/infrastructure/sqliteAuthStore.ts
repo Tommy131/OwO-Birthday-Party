@@ -101,6 +101,13 @@ export class SqliteAuthStore {
     };
   }
 
+  listUsers(): AuthUser[] {
+    const rows = this.db
+      .prepare("SELECT * FROM users ORDER BY display_name COLLATE NOCASE")
+      .all() as unknown as UserRow[];
+    return rows.map(mapUser);
+  }
+
   countUsers(): number {
     const row = this.db.prepare("SELECT COUNT(*) as total FROM users").get() as { total: number };
     return row.total;

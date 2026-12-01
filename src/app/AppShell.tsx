@@ -64,6 +64,8 @@ interface AppShellProps {
   onStartLogin: () => void;
   onSignOut: () => void;
   sidebarLocked?: boolean | undefined;
+  /** Pages this user may not open: left out of the navigation. */
+  hiddenModules?: ModuleId[] | undefined;
   /** The live connection to the party room is down. */
   disconnected?: boolean | undefined;
   /** App-wide message above the current page. */
@@ -84,11 +86,14 @@ export function AppShell({
   onSignOut,
   sidebarLocked = false,
   disconnected = false,
+  hiddenModules = [],
   notice,
   floatingDock,
   children,
 }: AppShellProps) {
-  const modules = getRegisteredModules(user?.role ?? null);
+  const modules = getRegisteredModules(user?.role ?? null).filter(
+    (mod) => !hiddenModules.includes(mod.id)
+  );
 
   return (
     <div className="party-shell">

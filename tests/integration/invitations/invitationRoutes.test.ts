@@ -176,16 +176,17 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
     expect(publicRes.json().data.view.locationCity).toBe("Munich");
     expect(publicRes.json().data.view.address).toBeNull();
     expect(publicRes.body).not.toMatch(/Sendlinger|Altstadt|48\.135|11\.573/);
+    // The host always sees the address; guests have to earn it (see the next test).
     const signedIn = await built.fastify.inject({
       method: "GET",
       url: `/api/invitations/${inviteCode}`,
-      headers: { cookie: guestCookie },
+      headers: { cookie: hostCookie },
     });
     // Everyone reads the address in their own language, written the way Germany writes it.
     const inGerman = await built.fastify.inject({
       method: "GET",
       url: `/api/invitations/${inviteCode}?lang=de`,
-      headers: { cookie: guestCookie },
+      headers: { cookie: hostCookie },
     });
     expect(inGerman.json().data.view.address).toEqual({
       location: "Sendlinger Straße 10, 80331 München, Bayern",
@@ -344,5 +345,64 @@ describe("FR-8 Multilingual Invitations, OpenStreetMap Geocoding & Mandatory SSO
     const unknown = await built.fastify.inject({ method: "GET", url: "/invite/NOPE1234" });
     expect(unknown.statusCode).toBe(200);
     expect(unknown.body).not.toContain("og:title");
+  });
+
+  it("shows the street address only to confirmed guests, from midnight of the party day", async () => {
+    const make = async (eventTimeUtc: string) => {
+      const res = await built.fastify.inject({
+        method: "POST",
+        url: "/api/invitations",
+        headers: { cookie: hostCookie },
+        payload: {
+          eventTitle: { en: "T", "zh-CN": "T", de: "T", id: "T" },
+          eventTimeUtc,
+          location: "Geheimweg 7, 85049 Ingolstadt",
+          locationLat: 48.76,
+          locationLng: 11.42,
+          locationCity: "Ingolstadt",
+        },
+      });
+      return res.json().data.invitation.code as string;
+    };
+    const view = async (code: string, cookie?: string) =>
+      (
+        await built.fastify.inject({
+          method: "GET",
+          url: `/api/invitations/${code}`,
+          ...(cookie ? { headers: { cookie } } : {}),
+        })
+      ).json().data.view;
+    const rsvp = (code: string, status: string) =>
+      built.fastify.inject({
+        method: "POST",
+        url: `/api/invitations/${code}/rsvp`,
+        headers: { cookie: guestCookie },
+        payload: { status, preferredLocale: "de", dietaryNote: "", wishMessage: "" },
+      });
+
+    // Another day: even a confirmed guest only gets the city, and is told when to come back.
+    const later = await make(new Date(Date.now() + 3 * 86_400_000).toISOString());
+    expect((await view(later)).addressAccess).toBe("sign_in");
+    let v = await view(later, guestCookie);
+    expect(v).toMatchObject({ addressAccess: "confirm", address: null });
+    await rsvp(later, "maybe");
+    expect((await view(later, guestCookie)).addressAccess).toBe("confirm");
+    await rsvp(later, "attending");
+    v = await view(later, guestCookie);
+    expect(v).toMatchObject({ addressAccess: "wait", address: null });
+    expect(Date.parse(v.addressUnlockAt)).toBeGreaterThan(Date.now());
+    expect(JSON.stringify(v)).not.toMatch(/Geheimweg|48\.76|11\.42/);
+    // The host sees it at any time.
+    expect((await view(later, hostCookie)).address.location).toContain("Geheimweg");
+
+    // The party day itself: confirmed guests may read it, others still may not.
+    const today = await make(new Date().toISOString());
+    await rsvp(today, "declined");
+    expect((await view(today, guestCookie)).address).toBeNull();
+    await rsvp(today, "attending");
+    v = await view(today, guestCookie);
+    expect(v.addressAccess).toBe("visible");
+    expect(v.address.location).toContain("Geheimweg");
+    expect((await view(today)).address).toBeNull();
   });
 });

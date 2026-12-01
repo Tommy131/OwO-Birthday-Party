@@ -82,6 +82,16 @@ export function InvitationPage({
     void loadInvitation();
   }, [loadInvitation]);
 
+  // The address appears by itself when the party day begins.
+  const unlockAt = view?.addressAccess === "wait" ? Date.parse(view.addressUnlockAt) : null;
+  useEffect(() => {
+    if (unlockAt === null) return;
+    // Timers cannot be longer than about 24 days; check again at that point.
+    const delay = Math.min(Math.max(unlockAt - Date.now(), 0) + 1000, 2 ** 31 - 1);
+    const id = window.setTimeout(() => void loadInvitation(), delay);
+    return () => window.clearTimeout(id);
+  }, [unlockAt, loadInvitation]);
+
   const closeLetter = useCallback(() => setLetterOpen(false), []);
 
   // Balloons and streamers start as the letter slides out and keep going into the page.
@@ -158,6 +168,12 @@ export function InvitationPage({
   const noteText = note.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   const when = formatDateTime(locale, view.eventTimeUtc);
   const { address } = view;
+  const lockedNote =
+    view.addressAccess === "wait"
+      ? t("invite.addressUnlocksAt", { when: formatDateTime(locale, view.addressUnlockAt) })
+      : view.addressAccess === "confirm"
+        ? t("invite.addressNeedsRsvp")
+        : t("invite.addressLocked");
 
   return (
     <div className="party-container invite">
@@ -215,7 +231,7 @@ export function InvitationPage({
                   <p className="invite-fact__value">
                     {view.locationCity || t("invite.cityUnknown")}
                   </p>
-                  <p className="invite-fact__note">🔒 {t("invite.addressLocked")}</p>
+                  <p className="invite-fact__note">🔒 {lockedNote}</p>
                 </>
               )}
             </div>

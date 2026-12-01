@@ -21,9 +21,12 @@ import { apiFetch, onSessionLost } from "@app/apiClient";
 import { AppAlerts } from "@app/AppAlerts";
 import { AppShell } from "@app/AppShell";
 import { extractCode, MODULE_PATHS, moduleFromPath } from "@app/routes";
+import { useAccess } from "@app/useAccess";
 import { useLiveRoom } from "@app/useLiveRoom";
 import { useOpenLobby } from "@app/useOpenLobby";
 import { useWakeCue } from "@app/useWakeCue";
+import { AccessNotice } from "@modules/access/AccessNotice";
+import { TvAccessPanel } from "@modules/access/TvAccessPanel";
 import { HostInvitationsPanel } from "@modules/invitations/HostInvitationsPanel";
 import { InvitationPage } from "@modules/invitations/InvitationPage";
 import { GlobalMusicDock } from "@modules/music-player/GlobalMusicDock";
@@ -63,7 +66,16 @@ export function App() {
   const roomCode = live.room?.code ?? null;
   const wall = usePhotoWall(roomCode, live.bus);
   const wake = useWakeCue(live.bus);
+  const access = useAccess(user);
+  // Until the server has answered, assume open: it enforces the hours anyway.
+  const partyOpen = access?.partyOpen ?? true;
+  const tvAllowed = user?.role === "host" || (access?.canUseTv ?? false);
   const openLobby = useOpenLobby(user ? roomCode : null, live.bus);
+  const wallReloadRef = useRef(wall.reload);
+  wallReloadRef.current = wall.reload;
+  useEffect(() => {
+    if (access?.partyOpen || access?.canUseTv) wallReloadRef.current();
+  }, [access?.partyOpen, access?.canUseTv]);
   const userRef = useRef(user);
   userRef.current = user;
 
@@ -247,12 +259,15 @@ export function App() {
 
     if (activeModule === "settings" && user?.role === "host" && setupStatus) {
       return (
-        <SetupWizardPage
-          locale={locale}
-          mode="settings"
-          currentStatus={setupStatus}
-          onUpdated={setSetupStatus}
-        />
+        <>
+          <SetupWizardPage
+            locale={locale}
+            mode="settings"
+            currentStatus={setupStatus}
+            onUpdated={setSetupStatus}
+          />
+          <TvAccessPanel locale={locale} />
+        </>
       );
     }
 
@@ -261,6 +276,16 @@ export function App() {
     }
 
     if (user && activeModule !== "lobby") {
+      const back = () => handleSelectModule("lobby");
+      if (activeModule === "tv-stage" && !tvAllowed) {
+        return <AccessNotice locale={locale} kind="tvForbidden" access={access} onBack={back} />;
+      }
+      if ((activeModule === "photo-wall" || activeModule === "party-games") && !partyOpen) {
+        // The living-room screen's operators still see the wall while it is shut for guests.
+        if (!(activeModule === "photo-wall" && tvAllowed)) {
+          return <AccessNotice locale={locale} kind="partyClosed" access={access} onBack={back} />;
+        }
+      }
       if (!roomCode) {
         return renderRoomGate();
       }
@@ -330,6 +355,7 @@ export function App() {
       onSignOut={() => void handleSignOut()}
       sidebarLocked={isInitialSetupActive}
       disconnected={Boolean(roomCode) && live.wsState !== "connected"}
+      hiddenModules={tvAllowed ? [] : ["tv-stage"]}
       notice={
         <>
           {bootError ? (

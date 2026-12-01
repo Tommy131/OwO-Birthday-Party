@@ -8,10 +8,11 @@ const TITLES = {
   id: "Ulang tahun Mia ke-30",
 };
 
-async function createInvitation(app: App): Promise<string> {
+/** `inDays` 0 is today, when confirmed guests may already read the address. */
+async function createInvitation(app: App, inDays = 3): Promise<string> {
   const response = await app.party.call(app.party.host, "POST", "/api/invitations", {
     eventTitle: TITLES,
-    eventTimeUtc: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+    eventTimeUtc: new Date(Date.now() + inDays * 86_400_000).toISOString(),
     location: "Esplanade 10, 2nd floor",
     locationCity: "Ingolstadt",
     welcomeMessage: TITLES,
@@ -43,16 +44,22 @@ test("a visitor without an account sees the city, never the address", async ({ a
   await expectNoHorizontalOverflow(page);
 });
 
-test("accepting shows the full address and the countdown card", async ({ app }) => {
+test("accepting shows the countdown card; the address waits for the party day", async ({ app }) => {
   const code = await createInvitation(app);
   const guest = app.party.guests[0]!;
   const page = await app.openAs(guest, { path: `/invite/${code}` });
 
-  await expect(page.getByText("Esplanade 10, 2nd floor", { exact: true })).toBeVisible();
+  // Signed in is not enough: the guest has to say they are coming first.
+  await expect(page.getByText("Confirm below that you are coming")).toBeVisible();
+  await expect(page.getByText("Esplanade")).toHaveCount(0);
   await expect(page.locator(".celebrate-card")).toHaveCount(0);
 
   await page.getByText("I will be there!").click();
   await page.getByRole("button", { name: "Save RSVP" }).click();
+
+  // Days before the party the address still waits for its day.
+  await expect(page.getByText(/The full address appears on/)).toBeVisible();
+  await expect(page.getByText("Esplanade")).toHaveCount(0);
 
   const card = page.locator(".celebrate-card");
   await expect(card).toBeVisible();
@@ -113,4 +120,14 @@ test("with reduced motion the invitation opens directly", async ({ app }) => {
   await expect(page.getByRole("heading", { level: 1, name: TITLES.en })).toBeVisible();
   await expect(page.locator(".letter-intro")).toHaveCount(0);
   await expect(page.getByTestId("party-effects")).toHaveCount(0);
+});
+
+test("on the party day a confirmed guest reads the full address", async ({ app }) => {
+  const code = await createInvitation(app, 0);
+  const page = await app.openAs(app.party.guests[0]!, { path: `/invite/${code}` });
+  await expect(page.getByText("Esplanade")).toHaveCount(0);
+
+  await page.getByText("I will be there!").click();
+  await page.getByRole("button", { name: "Save RSVP" }).click();
+  await expect(page.getByText("Esplanade 10, 2nd floor", { exact: true })).toBeVisible();
 });
