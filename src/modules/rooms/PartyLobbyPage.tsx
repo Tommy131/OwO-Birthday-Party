@@ -12,6 +12,8 @@ import { ConfirmModal } from "@core/ui/ConfirmModal";
 import { apiFetch, type ApiErrorBody } from "@app/apiClient";
 import type { LiveRoom } from "@app/useLiveRoom";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
+import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
+import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 
 interface PartyLobbyPageProps {
   locale: SupportedLocale;
@@ -19,6 +21,8 @@ interface PartyLobbyPageProps {
   roomCreationPolicy: RoomCreationPolicy;
   onStartSsoLogin: () => void;
   live: LiveRoom;
+  wall: PhotoWall;
+  canUseDanmu: boolean;
 }
 
 type PendingConfirm = { kind: "close" } | { kind: "remove"; member: RoomMember };
@@ -29,12 +33,17 @@ export function PartyLobbyPage({
   roomCreationPolicy,
   onStartSsoLogin,
   live,
+  wall,
+  canUseDanmu,
 }: PartyLobbyPageProps) {
   const [roomName, setRoomName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [aiStatus, setAiStatus] = useState<AiServiceStatus | null>(null);
   const [pending, setPending] = useState<PendingConfirm | null>(null);
   const [actionError, setActionError] = useState<ApiErrorBody | null>(null);
+  const [danmuText, setDanmuText] = useState("");
+  const [sendingDanmu, setSendingDanmu] = useState(false);
+  const [danmuError, setDanmuError] = useState<ApiErrorBody | null>(null);
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
 
@@ -86,6 +95,24 @@ export function PartyLobbyPage({
     }
   };
 
+  const handleSubmitDanmu = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = danmuText.trim();
+    if (!trimmed || sendingDanmu) return;
+    setSendingDanmu(true);
+    setDanmuError(null);
+    void wall.sendDanmu(trimmed, locale).then((failure) => {
+      setSendingDanmu(false);
+      setDanmuError(failure);
+      if (!failure) setDanmuText("");
+    });
+  };
+
+  const handleRemoveDanmu = (danmuId: string) => {
+    setDanmuError(null);
+    void wall.removeDanmu(danmuId).then(setDanmuError);
+  };
+
   return (
     <div className="party-container">
       <section className="party-card">
@@ -135,6 +162,17 @@ export function PartyLobbyPage({
             <ul className="party-list">
               {live.members.map((m) => {
                 const online = live.onlineIds.includes(m.userId);
+                const activeGame = online ? (live.memberGames[m.userId] ?? null) : null;
+                const statusBadgeClass = !online
+                  ? "party-badge--warn"
+                  : activeGame
+                    ? "party-badge--playing"
+                    : "party-badge--ok";
+                const statusLabel = !online
+                  ? t("lobby.offline")
+                  : activeGame
+                    ? t("lobby.inGame", { game: t(GAME_TITLE_KEYS[activeGame]) })
+                    : t("lobby.online");
                 return (
                   <li key={m.userId} className="party-list__item">
                     <span>
@@ -145,12 +183,8 @@ export function PartyLobbyPage({
                       ) : null}
                     </span>
                     <span className="party-row">
-                      <span
-                        className={`party-badge ${
-                          online ? "party-badge--ok" : "party-badge--warn"
-                        }`}
-                      >
-                        {t(online ? "lobby.online" : "lobby.offline")}
+                      <span className={`party-badge ${statusBadgeClass}`}>
+                        {statusLabel}
                       </span>
                       {isHost && m.userId !== user.id ? (
                         <button
@@ -181,6 +215,70 @@ export function PartyLobbyPage({
                 </button>
               ) : null}
             </div>
+          </section>
+
+          <section className="party-card" aria-labelledby="lobby-danmu-heading">
+            <h2 id="lobby-danmu-heading" className="party-h2">
+              {t("tv.danmuTitle")}
+            </h2>
+            {!canUseDanmu ? (
+              <p className="party-banner" role="status">
+                {t("access.partyClosed")}
+              </p>
+            ) : (
+              <>
+                {danmuError ? (
+                  <p className="party-banner party-banner--error" role="alert">
+                    {errorText(locale, danmuError)}
+                  </p>
+                ) : null}
+                <form className="party-row lobby-danmu-form" onSubmit={handleSubmitDanmu}>
+                  <input
+                    type="text"
+                    className="party-input lobby-danmu-input"
+                    maxLength={200}
+                    aria-label={t("tv.danmuPlaceholder")}
+                    placeholder={t("tv.danmuPlaceholder")}
+                    value={danmuText}
+                    disabled={sendingDanmu}
+                    onChange={(e) => setDanmuText(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    className="party-btn party-btn--primary"
+                    disabled={sendingDanmu}
+                  >
+                    {t("tv.sendDanmu")}
+                  </button>
+                </form>
+                {wall.danmu.length === 0 ? (
+                  <p className="party-muted">{t("tv.danmuEmpty")}</p>
+                ) : (
+                  <ul className="party-list" aria-live="polite">
+                    {wall.danmu.slice(0, 8).map((item) => (
+                      <li key={item.id} className="party-list__item">
+                        <span className="lobby-danmu-text">
+                          <strong>{item.author}</strong>: {item.text}
+                        </span>
+                        <span className="party-row">
+                          <span className="party-badge">{item.locale}</span>
+                          {isHost ? (
+                            <button
+                              type="button"
+                              className="party-chip"
+                              aria-label={t("tv.deleteDanmu", { author: item.author })}
+                              onClick={() => handleRemoveDanmu(item.id)}
+                            >
+                              ✕
+                            </button>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
           </section>
 
           <section className="party-card">

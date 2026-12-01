@@ -145,8 +145,10 @@ test.describe("Party games", () => {
     await playToTheEnd(host, players);
     // The report writes itself, in the language each player reads.
     await expect(
-      players[1]!.locator(".party-card--highlight [role=status], .gt-bubble--report")
-    ).toContainText("Game over");
+      players[1]!
+        .locator(".party-card--highlight [role=status], .gt-bubble--report")
+        .filter({ hasText: "Game over" })
+    ).toBeVisible();
     expect(app.errors).toEqual([]);
   });
 
@@ -210,6 +212,71 @@ test.describe("Party games", () => {
     }
     await host.keyboard.press("Escape");
     await expect(host.getByRole("dialog")).toHaveCount(0);
+    expect(app.errors).toEqual([]);
+  });
+
+  test("unseated players are not forced to spectate, see lobby in-game status, and menu/vote feedback work", async ({
+    app,
+    isMobile,
+  }) => {
+    const { host, players } = await openArena(app, 6);
+    await openLobby(host, "undercover");
+    for (const player of players.slice(0, 4)) await takeSeat(player);
+    await host.getByRole("button", { name: "Start game" }).click();
+
+    // Unseated player 5 sees the room match hub instead of being forced into spectator mode.
+    const outsider = players[4]!;
+    const closeDialogIfOpen = async (page: Page) => {
+      const closeBtn = page.getByRole("dialog").getByRole("button", { name: "Close", exact: true });
+      if (await closeBtn.isVisible().catch(() => false)) {
+        await closeBtn.click();
+      }
+    };
+    await closeDialogIfOpen(outsider);
+    await expect(outsider.getByRole("heading", { name: "Matches in this room" })).toBeVisible();
+    await expect(outsider.getByRole("button", { name: "Watch live" })).toBeVisible();
+
+    // Outsider can choose to watch live, then return to the game list anytime.
+    await outsider.getByRole("button", { name: "Watch live" }).click();
+    if (isMobile) {
+      await expect(outsider.locator(".game-table")).toBeVisible();
+      await outsider.getByRole("button", { name: "Leave the table view" }).click();
+    } else {
+      await expect(outsider.getByRole("button", { name: /Back to game list/ })).toBeVisible();
+      await outsider.getByRole("button", { name: /Back to game list/ }).click();
+    }
+    await expect(outsider.getByRole("heading", { name: "Matches in this room" })).toBeVisible();
+
+    // Unseated host returns to the game hub and opens a concurrent Trivia match.
+    if (isMobile) {
+      await host.getByRole("button", { name: "Leave the table view" }).click();
+    } else {
+      await host.getByRole("button", { name: /Back to game list/ }).click();
+    }
+    await host
+      .locator('[data-game="trivia"]')
+      .getByRole("button", { name: "Open waiting room" })
+      .click();
+    await closeDialogIfOpen(host);
+    await expect(outsider.getByRole("button", { name: "Join the game" })).toBeVisible();
+    await outsider.getByRole("button", { name: "Join the game" }).click();
+    await closeDialogIfOpen(outsider);
+    await expect(outsider.getByRole("button", { name: "Leave the game" })).toBeVisible();
+
+    // Lobby shows "In game: Who is the Undercover?" for players seated in the active match.
+    await openModule(host, "Party Lobby");
+    await expect(host.getByText("In game: Who is the Undercover?").first()).toBeVisible();
+
+    // Mobile table menu sheet in Undercover hides empty secret notes and closes cleanly with Escape.
+    if (isMobile) {
+      await players[0]!.getByRole("button", { name: "Menu", exact: true }).click();
+      const sheet = players[0]!.locator(".gt-sheet");
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByText("My secret notes")).toHaveCount(0);
+      await players[0]!.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+    }
+
     expect(app.errors).toEqual([]);
   });
 });

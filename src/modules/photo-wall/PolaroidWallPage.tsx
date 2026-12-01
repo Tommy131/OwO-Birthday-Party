@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { PolaroidPhotoItem, SupportedLocale, UserProfile } from "@domain/types";
+import type { PolaroidPhotoItem, RoomMember, SupportedLocale, UserProfile } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
@@ -18,6 +18,8 @@ interface PolaroidWallPageProps {
   user: UserProfile;
   roomCode: string;
   wall: PhotoWall;
+  /** Everyone who can be tagged as being in a photo. */
+  members: RoomMember[];
 }
 
 const MIN_ZOOM = 0.35;
@@ -45,7 +47,7 @@ interface DragSession {
   moved: boolean;
 }
 
-export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallPageProps) {
+export function PolaroidWallPage({ locale, user, roomCode, wall, members }: PolaroidWallPageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [board, setBoard] = useState<HTMLDivElement | null>(null);
   const [flippedIds, setFlippedIds] = useState<Record<string, boolean>>({});
@@ -437,6 +439,8 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
         {composerOpen ? (
           <PhotoComposer
             locale={locale}
+            members={members}
+            selfId={user.id}
             upload={wall.upload}
             onDone={() => setComposerOpen(false)}
             onCancel={() => setComposerOpen(false)}

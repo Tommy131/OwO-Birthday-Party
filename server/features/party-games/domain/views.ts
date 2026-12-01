@@ -11,8 +11,10 @@ import type {
   WerewolfView,
 } from "../../../../src/domain/gameViews.js";
 import {
+  missionDoneBy,
   missionsLeaderboard,
   missionProgress,
+  withDefaults,
   triviaLeaderboard,
   type MissionsState,
   type TriviaState,
@@ -26,6 +28,8 @@ export interface Viewer {
   userId: string | null;
   /** Referee view; the caller guarantees the viewer is an unseated host. */
   godView: boolean;
+  /** Whether this viewer may toggle referee view for this specific match. */
+  canUseGodView?: boolean;
 }
 
 function werewolfPrompt(state: WerewolfState, userId: string): WerewolfPrompt | null {
@@ -157,6 +161,7 @@ export function projectWerewolf(state: WerewolfState, viewer: Viewer): WerewolfV
     voteCandidateIds: state.voteCandidateIds,
     lastVote: state.lastVote,
     hunterUserId: state.pendingHunter?.userId ?? null,
+    speeches: state.speeches ?? [],
     log: state.log,
     winner: state.winner,
   };
@@ -242,19 +247,36 @@ export function projectUndercover(state: UndercoverState, viewer: Viewer): Under
   };
 }
 
-export function projectMissions(state: MissionsState, viewer: Viewer): MissionsView {
+export function projectMissions(raw: MissionsState, viewer: Viewer): MissionsView {
+  const state = withDefaults(raw);
   const seated = state.players.some((p) => p.userId === viewer.userId);
+  const names = new Map(state.players.map((p) => [p.userId, p.name]));
+  const goals = Object.fromEntries(
+    state.missions.map((m) => [
+      m.id,
+      {
+        covered: missionDoneBy(state, m),
+        texts: (state.texts[m.id] ?? []).flatMap((t) =>
+          names.has(t.userId) ? [{ userId: t.userId, name: names.get(t.userId)!, text: t.text }] : []
+        ),
+        countdownEndsAt: state.countdownEndsAt[m.id] ?? null,
+      },
+    ])
+  );
   return {
     kind: "missions",
     phase: state.phase,
     missions: state.missions,
     mySubmittedIds: viewer.userId
-      ? state.missions.filter((m) => (state.submissions[m.id] ?? []).includes(viewer.userId!)).map((m) => m.id)
+      ? state.missions
+          .filter((m) => goals[m.id]!.covered.includes(viewer.userId!))
+          .map((m) => m.id)
       : [],
-    myClaimedIds: viewer.userId ? (state.claimed[viewer.userId] ?? []) : [],
     completedIds: state.completed,
     canSubmit: seated && state.phase === "active",
+    players: state.players.map((p) => ({ userId: p.userId, name: p.name })),
     progress: Object.fromEntries(state.missions.map((m) => [m.id, missionProgress(state, m.id)])),
+    goals,
     leaderboard: missionsLeaderboard(state),
   };
 }
@@ -312,6 +334,7 @@ export function projectGame(session: GameSession, content: GameContent, viewer: 
     limits: playerLimits(session.kind, content),
     seated: session.seats.some((s) => s.userId === viewer.userId),
     godView: viewer.godView,
+    canUseGodView: viewer.canUseGodView ?? false,
     startedAt: session.startedAt,
     timerEndsAt: engine?.timerEndsAt ? new Date(engine.timerEndsAt).toISOString() : null,
     play,

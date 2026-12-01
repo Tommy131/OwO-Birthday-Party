@@ -51,14 +51,15 @@ export type GameAction =
   | { type: "witch_act"; save: boolean; poisonTargetUserId: string | null }
   | { type: "hunter_shoot"; targetUserId: string | null }
   | { type: "ready" }
-  | { type: "end_speech" }
+  | { type: "end_speech"; text?: string | undefined }
   | { type: "day_vote"; targetUserId: string | null }
   | { type: "peek_done" }
   | { type: "clue"; text: string }
   | { type: "vote"; targetUserId: string }
+  /** @deprecated Only accepted for goals of snapshots written by older releases. */
   | { type: "mission_submit"; missionId: string }
-  /** @deprecated Legacy catalog compatibility. Team missions never accept this action. */
-  | { type: "mission_toggle"; missionId: string }
+  | { type: "mission_text"; missionId: string; text: string }
+  | { type: "mission_ready"; missionId: string; ready: boolean }
   | { type: "trivia_answer"; optionIndex: number };
 
 export type GameActionType = GameAction["type"];
@@ -153,6 +154,7 @@ export interface WerewolfView {
   voteCandidateIds: string[] | null;
   lastVote: VoteResult | null;
   hunterUserId: string | null;
+  speeches?: Array<{ round: number; userId: string; name: string; text: string }>;
   log: GameLogEntry[];
   winner: "good" | "werewolf" | null;
 }
@@ -210,13 +212,25 @@ export interface MissionsView {
   kind: "missions";
   phase: "active" | "game_over";
   missions: MissionCardItem[];
+  /** Goals this viewer has already contributed to (photo coverage, a text, a ready flag). */
   mySubmittedIds: string[];
-  /** @deprecated Compatibility field for old catalog snapshots. */
-  myClaimedIds: string[];
   completedIds: string[];
   canSubmit: boolean;
+  /** Seated players, so boards can name who is still missing. */
+  players: Array<{ userId: string; name: string }>;
   progress: Record<string, { submitted: number; total: number }>;
+  /** Evidence per goal. Everything here is meant to be public (shown on the TV too). */
+  goals: Record<string, MissionGoalView>;
   leaderboard: LeaderboardEntry[];
+}
+
+export interface MissionGoalView {
+  /** Players the server counts as done for this goal (photo coverage, text sent, ready). */
+  covered: string[];
+  /** Submitted words or wishes in submission order. */
+  texts: Array<{ userId: string; name: string; text: string }>;
+  /** Epoch ms at which the synchronized countdown ends; `null` while nobody started it. */
+  countdownEndsAt: number | null;
 }
 
 export interface TriviaView {
@@ -250,6 +264,7 @@ export interface GameView {
   limits: PlayerLimits;
   seated: boolean;
   godView: boolean;
+  canUseGodView?: boolean;
   startedAt: string | null;
   /** Countdown shown to everyone, if the current phase has one. */
   timerEndsAt: string | null;
@@ -263,7 +278,9 @@ export interface GameCatalogEntry {
 }
 
 export interface GameEnvelope {
-  /** The board game or quiz. */
+  /** All open/active/finished games in this room. */
+  games: GameView[];
+  /** Primary board game or quiz for the viewer (backward-compatible projection). */
   game: GameView | null;
   /** The mission board, running alongside. */
   side: GameView | null;

@@ -223,7 +223,7 @@ export function applyEngineAction(
     case "undercover":
       return applyUndercoverAction(engine, actorId, action, env);
     case "missions":
-      return applyMissionsAction(engine, actorId, action);
+      return applyMissionsAction(engine, actorId, action, env.now);
     case "trivia":
       return applyTriviaAction(engine, actorId, action);
   }

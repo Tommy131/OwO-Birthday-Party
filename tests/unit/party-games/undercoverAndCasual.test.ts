@@ -99,13 +99,14 @@ describe("Lobby", () => {
       playerLimits("missions", content)
     );
     if (!joined.ok) throw new Error(joined.reason);
-    const claimed = applyEngineAction(
+    const word = content.missions.find((m) => m.kind === "text_word")!;
+    const sent = applyEngineAction(
       joined.session.engine!,
       "late",
-      { type: "mission_toggle", missionId: content.missions[0]!.id },
+      { type: "mission_text", missionId: word.id, text: "cheers" },
       env
     );
-    expect(claimed.ok).toBe(true);
+    expect(sent.ok).toBe(true);
   });
 
   it("keeps the seats of the last match for the next lobby", () => {
@@ -190,14 +191,56 @@ describe("Undercover rules", () => {
     });
   });
 
-  it("lets the undercover side win when civilians run low", () => {
+  it("lets the undercover side win only when 1 civilian and 1 spy remain or all civilians are out", () => {
     let s = finishClues(peekAll(newMatch(4)));
     const spy = s.players.find((p) => p.role === "undercover")!.userId;
-    const victim = s.players.find((p) => p.userId !== spy)!.userId;
+    const civilians = s.players.filter((p) => p.userId !== spy).map((p) => p.userId);
+    // 1st elimination: 3 civilians vs 1 spy -> 2 civilians vs 1 spy (continues)
+    const firstVictim = civilians[0]!;
     for (const p of s.players) {
-      s = act(s, p.userId, { type: "vote", targetUserId: p.userId === victim ? spy : victim });
+      s = act(s, p.userId, { type: "vote", targetUserId: p.userId === firstVictim ? spy : firstVictim });
+    }
+    expect(s.winner).toBeNull();
+    expect(s.phase).toBe("clue");
+
+    // 2nd elimination: 2 civilians vs 1 spy -> 1 civilian vs 1 spy (undercover wins)
+    s = finishClues(s);
+    const secondVictim = civilians[1]!;
+    for (const p of s.players.filter((pl) => pl.alive)) {
+      s = act(s, p.userId, { type: "vote", targetUserId: p.userId === secondVictim ? spy : secondVictim });
     }
     expect(s.winner).toBe("undercover");
+    expect(s.phase).toBe("game_over");
+  });
+
+  it("continues a 7-player match at 1 civilian vs 2 spies until all civilians are out", () => {
+    let s = peekAll(newMatch(7));
+    const spies = s.players.filter((p) => p.role === "undercover").map((p) => p.userId);
+    const civilians = s.players.filter((p) => p.role === "civilian").map((p) => p.userId);
+    expect(spies).toHaveLength(2);
+    expect(civilians).toHaveLength(5);
+
+    const voteOut = (state: UndercoverState, victim: string) => {
+      let cur = finishClues(state);
+      const alive = cur.players.filter((p) => p.alive);
+      const fallback = alive.find((p) => p.userId !== victim)!.userId;
+      for (const p of alive) {
+        cur = act(cur, p.userId, { type: "vote", targetUserId: p.userId === victim ? fallback : victim });
+      }
+      return cur;
+    };
+
+    // Eliminate 4 civilians -> 1 civilian and 2 spies remain -> game must continue!
+    for (const victim of civilians.slice(0, 4)) {
+      s = voteOut(s, victim);
+      expect(s.winner).toBeNull();
+      expect(s.phase).toBe("clue");
+    }
+
+    // Eliminate last civilian -> 0 civilians left -> undercover wins!
+    s = voteOut(s, civilians[4]!);
+    expect(s.winner).toBe("undercover");
+    expect(s.phase).toBe("game_over");
   });
 
   it("revotes once after a tie, then moves on", () => {
@@ -306,19 +349,19 @@ describe("Per-viewer privacy", () => {
 
   it("ranks mission points", () => {
     const session = started("missions", 2);
-    const claimed = applyEngineAction(
-      session.engine!,
-      "u2",
-      { type: "mission_toggle", missionId: content.missions[0]!.id },
-      env
-    );
-    if (!claimed.ok) throw new Error(claimed.reason);
-    const play = projectGame({ ...session, engine: claimed.state }, content, {
+    const word = content.missions.find((m) => m.kind === "text_word")!;
+    let engine = session.engine!;
+    for (const [userId, text] of [["u1", "happy"], ["u2", "birthday"]] as const) {
+      const sent = applyEngineAction(engine, userId, { type: "mission_text", missionId: word.id, text }, env);
+      if (!sent.ok) throw new Error(sent.reason);
+      engine = sent.state;
+    }
+    const play = projectGame({ ...session, engine }, content, {
       userId: "u1",
       godView: false,
     }).play!;
     if (play.kind !== "missions") throw new Error("wrong game");
-    expect(play.leaderboard[0]).toMatchObject({ userId: "u2", score: content.missions[0]!.points });
-    expect(play.myClaimedIds).toEqual([]);
+    expect(play.leaderboard.map((e) => e.score)).toEqual([word.points, word.points]);
+    expect(play.completedIds).toEqual([word.id]);
   });
 });

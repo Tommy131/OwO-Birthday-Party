@@ -11,6 +11,7 @@ COPY server ./server
 COPY public ./public
 COPY locales ./locales
 COPY data/games ./data/games
+COPY data/feedback ./data/feedback
 RUN npm run build
 
 FROM node:24-slim AS runner
@@ -27,6 +28,7 @@ RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/dist-server ./dist-server
 COPY --from=builder /app/data/games ./data/games
+COPY --from=builder /app/data/feedback ./data/feedback
 COPY --from=builder /app/locales ./locales
 COPY scripts/backup_data.mjs ./scripts/backup_data.mjs
 

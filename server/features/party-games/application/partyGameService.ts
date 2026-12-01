@@ -6,7 +6,7 @@ import type {
   GameSlot,
   GameView,
 } from "../../../../src/domain/gameViews.js";
-import { GAME_KINDS, slotFor } from "../../../../src/domain/gameViews.js";
+import { GAME_KINDS } from "../../../../src/domain/gameViews.js";
 import type { GameControlPolicy } from "../../../../src/domain/types.js";
 import { appError, err, ok, type Result } from "../../../framework/result.js";
 import type { AiHostService } from "../../ai-host/application/aiHostService.js";
@@ -16,6 +16,7 @@ import { resolveRoomAccess } from "../../rooms/application/roomAccess.js";
 import type { RoomEntity } from "../../rooms/domain/room.js";
 import type { SqliteRoomStore } from "../../rooms/infrastructure/sqliteRoomStore.js";
 import type { SqliteSettingsStore } from "../../setup/infrastructure/sqliteSettingsStore.js";
+import { reconcileMissions, type MissionEvidence } from "../domain/casual.js";
 import type { ActionError, EngineEnv } from "../domain/common.js";
 import {
   advanceEngine,
@@ -33,20 +34,35 @@ import {
   type SessionError,
   type SessionResult,
 } from "../domain/session.js";
+import { currentSpeakerId } from "../domain/undercover.js";
 import { projectGame } from "../domain/views.js";
 import { actorsFor, isNightPhase } from "../domain/werewolf.js";
-import { currentSpeakerId } from "../domain/undercover.js";
 import type { SqliteGameStore } from "../infrastructure/sqliteGameStore.js";
 
 export interface ViewOptions {
   godView?: boolean | undefined;
   /** Public projection for shared screens, whoever is signed in on them. */
   audience?: boolean | undefined;
+  gameId?: string | undefined;
+}
+
+export interface SessionTarget {
+  gameId?: string | undefined;
+  slot?: GameSlot | undefined;
 }
 
 export type EnvFactory = () => EngineEnv;
 
+/**
+ * What the missions need to know about the party outside of the game itself. Implemented by the
+ * composition root on top of the photo wall, so the game feature never imports it.
+ */
+export interface MissionEvidencePort {
+  evidenceFor(roomId: string): MissionEvidence;
+}
+
 const RNG_RANGE = 2 ** 31;
+const MAX_ACTIVE_GAMES_PER_ROOM = 6;
 
 const systemEnv: EnvFactory = () => ({
   rng: () => randomInt(RNG_RANGE) / RNG_RANGE,
@@ -62,6 +78,8 @@ const ACTION_STATUS: Record<ActionError, 400 | 403 | 409> = {
   potionUnavailable: 400,
   tooEarly: 409,
   invalidAction: 400,
+  invalidText: 400,
+  duplicateText: 409,
 };
 
 function gameError(reason: string, status: 400 | 403 | 404 | 409) {
@@ -77,7 +95,8 @@ export class PartyGameService {
     private readonly realtimeHub: RealtimeHub,
     private readonly aiHostService: AiHostService,
     private readonly loadContent: () => GameContent,
-    private readonly createEnv: EnvFactory = systemEnv
+    private readonly createEnv: EnvFactory = systemEnv,
+    private readonly evidencePort: MissionEvidencePort | null = null
   ) {}
 
   private controlPolicy(): GameControlPolicy {
@@ -88,23 +107,61 @@ export class PartyGameService {
     return user.role === "host" || this.controlPolicy() === "all_members";
   }
 
+  getMemberActiveGames(roomId: string): Record<string, GameKind> {
+    return this.gameStore.listMemberActiveGames(roomId);
+  }
+
+  private resolveSession(
+    roomId: string,
+    userId: string,
+    target: SessionTarget
+  ): GameSession | null {
+    if (target.gameId) {
+      return this.gameStore.getSessionById(roomId, target.gameId);
+    }
+    const all = this.gameStore.listSessions(roomId);
+    if (target.slot === "side") {
+      return all.find((s) => s.kind === "missions") ?? null;
+    }
+    const board = all.filter((s) => s.kind !== "missions");
+    return (
+      board.find((s) => s.stage !== "finished" && s.seats.some((seat) => seat.userId === userId)) ??
+      board.find((s) => s.seats.some((seat) => seat.userId === userId)) ??
+      board[0] ??
+      null
+    );
+  }
+
   private envelope(user: AuthUser, roomId: string, options: ViewOptions): GameEnvelope {
     const content = this.loadContent();
-    const main = this.gameStore.getSession(roomId, "main");
-    const side = this.gameStore.getSession(roomId, "side");
-    const seated = Boolean(main?.seats.some((s) => s.userId === user.id));
-    // A host who plays must not be able to look at other people's cards.
-    const canUseGodView = !options.audience && user.role === "host" && !seated;
-    const project = (session: GameSession | null): GameView | null =>
-      session
-        ? projectGame(session, content, {
-            userId: options.audience ? null : user.id,
-            godView: canUseGodView && Boolean(options.godView),
-          })
-        : null;
+    const all = this.gameStore.listSessions(roomId);
+    const games: GameView[] = all.map((session) => {
+      const seatedInSession = session.seats.some((s) => s.userId === user.id);
+      // A host who plays in this match must not see other people's cards in it.
+      const sessionCanGodView = !options.audience && user.role === "host" && !seatedInSession;
+      return projectGame(session, content, {
+        userId: options.audience ? null : user.id,
+        godView: sessionCanGodView && Boolean(options.godView),
+        canUseGodView: sessionCanGodView,
+      });
+    });
+
+    const side = games.find((g) => g.kind === "missions") ?? null;
+    const board = games.filter((g) => g.kind !== "missions");
+    const game =
+      (options.gameId ? board.find((g) => g.gameId === options.gameId) : undefined) ??
+      board.find((g) => g.seated && g.stage !== "finished") ??
+      board.find((g) => g.seated) ??
+      board[0] ??
+      null;
+    const canUseGodView = game
+      ? Boolean(game.canUseGodView)
+      : !options.audience && user.role === "host";
+
     return {
-      game: project(main),
-      side: project(side),
+      games,
+      game,
+      side,
       catalog: GAME_KINDS.map((kind) => ({ kind, limits: playerLimits(kind, content) })),
       controlPolicy: this.controlPolicy(),
       canControl: this.canControl(user),
@@ -123,14 +180,14 @@ export class PartyGameService {
     user: AuthUser,
     roomCode: string,
     needsControl: boolean,
-    slot: GameSlot
+    target: SessionTarget
   ): Result<{ room: RoomEntity; session: GameSession }> {
     const room = resolveRoomAccess(this.roomStore, user, roomCode, "write");
     if (!room.ok) return room;
     if (needsControl && !this.canControl(user)) {
       return gameError("controlForbidden", 403);
     }
-    const session = this.gameStore.getSession(room.data.id, slot);
+    const session = this.resolveSession(room.data.id, user.id, target);
     if (!session) {
       return gameError("noneActive", 409);
     }
@@ -146,30 +203,77 @@ export class PartyGameService {
     if (!result.ok) {
       return gameError(result.reason satisfies SessionError, 409);
     }
-    this.gameStore.saveSession(room.id, result.session, slotFor(result.session.kind));
-    this.announce(room.code, result.session);
-    return ok(this.envelope(user, room.id, options));
+    const session = this.reconciled(room.id, result.session);
+    this.gameStore.saveSession(room.id, session);
+    this.announce(room.id, room.code, session);
+    return ok(
+      this.envelope(user, room.id, {
+        ...options,
+        gameId: session.kind === "missions" ? options.gameId : session.gameId,
+      })
+    );
+  }
+
+  /** Re-derives the missions of a running round from the party's evidence. */
+  private reconciled(roomId: string, session: GameSession): GameSession {
+    const engine = session.engine;
+    if (session.stage !== "playing" || engine?.kind !== "missions") return session;
+    const next = reconcileMissions(
+      engine,
+      this.evidencePort?.evidenceFor(roomId) ?? null,
+      this.createEnv().now
+    );
+    return next === engine ? session : withEngine(session, next);
+  }
+
+  /** Photos were added or removed: the people they tag may have completed a goal. */
+  reconcileRoom(roomId: string, roomCode: string): void {
+    for (const session of this.gameStore.listSessions(roomId)) {
+      const next = this.reconciled(roomId, session);
+      if (next !== session) this.commitEngine(roomId, roomCode, session, next);
+    }
   }
 
   openLobby(
     user: AuthUser,
     roomCode: string,
     kind: GameKind,
-    options: ViewOptions = {}
+    options: ViewOptions = {},
+    playAgainGameId?: string
   ): Result<GameEnvelope> {
     const room = resolveRoomAccess(this.roomStore, user, roomCode, "write");
     if (!room.ok) return room;
     if (!this.canControl(user)) {
       return gameError("controlForbidden", 403);
     }
-    const existing = this.gameStore.getSession(room.data.id, slotFor(kind));
-    if (existing && existing.stage !== "finished") {
+    const existingAll = this.gameStore.listSessions(room.data.id);
+    if (kind === "missions") {
+      const activeMissions = existingAll.find((s) => s.kind === "missions" && s.stage !== "finished");
+      if (activeMissions) {
+        return gameError("alreadyActive", 409);
+      }
+    }
+    const activeCount = existingAll.filter((s) => s.stage !== "finished").length;
+    if (activeCount >= MAX_ACTIVE_GAMES_PER_ROOM) {
       return gameError("alreadyActive", 409);
     }
+
+    const replaced =
+      (playAgainGameId
+        ? existingAll.find(
+            (s) => s.gameId === playAgainGameId && s.stage === "finished" && s.kind === kind
+          )
+        : undefined) ?? existingAll.find((s) => s.kind === kind && s.stage === "finished");
+
     const members = new Set(this.roomStore.listMembers(room.data.id).map((m) => m.userId));
-    const returning = (existing?.seats ?? [])
+    const returning = (replaced?.seats ?? [])
       .filter((s) => members.has(s.userId))
       .slice(0, playerLimits(kind, this.loadContent()).max);
+
+    if (replaced) {
+      this.gameStore.deleteSession(room.data.id, replaced.gameId);
+    }
+
     return this.commitLobby(
       user,
       room.data,
@@ -181,12 +285,26 @@ export class PartyGameService {
   joinSeat(
     user: AuthUser,
     roomCode: string,
-    slot: GameSlot,
+    target: SessionTarget,
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const ctx = this.withSession(user, roomCode, false, slot);
+    const ctx = this.withSession(user, roomCode, false, target);
     if (!ctx.ok) return ctx;
     const { room, session } = ctx.data;
+    if (session.kind !== "missions") {
+      const alreadySeatedElsewhere = this.gameStore
+        .listSessions(room.id)
+        .some(
+          (s) =>
+            s.gameId !== session.gameId &&
+            s.kind !== "missions" &&
+            s.stage !== "finished" &&
+            s.seats.some((seat) => seat.userId === user.id)
+        );
+      if (alreadySeatedElsewhere) {
+        return gameError("alreadyInGame", 409);
+      }
+    }
     return this.commitLobby(
       user,
       room,
@@ -195,31 +313,37 @@ export class PartyGameService {
         { userId: user.id, name: user.displayName },
         playerLimits(session.kind, this.loadContent())
       ),
-      options
+      { ...options, gameId: session.kind === "missions" ? options.gameId : session.gameId }
     );
   }
 
   leaveSeat(
     user: AuthUser,
     roomCode: string,
-    slot: GameSlot,
+    target: SessionTarget,
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const ctx = this.withSession(user, roomCode, false, slot);
+    const ctx = this.withSession(user, roomCode, false, target);
     if (!ctx.ok) return ctx;
-    return this.commitLobby(user, ctx.data.room, leaveSeat(ctx.data.session, user.id), options);
+    return this.commitLobby(user, ctx.data.room, leaveSeat(ctx.data.session, user.id), {
+      ...options,
+      gameId: ctx.data.session.kind === "missions" ? options.gameId : ctx.data.session.gameId,
+    });
   }
 
   removeSeat(
     user: AuthUser,
     roomCode: string,
     targetUserId: string,
-    slot: GameSlot,
+    target: SessionTarget,
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const ctx = this.withSession(user, roomCode, true, slot);
+    const ctx = this.withSession(user, roomCode, true, target);
     if (!ctx.ok) return ctx;
-    return this.commitLobby(user, ctx.data.room, leaveSeat(ctx.data.session, targetUserId), options);
+    return this.commitLobby(user, ctx.data.room, leaveSeat(ctx.data.session, targetUserId), {
+      ...options,
+      gameId: ctx.data.session.kind === "missions" ? options.gameId : ctx.data.session.gameId,
+    });
   }
 
   /** Host-only, waiting room only: how long each player speaks. */
@@ -227,35 +351,41 @@ export class PartyGameService {
     user: AuthUser,
     roomCode: string,
     speechSeconds: number,
+    target: SessionTarget = {},
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const ctx = this.withSession(user, roomCode, true, "main");
+    const ctx = this.withSession(user, roomCode, true, target);
     if (!ctx.ok) return ctx;
     return this.commitLobby(
       user,
       ctx.data.room,
       setOptions(ctx.data.session, { speechSeconds }),
-      options
+      { ...options, gameId: ctx.data.session.gameId }
     );
   }
 
   start(
     user: AuthUser,
     roomCode: string,
-    slot: GameSlot,
+    target: SessionTarget,
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const ctx = this.withSession(user, roomCode, true, slot);
+    const ctx = this.withSession(user, roomCode, true, target);
     if (!ctx.ok) return ctx;
     const { room, session } = ctx.data;
     const result = startSession(session, this.loadContent(), this.createEnv());
     if (!result.ok) {
       return gameError(result.reason, 409);
     }
-    this.gameStore.saveSession(room.id, result.session, slot);
-    this.announce(room.code, result.session);
+    this.gameStore.saveSession(room.id, result.session);
+    this.announce(room.id, room.code, result.session);
     this.wake(room.code, result.session);
-    return ok(this.envelope(user, room.id, options));
+    return ok(
+      this.envelope(user, room.id, {
+        ...options,
+        gameId: result.session.kind === "missions" ? options.gameId : result.session.gameId,
+      })
+    );
   }
 
   act(
@@ -263,35 +393,52 @@ export class PartyGameService {
     roomCode: string,
     seq: number,
     action: GameAction,
+    target: SessionTarget = {},
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const slot: GameSlot = action.type === "mission_submit" || action.type === "mission_toggle" ? "side" : "main";
-    const ctx = this.withSession(user, roomCode, false, slot);
+    const inferredSlot: GameSlot =
+      action.type === "mission_submit" ||
+      action.type === "mission_text" ||
+      action.type === "mission_ready"
+        ? "side"
+        : "main";
+    const ctx = this.withSession(user, roomCode, false, {
+      gameId: target.gameId,
+      slot: target.slot ?? inferredSlot,
+    });
     if (!ctx.ok) return ctx;
     const { room, session } = ctx.data;
     const engine = session.engine;
     if (session.stage !== "playing" || !engine) {
       return gameError("wrongPhase", 409);
     }
-    if (engine.step !== seq) {
+    // Mission actions are independent contributions of many players at once, so they are
+    // never rejected for racing with somebody else's.
+    if (engine.kind !== "missions" && engine.step !== seq) {
       return gameError("staleAction", 409);
     }
     const result = applyEngineAction(engine, user.id, action, this.createEnv());
     if (!result.ok) {
       return gameError(result.reason, ACTION_STATUS[result.reason]);
     }
-    this.commitEngine(room.id, room.code, session, withEngine(session, result.state));
-    return ok(this.envelope(user, room.id, options));
+    const acted = this.reconciled(room.id, withEngine(session, result.state));
+    this.commitEngine(room.id, room.code, session, acted);
+    return ok(
+      this.envelope(user, room.id, {
+        ...options,
+        gameId: session.kind === "missions" ? options.gameId : session.gameId,
+      })
+    );
   }
 
   advance(
     user: AuthUser,
     roomCode: string,
     seq: number,
-    slot: GameSlot,
+    target: SessionTarget,
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const ctx = this.withSession(user, roomCode, true, slot);
+    const ctx = this.withSession(user, roomCode, true, target);
     if (!ctx.ok) return ctx;
     const { room, session } = ctx.data;
     const engine = session.engine;
@@ -303,35 +450,49 @@ export class PartyGameService {
     }
     const next = advanceEngine(engine, this.createEnv());
     this.commitEngine(room.id, room.code, session, withEngine(session, next));
-    return ok(this.envelope(user, room.id, options));
+    return ok(
+      this.envelope(user, room.id, {
+        ...options,
+        gameId: session.kind === "missions" ? options.gameId : session.gameId,
+      })
+    );
   }
 
   end(
     user: AuthUser,
     roomCode: string,
-    slot: GameSlot,
+    target: SessionTarget,
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const ctx = this.withSession(user, roomCode, true, slot);
+    const ctx = this.withSession(user, roomCode, true, target);
     if (!ctx.ok) return ctx;
-    const { room } = ctx.data;
-    this.gameStore.deleteSession(room.id, slot);
+    const { room, session } = ctx.data;
+    this.gameStore.deleteSession(room.id, session.gameId);
     this.realtimeHub.broadcastPublic(room.code, {
       type: "game.state.updated",
-      payload: { gameId: null },
+      payload: {
+        gameId: null,
+        endedGameId: session.gameId,
+        memberGames: this.gameStore.listMemberActiveGames(room.id),
+      },
     });
-    return ok(this.envelope(user, room.id, options));
+    return ok(
+      this.envelope(user, room.id, {
+        ...options,
+        gameId: options.gameId === session.gameId ? undefined : options.gameId,
+      })
+    );
   }
 
-  /** Called when a member is removed from the room: free the lobby seat. */
+  /** Called when a member is removed from the room: free any lobby/missions seats they held. */
   releaseMember(roomId: string, roomCode: string, userId: string): void {
-    for (const slot of ["main", "side"] as const) {
-      const session = this.gameStore.getSession(roomId, slot);
-      if (!session?.seats.some((s) => s.userId === userId)) continue;
+    for (const session of this.gameStore.listSessions(roomId)) {
+      if (!session.seats.some((s) => s.userId === userId)) continue;
       const result = leaveSeat(session, userId);
       if (result.ok) {
-        this.gameStore.saveSession(roomId, result.session, slot);
-        this.announce(roomCode, result.session);
+        const next = this.reconciled(roomId, result.session);
+        this.gameStore.saveSession(roomId, next);
+        this.announce(roomId, roomCode, next);
       }
     }
   }
@@ -345,6 +506,12 @@ export class PartyGameService {
     for (const { roomId, roomCode, session } of this.gameStore.listActive()) {
       const env = this.createEnv();
       const engine = session.engine;
+      if (engine?.kind === "missions") {
+        // Countdowns that ran out complete here; photo tags are also picked up on every tick.
+        const next = this.reconciled(roomId, session);
+        if (next !== session) this.commitEngine(roomId, roomCode, session, next);
+        continue;
+      }
       if (engine?.autoAdvanceAt && engine.autoAdvanceAt <= env.now) {
         this.commitEngine(roomId, roomCode, session, withEngine(session, advanceEngine(engine, env)));
       }
@@ -355,9 +522,10 @@ export class PartyGameService {
     user: AuthUser,
     roomCode: string,
     locale: SupportedLocale,
+    target: SessionTarget = {},
     options: ViewOptions = {}
   ): Promise<Result<GameEnvelope>> {
-    const ctx = this.withSession(user, roomCode, false, "main");
+    const ctx = this.withSession(user, roomCode, false, target);
     if (!ctx.ok) return ctx;
     const { room, session } = ctx.data;
     const engine = session.engine;
@@ -378,7 +546,7 @@ export class PartyGameService {
     const missing = [...locales].filter((l) => !session.reports[l]);
     if (missing.length > 0) {
       const narrations = await Promise.all(
-        missing.map((target) =>
+        missing.map((targetLocale) =>
           this.aiHostService.narrate({
             gameType: engine.kind,
             phase: "game_over",
@@ -386,13 +554,13 @@ export class PartyGameService {
             aliveCount: engine.players.filter((p) => p.alive).length,
             eliminatedNames: engine.players.filter((p) => !p.alive).map((p) => p.name),
             winner: engine.winner ?? undefined,
-            locale: target,
+            locale: targetLocale,
           })
         )
       );
       // The match may have been replaced while the narrator was busy.
-      const current = this.gameStore.getSession(room.id);
-      if (current?.gameId !== session.gameId) {
+      const current = this.gameStore.getSessionById(room.id, session.gameId);
+      if (!current || current.gameId !== session.gameId) {
         return gameError("noReport", 409);
       }
       const reports = { ...current.reports };
@@ -401,9 +569,9 @@ export class PartyGameService {
       }
       const updated = { ...current, reports };
       this.gameStore.saveSession(room.id, updated);
-      this.announce(room.code, updated);
+      this.announce(room.id, room.code, updated);
     }
-    return ok(this.envelope(user, room.id, options));
+    return ok(this.envelope(user, room.id, { ...options, gameId: session.gameId }));
   }
 
   private commitEngine(
@@ -412,7 +580,7 @@ export class PartyGameService {
     before: GameSession,
     after: GameSession
   ): void {
-    this.gameStore.saveSession(roomId, after, slotFor(after.kind));
+    this.gameStore.saveSession(roomId, after);
     const stepped = before.engine?.step !== after.engine?.step || before.stage !== after.stage;
     const engine = after.engine;
     if (!stepped && engine?.kind === "werewolf" && isNightPhase(engine.phase)) {
@@ -429,14 +597,14 @@ export class PartyGameService {
       }
       return;
     }
-    this.announce(roomCode, after);
+    this.announce(roomId, roomCode, after);
     if (stepped) {
       this.wake(roomCode, after);
     }
   }
 
   /** The public channel only says that something changed; clients fetch their own view. */
-  private announce(roomCode: string, session: GameSession): void {
+  private announce(roomId: string, roomCode: string, session: GameSession): void {
     this.realtimeHub.broadcastPublic(roomCode, {
       type: "game.state.updated",
       payload: {
@@ -444,6 +612,7 @@ export class PartyGameService {
         kind: session.kind,
         stage: session.stage,
         seq: session.engine?.step ?? 0,
+        memberGames: this.gameStore.listMemberActiveGames(roomId),
       },
     });
   }
@@ -455,7 +624,7 @@ export class PartyGameService {
     for (const userId of playersToWake(engine)) {
       this.realtimeHub.sendPrivate(roomCode, userId, {
         type: "game.private.wake",
-        payload: { phase: engine.phase },
+        payload: { phase: engine.phase, gameId: session.gameId },
       });
     }
   }

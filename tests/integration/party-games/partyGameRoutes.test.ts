@@ -79,7 +79,7 @@ describe("Party games: lobby, permissions, private actions", () => {
     expect(early.statusCode).toBe(409);
     expect(early.json().error.messageKey).toBe("games.error.notEnoughPlayers");
 
-    expect((await openLobby(party.host, "trivia")).statusCode).toBe(409);
+    expect((await openLobby(party.host, "trivia")).statusCode).toBe(201);
 
     await sit(party.guests[3]!);
     const startRes = await party.call(party.host, "POST", url("/start"));
@@ -266,7 +266,11 @@ describe("Party games: lobby, permissions, private actions", () => {
     if (side.play?.kind !== "missions") throw new Error("wrong game");
     const claim = await party.call(late!, "POST", url("/actions"), {
       seq: side.seq,
-      action: { type: "mission_toggle", missionId: side.play.missions[0]!.id },
+      action: {
+        type: "mission_text",
+        missionId: side.play.missions.find((m) => m.kind === "text_word")!.id,
+        text: "cheers",
+      },
     });
     expect(claim.statusCode).toBe(200);
 
@@ -352,5 +356,43 @@ describe("Party games: lobby, permissions, private actions", () => {
     await vote(wolves[1]!, prey[0]!);
     const agreed = (await view(wolves[0]!)).game!.play as WerewolfView;
     expect(agreed.phase).not.toBe("night_wolf");
+  });
+
+  it("lets unseated players join and play concurrent games while blocking double-seating", async () => {
+    const p1 = party.guests.slice(0, 4);
+    const p2 = party.guests.slice(4, 6);
+
+    const g1 = (await openLobby(party.host, "undercover")).json().data.game!;
+    for (const g of p1) {
+      expect((await party.call(g, "POST", url(`/seat?gameId=${g1.gameId}`))).statusCode).toBe(200);
+    }
+    expect((await party.call(party.host, "POST", url(`/start?gameId=${g1.gameId}`))).statusCode).toBe(200);
+
+    // Unseated players can open/join another game concurrently.
+    const g2 = (await openLobby(party.host, "trivia")).json().data.game!;
+    expect(g2.gameId).not.toBe(g1.gameId);
+
+    // Player already seated in g1 cannot take a seat in g2.
+    const doubleSeat = await party.call(p1[0]!, "POST", url(`/seat?gameId=${g2.gameId}`));
+    expect(doubleSeat.statusCode).toBe(409);
+    expect(doubleSeat.json().error.messageKey).toBe("games.error.alreadyInGame");
+
+    // Unseated players p2 can sit and start g2 while g1 is running.
+    for (const g of p2) {
+      expect((await party.call(g, "POST", url(`/seat?gameId=${g2.gameId}`))).statusCode).toBe(200);
+    }
+    expect((await party.call(party.host, "POST", url(`/start?gameId=${g2.gameId}`))).statusCode).toBe(200);
+
+    const envelope = await view(p2[0]!);
+    expect(envelope.games).toHaveLength(2);
+    expect(envelope.game!.gameId).toBe(g2.gameId);
+
+    // Room snapshot reports active memberGames for lobby status display.
+    const roomSnap = (await party.call(party.host, "GET", `/api/rooms/${code}`)).json().data as {
+      memberGames: Record<string, string>;
+    };
+    expect(roomSnap.memberGames[p1[0]!.userId]).toBe("undercover");
+    expect(roomSnap.memberGames[p2[0]!.userId]).toBe("trivia");
+    expect(roomSnap.memberGames[party.host.userId]).toBeUndefined();
   });
 });

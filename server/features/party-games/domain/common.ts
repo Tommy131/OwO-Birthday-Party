@@ -23,7 +23,9 @@ export type ActionError =
   | "notYourTurn"
   | "potionUnavailable"
   | "tooEarly"
-  | "invalidAction";
+  | "invalidAction"
+  | "invalidText"
+  | "duplicateText";
 
 export type EngineResult<S> = { ok: true; state: S } | { ok: false; reason: ActionError };
 

@@ -114,13 +114,13 @@ export class RealtimeHub {
       }
 
       this.wss.handleUpgrade(req, socket, head, (ws) => {
-        const { room, members } = snapshot.data;
+        const { room, members, memberGames } = snapshot.data;
         this.registerSocket(room.code, user.id, ws);
         this.sendToSocket(ws, {
           channel: "public",
           type: "room.snapshot",
           ts: new Date().toISOString(),
-          payload: { room, members, online: this.onlineUsers(room.code) },
+          payload: { room, members, online: this.onlineUsers(room.code), memberGames },
         });
         this.announcePresence(room.code);
       });

@@ -3,7 +3,8 @@
  *
  * Players only learn their word, never their side. Each round: speak in turn, then vote in
  * secret; a first tie gets one revote, a second tie eliminates nobody. Civilians win when no
- * undercover is left; the undercover side wins once civilians <= undercover + 1.
+ * undercover is left; the undercover side wins only when all civilians are eliminated or 1 civilian
+ * and 1 undercover remain.
  */
 import type {
   GameAction,
@@ -189,7 +190,11 @@ function resolveVote(state: UndercoverState, env: EngineEnv): UndercoverState {
   const spies = players.filter((p) => p.alive && p.role === "undercover").length;
   const civilians = players.filter((p) => p.alive && p.role === "civilian").length;
   const winner: UndercoverRole | null =
-    spies === 0 ? "civilian" : civilians <= spies + 1 ? "undercover" : null;
+    spies === 0
+      ? "civilian"
+      : civilians === 0 || (civilians === 1 && spies === 1)
+        ? "undercover"
+        : null;
   if (winner) {
     return enterPhase(
       { ...next, winner, log: appendLog(next.log, next.round, `winner_${winner}`) },

@@ -493,6 +493,28 @@
   transform: scale(1.12);
 }
 
+.gt-seat--voted .gt-seat__avatar {
+  border-style: solid;
+  border-color: var(--color-status-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-status-ok) 55%, transparent);
+}
+
+.gt-seat__voted {
+  position: absolute;
+  bottom: 14px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-status-ok);
+  color: var(--color-on-success);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+
 .gt-seat--speaking .gt-seat__avatar {
   border-color: #ffd166;
   animation: gtSpeak 1.2s ease-in-out infinite;
@@ -528,6 +550,42 @@
   border: 1px solid rgb(255 255 255 / 0.18);
   font-size: var(--font-size-label);
   color: #f3ecff;
+}
+
+.gt-hint--confirmed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  border-color: var(--color-status-ok);
+  background: color-mix(in srgb, var(--color-status-ok) 24%, rgb(10 6 26 / 0.75));
+}
+
+.gt-hint--selected {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 20%, rgb(10 6 26 / 0.75));
+}
+
+.gt-speech-controls {
+  display: grid;
+  gap: 6px;
+}
+
+.gt-voice {
+  display: grid;
+  gap: 4px;
+}
+
+.gt-voice .voice-hold-btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+.gt-voice-interim,
+.gt-voice-note {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: #d9c6e2;
+  overflow-wrap: anywhere;
 }
 
 .gt-peek {
@@ -654,13 +712,68 @@
 
 .gt-sheet__panel {
   display: grid;
-  gap: 10px;
+  gap: var(--space-md);
   max-height: 88%;
   overflow-y: auto;
-  padding: 14px;
+  padding: var(--space-sm) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-top: 1px solid var(--color-border-strong);
   background: var(--color-surface-solid);
   color: var(--color-text-primary);
+  box-shadow: var(--glass-shadow);
+}
+
+.gt-sheet__handle {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+  margin: 0 auto;
+}
+
+.gt-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.gt-sheet__header .party-h2 {
+  margin: 0;
+}
+
+.gt-sheet__notes-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.gt-menu {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.gt-menu__section {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.gt-menu__section--host {
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.gt-menu__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-sm);
+}
+
+.gt-menu .party-btn,
+.gt-menu .party-chip {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  justify-content: center;
+  text-align: center;
 }
 
 @keyframes gtSpeak {
@@ -720,4 +833,55 @@
 @media (prefers-reduced-motion: reduce) {
   .mission-goal-card { transition: none; }
   .mission-goal-card--complete { animation: none; }
+}
+
+.mission-goal-card__people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mission-goal-card__people .party-badge {
+  gap: var(--space-xs);
+}
+
+.mission-goal-card__texts {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.mission-goal-card__sentence {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.mission-goal-card__countdown {
+  margin: 0;
+  text-align: center;
+}
+
+.mission-goal-card__count {
+  display: inline-block;
+  font-size: 3.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+  animation: mission-count-pulse 1s ease-in-out infinite;
+}
+
+@keyframes mission-count-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mission-goal-card__count { animation: none; }
 }

@@ -10,6 +10,8 @@ import {
 } from "@modules/party-games/domain/gameAssets";
 import { SecretCard } from "./SecretCard";
 import { TargetPicker } from "./TargetPicker";
+import type { MicPermissionState } from "./useVoiceInput";
+import { VoiceInputControl } from "./VoiceInputControl";
 import { GameLog, VoteSummary } from "./VoteSummary";
 
 interface UndercoverBoardProps {
@@ -17,6 +19,8 @@ interface UndercoverBoardProps {
   userId: string;
   play: UndercoverView;
   busy: boolean;
+  micPermission?: MicPermissionState;
+  onMicPermissionChange?: (next: MicPermissionState) => void;
   onAct?: ((action: GameAction) => void) | undefined;
   onPeek?: (() => void) | undefined;
 }
@@ -26,6 +30,8 @@ export function UndercoverBoard({
   userId,
   play,
   busy,
+  micPermission = "prompt",
+  onMicPermissionChange,
   onAct,
   onPeek,
 }: UndercoverBoardProps) {
@@ -82,6 +88,20 @@ export function UndercoverBoard({
             ) : null}
             {onAct && prompt?.action === "clue" ? (
               <form className="game-targets" onSubmit={submitClue}>
+                <VoiceInputControl
+                  locale={locale}
+                  active={prompt.action === "clue"}
+                  disabled={busy}
+                  micPermission={micPermission}
+                  onMicPermissionChange={(next) => onMicPermissionChange?.(next)}
+                  onTranscript={(chunk) =>
+                    setDraft((prev) => {
+                      const base = prev.round === play.round ? prev.text : "";
+                      const merged = base.trim() ? `${base.trim()} ${chunk}` : chunk;
+                      return { round: play.round, text: merged.slice(0, 160) };
+                    })
+                  }
+                />
                 <label htmlFor="undercover-clue" className="party-label">
                   {t("games.cluePlaceholder")}
                 </label>
@@ -113,6 +133,7 @@ export function UndercoverBoard({
                 players={play.players}
                 targetIds={prompt.targetUserIds}
                 selectedId={prompt.selectedUserId}
+                submitted={prompt.submitted}
                 disabled={busy}
                 confirmLabel={t("games.action.vote")}
                 onConfirm={(id) => onAct({ type: "vote", targetUserId: id })}

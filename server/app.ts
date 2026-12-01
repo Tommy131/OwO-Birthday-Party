@@ -110,8 +110,9 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const geocodingPort = deps.geocodingPort ?? new NominatimGeocodingClient(logger);
   const invitationService = new InvitationService(config, invitationStore, authStore, geocodingPort);
 
+  const gameStore = new SqliteGameStore(db);
   const roomStore = new SqliteRoomStore(db);
-  const roomService = new RoomService(roomStore);
+  const roomService = new RoomService(roomStore, (roomId) => gameStore.listMemberActiveGames(roomId));
 
   const realtimeHub = new RealtimeHub(logger);
   lifecycle.register({
@@ -139,14 +140,22 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   // Fail at startup, not in the middle of the party, if the game data is broken.
   loadGameContent();
   const partyGameService = new PartyGameService(
-    new SqliteGameStore(db),
+    gameStore,
     roomStore,
     settingsStore,
     realtimeHub,
     aiHostService,
     () => loadGameContent(),
-    deps.gameEnv
+    deps.gameEnv,
+    // The icebreaker photo goals read who was tagged on the wall; the game feature stays decoupled.
+    {
+      evidenceFor: (roomId) => ({
+        photos: photoStore.listPhotoParticipants(roomId),
+      }),
+    }
   );
+  photoWallService.photosChanged = (roomId, roomCode) =>
+    partyGameService.reconcileRoom(roomId, roomCode);
   const gameSweep = setInterval(() => partyGameService.sweep(), 1000);
   gameSweep.unref();
   authStore.purgeExpired();

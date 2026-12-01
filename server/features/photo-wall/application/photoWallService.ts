@@ -28,6 +28,7 @@ const MINUTE_MS = 60_000;
 
 /** Bounds of a card position on the virtual wall. */
 export const WALL_MAX_X = 4000;
+export const MAX_PHOTO_PARTICIPANTS = 50;
 export const WALL_MAX_Y = 20_000;
 
 const clamp = (value: number, min: number, max: number) =>
@@ -43,6 +44,8 @@ export class PhotoWallService {
   private readonly uploadLimit = new RateLimiter(12, MINUTE_MS);
   private readonly danmuLimit = new RateLimiter(20, MINUTE_MS);
   private readonly pendingTranslations = new Set<Promise<void>>();
+  /** Set by the composition root so game goals react to new or removed photos at once. */
+  photosChanged: ((roomId: string, roomCode: string) => void) | null = null;
 
   constructor(
     private readonly config: AppConfig,
@@ -72,12 +75,28 @@ export class PhotoWallService {
       wishOriginal: string;
       naturalWidth: number;
       naturalHeight: number;
+      participantUserIds?: string[] | undefined;
     }
   ): Result<StoredPhotoView> {
     const room = this.access(user, roomCode, "write");
     if (!room.ok) return room;
     if (!this.uploadLimit.allow(user.id)) {
       return rateLimited();
+    }
+    // Tags only count for people who really are in this party; anything else is a bad request.
+    const memberIds = new Set(this.roomStore.listMembers(room.data.id).map((m) => m.userId));
+    const participants = [...new Set(input.participantUserIds ?? [])].filter(
+      (id) => id !== user.id
+    );
+    if (participants.length > MAX_PHOTO_PARTICIPANTS || participants.some((id) => !memberIds.has(id))) {
+      return err(
+        appError(
+          "VALIDATION_ERROR",
+          "photoWall.invalidParticipants",
+          "Tagged players must be members of this room",
+          400
+        )
+      );
     }
     const buf = decodeBase64DataUrl(input.imageBase64);
     if (!buf) {
@@ -140,6 +159,7 @@ export class PhotoWallService {
       },
       wishOriginal: wish,
       wishTranslations: { [user.preferredLocale]: wish },
+      participantUserIds: participants,
       x: 70 + col * 340,
       y: clamp(70 + row * 400, 20, WALL_MAX_Y),
       zIndex: maxZ + 1,
@@ -152,6 +172,7 @@ export class PhotoWallService {
       payload: { photo },
     });
     this.translateInBackground(room.data.code, photo);
+    this.photosChanged?.(room.data.id, room.data.code);
     return ok(photo);
   }
 
@@ -202,6 +223,7 @@ export class PhotoWallService {
       type: "photo.removed",
       payload: { photoId },
     });
+    this.photosChanged?.(room.data.id, room.data.code);
     return ok({ photoId });
   }
 

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { expect, makePng, openModule, test, type App } from "./support/fixtures.js";
+import { expect, expectNoHorizontalOverflow, makePng, openModule, test, type App } from "./support/fixtures.js";
 
 const MOBILE_MAX_WIDTH = 649;
 
@@ -240,6 +240,69 @@ test.describe("Music dock footprint", () => {
     const dock = await boxOf(page.locator(".music-dock__bar"));
     for (const navButton of await page.locator(".party-nav-btn").all()) {
       expect(intersects(dock, await boxOf(navButton))).toBe(false);
+    }
+  });
+});
+
+test.describe("TV stage layout", () => {
+  test("groups presentation and narrator buttons and balances the slideshow and countdown grid", async ({
+    app,
+    isMobile,
+  }) => {
+    const code = await app.party.openRoom([]);
+    await app.party.call(app.party.host, "POST", `/api/rooms/${code}/danmu`, {
+      text: "Cheers!",
+      locale: "en",
+    });
+
+    for (const colorScheme of ["light", "dark"] as const) {
+      const page = await app.openAs(app.party.host, { colorScheme });
+      await expect(page.getByText("Cheers!")).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+
+      const lobbyAxe = await new AxeBuilder({ page })
+        .include("[aria-labelledby='lobby-danmu-heading']")
+        .withTags(["wcag2a", "wcag2aa"])
+        .analyze();
+      expect(lobbyAxe.violations).toEqual([]);
+
+      await openModule(page, "TV Stage");
+      await expectNoHorizontalOverflow(page);
+
+      const presentBtn = page.getByRole("button", { name: "Presentation mode" });
+      const narratorBtn = page.getByRole("button", { name: /Turn narrator on|Narrator on/ });
+      const presentBox = await boxOf(presentBtn);
+      const narratorBox = await boxOf(narratorBtn);
+      // Both action buttons sit in one cluster (same row or tightly stacked on narrow screens).
+      if (Math.abs(presentBox.y - narratorBox.y) < 12) {
+        const horizontalGap = Math.max(
+          0,
+          narratorBox.x - (presentBox.x + presentBox.width),
+          presentBox.x - (narratorBox.x + narratorBox.width)
+        );
+        expect(horizontalGap).toBeLessThanOrEqual(32);
+      }
+
+      if (!isMobile) {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        const cards = page.locator(".tv-stage-grid > .tv-stage-card");
+        await expect(cards).toHaveCount(2);
+        const slideshowCard = await boxOf(cards.nth(0));
+        const countdownCard = await boxOf(cards.nth(1));
+        expect(Math.abs(slideshowCard.width - countdownCard.width)).toBeLessThanOrEqual(4);
+        expect(Math.abs(slideshowCard.y - countdownCard.y)).toBeLessThanOrEqual(2);
+
+        const headingBox = await boxOf(
+          page.getByRole("heading", { name: "Live Polaroid Showcase" })
+        );
+        expect(headingBox.y - slideshowCard.y).toBeLessThanOrEqual(48);
+      }
+
+      const tvAxe = await new AxeBuilder({ page })
+        .include(".tv-stage")
+        .withTags(["wcag2a", "wcag2aa"])
+        .analyze();
+      expect(tvAxe.violations).toEqual([]);
     }
   });
 });

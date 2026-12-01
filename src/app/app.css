@@ -440,6 +440,12 @@ body {
   color: var(--color-on-accent-soft);
 }
 
+.party-badge--playing {
+  background: color-mix(in srgb, var(--color-secondary) 14%, transparent);
+  color: var(--color-secondary);
+  border: 1px solid color-mix(in srgb, var(--color-secondary) 35%, transparent);
+}
+
 .party-banner {
   padding: var(--space-md);
   border-radius: var(--radius-sm);
@@ -1195,15 +1201,66 @@ body {
 }
 
 /* TV Stage */
+.tv-stage-header {
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.tv-stage-header__title {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.tv-stage-header__actions {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
 .tv-stage-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: var(--space-lg);
+}
+
+.tv-stage-card {
+  align-content: start;
 }
 
 .tv-polaroid-spotlight {
   display: grid;
   gap: var(--space-md);
+}
+
+.tv-stage-grid .tv-spotlight-frame {
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.tv-spotlight-empty {
+  padding: var(--space-lg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  text-align: center;
+}
+
+/* Party Lobby Danmu */
+.lobby-danmu-form {
+  align-items: stretch;
+}
+
+.lobby-danmu-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.lobby-danmu-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .tv-spotlight-frame {
@@ -2179,6 +2236,25 @@ body {
   object-fit: contain;
 }
 
+.photo-composer__people {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.photo-composer__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.photo-composer__chip {
+  min-block-size: 48px;
+}
+
 /* —— Game turn panel & lobby —— */
 .game-turn-card {
   display: grid;
@@ -2689,6 +2765,51 @@ body {
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-regular);
   overflow-wrap: anywhere;
+}
+
+.game-target--confirmed {
+  border-color: var(--color-status-ok);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-status-ok) 35%, transparent);
+}
+
+.game-targets__status {
+  margin: 0;
+}
+
+.games-hub-item {
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.games-hub-item__info {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.voice-input-box {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.voice-input-box__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.voice-hold-btn {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.voice-hold-btn--active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-a30);
 }
 
 @keyframes alertIn {

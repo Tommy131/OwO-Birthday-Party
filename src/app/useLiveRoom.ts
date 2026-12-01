@@ -3,6 +3,7 @@
  * trips, and room-scoped features follow the socket through {@link RoomBus}.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { GameKind } from "@domain/gameViews";
 import type { RoomInfo, RoomMember, UserProfile } from "@domain/types";
 import { useRoomRealtime, type RoomFrame, type RoomWsState } from "@core/realtime/useRoomRealtime";
 import { apiFetch, apiSend, type ApiErrorBody } from "@app/apiClient";
@@ -22,6 +23,7 @@ export interface LiveRoom {
   room: RoomInfo | null;
   members: RoomMember[];
   onlineIds: string[];
+  memberGames: Record<string, GameKind>;
   openRooms: RoomInfo[];
   wsState: RoomWsState;
   error: ApiErrorBody | null;
@@ -39,6 +41,7 @@ export interface LiveRoom {
 interface Snapshot {
   room: RoomInfo;
   members: RoomMember[];
+  memberGames?: Record<string, GameKind>;
 }
 
 function readStoredCode(): string {
@@ -67,6 +70,7 @@ export function useLiveRoom(user: UserProfile | null, invitedCode: string | null
   const [room, setRoom] = useState<RoomInfo | null>(null);
   const [members, setMembers] = useState<RoomMember[]>([]);
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
+  const [memberGames, setMemberGames] = useState<Record<string, GameKind>>({});
   const [openRooms, setOpenRooms] = useState<RoomInfo[]>([]);
   const [error, setError] = useState<ApiErrorBody | null>(null);
   const [notice, setNotice] = useState<LiveRoom["notice"]>(null);
@@ -86,6 +90,7 @@ export function useLiveRoom(user: UserProfile | null, invitedCode: string | null
   const enter = useCallback((snapshot: Snapshot) => {
     setRoom(snapshot.room);
     setMembers(snapshot.members);
+    setMemberGames(snapshot.memberGames ?? {});
     setStatus("joined");
     setError(null);
     setNotice(null);
@@ -114,6 +119,7 @@ export function useLiveRoom(user: UserProfile | null, invitedCode: string | null
       setRoom(null);
       setMembers([]);
       setOnlineIds([]);
+      setMemberGames({});
       const res = await apiFetch<{ suggested: RoomInfo | null; openRooms: RoomInfo[] }>(
         `/api/rooms/current?preferred=${encodeURIComponent(readStoredCode())}`
       );
@@ -167,10 +173,17 @@ export function useLiveRoom(user: UserProfile | null, invitedCode: string | null
         setRoom(frame.payload.room as RoomInfo);
         setMembers(frame.payload.members as RoomMember[]);
         setOnlineIds(frame.payload.online as string[]);
+        if (frame.payload.memberGames && typeof frame.payload.memberGames === "object") {
+          setMemberGames(frame.payload.memberGames as Record<string, GameKind>);
+        }
       } else if (frame.type === "room.presence") {
         setOnlineIds(frame.payload.online as string[]);
       } else if (frame.type === "room.members.updated") {
         setMembers(frame.payload.members as RoomMember[]);
+      } else if (frame.type === "game.state.updated") {
+        if (frame.payload.memberGames && typeof frame.payload.memberGames === "object") {
+          setMemberGames(frame.payload.memberGames as Record<string, GameKind>);
+        }
       } else if (frame.type === "room.closed") {
         dropRoom("closed");
         return;
@@ -202,6 +215,7 @@ export function useLiveRoom(user: UserProfile | null, invitedCode: string | null
     room,
     members,
     onlineIds,
+    memberGames,
     openRooms,
     wsState,
     error,

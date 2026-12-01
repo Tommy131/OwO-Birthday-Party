@@ -121,6 +121,9 @@ export function TvPresentation({
               {board.missions.map((mission) => {
                 const progress = board.progress[mission.id];
                 const complete = board.completedIds.includes(mission.id);
+                const goal = board.goals[mission.id];
+                const sentence =
+                  mission.kind === "text_word" && goal ? goal.texts.map((e) => e.text).join(" ") : "";
                 return (
                   <div key={mission.id} className={complete ? "mission-goal-card--complete" : ""}>
                     <img src={missionAssetForId(mission.id)} alt="" className="mission-goal-card__art" aria-hidden="true" />
@@ -128,6 +131,20 @@ export function TvPresentation({
                     <p className="party-muted">
                       {complete ? t("games.missionGoalDone") : t("games.missionProgress", progress)}
                     </p>
+                    {sentence ? <p className="mission-goal-card__sentence">{sentence}</p> : null}
+                    {mission.kind === "text_wish" && goal && goal.texts.length > 0 ? (
+                      <p className="party-muted">
+                        <strong>{goal.texts[goal.texts.length - 1]!.name}</strong>:{" "}
+                        {goal.texts[goal.texts.length - 1]!.text}
+                      </p>
+                    ) : null}
+                    {goal?.countdownEndsAt && !complete ? (
+                      <p className="party-muted" role="status">
+                        {t("games.missionCountdownRunning", {
+                          seconds: Math.max(0, Math.ceil((goal.countdownEndsAt - Date.now()) / 1000)),
+                        })}
+                      </p>
+                    ) : null}
                   </div>
                 );
               })}

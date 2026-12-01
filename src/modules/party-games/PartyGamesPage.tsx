@@ -46,6 +46,7 @@ export function PartyGamesPage({
 }: PartyGamesPageProps) {
   const [godView, setGodView] = useState(false);
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
+  const [dismissedFinishedIds, setDismissedFinishedIds] = useState<string[]>([]);
   const [micPermission, setMicPermission] = useState<MicPermissionState>("prompt");
   const session = useGameSession(roomCode, bus, { godView, gameId: selectedGameId });
   const [tutorial, setTutorial] = useState<GameKind | null>(null);
@@ -68,17 +69,24 @@ export function PartyGamesPage({
   const side = envelope?.side ?? null;
 
   const myActiveBoardGame = boardGames.find((g) => g.seated && g.stage !== "finished") ?? null;
+  const myFinishedBoardGame =
+    !myActiveBoardGame
+      ? (boardGames.find(
+          (g) => g.seated && g.stage === "finished" && !dismissedFinishedIds.includes(g.gameId)
+        ) ?? null)
+      : null;
+  const myBoardGame = myActiveBoardGame ?? myFinishedBoardGame;
   const selectedGame = selectedGameId
     ? allGames.find((g) => g.gameId === selectedGameId) ?? null
     : null;
   const singleOpenLobby =
-    !myActiveBoardGame &&
+    !myBoardGame &&
     !selectedGame &&
     boardGames.length === 1 &&
     boardGames[0]!.stage === "lobby"
       ? boardGames[0]!
       : null;
-  const focusedGame = myActiveBoardGame ?? selectedGame ?? singleOpenLobby;
+  const focusedGame = myBoardGame ?? selectedGame ?? singleOpenLobby;
 
   const audioGame = focusedGame ?? side;
   const activePhase =
@@ -188,6 +196,20 @@ export function PartyGamesPage({
         onEnded={() => {
           if (selectedGameId === match.gameId) setSelectedGameId(null);
         }}
+        onBackToHub={
+          canReturnToHub
+            ? () => {
+                if (myFinishedBoardGame) {
+                  setDismissedFinishedIds((prev) =>
+                    prev.includes(myFinishedBoardGame.gameId)
+                      ? prev
+                      : [...prev, myFinishedBoardGame.gameId]
+                  );
+                }
+                setSelectedGameId(null);
+              }
+            : undefined
+        }
         onPeek={() => audio.playSfx("card_flip")}
         tools={
           <>
@@ -313,7 +335,11 @@ export function PartyGamesPage({
       </section>
     ) : null;
 
-  // Unseated players can browse/open other games unless they are actively playing in one.
+  const canReturnToHub =
+    !myActiveBoardGame &&
+    Boolean(selectedGame || myFinishedBoardGame);
+
+  // Unseated players (or seated players whose match finished) can browse/open other games.
   const showCatalog =
     !myActiveBoardGame &&
     (!focusedGame || focusedGame.stage === "lobby" || focusedGame.stage === "finished") &&
@@ -326,11 +352,20 @@ export function PartyGamesPage({
       >
         <div className="party-row party-row--between">
           <h1 className="party-h1">{t("games.title")}</h1>
-          {!myActiveBoardGame && selectedGame ? (
+          {canReturnToHub ? (
             <button
               type="button"
               className="party-btn"
-              onClick={() => setSelectedGameId(null)}
+              onClick={() => {
+                if (myFinishedBoardGame) {
+                  setDismissedFinishedIds((prev) =>
+                    prev.includes(myFinishedBoardGame.gameId)
+                      ? prev
+                      : [...prev, myFinishedBoardGame.gameId]
+                  );
+                }
+                setSelectedGameId(null);
+              }}
             >
               ← {t("games.backToHub")}
             </button>

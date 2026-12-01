@@ -3,7 +3,11 @@ import { z } from "zod";
 import { GAME_KINDS, type GameSlot } from "../../../../src/domain/gameViews.js";
 import type { Result } from "../../../framework/result.js";
 import type { AuthMiddleware } from "../../auth/interface/httpRoutes.js";
-import type { PartyGameService, ViewOptions } from "../application/partyGameService.js";
+import type {
+  PartyGameService,
+  SessionTarget,
+  ViewOptions,
+} from "../application/partyGameService.js";
 
 const userId = z.string().min(1).max(100);
 
@@ -18,29 +22,58 @@ const actionSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("hunter_shoot"), targetUserId: userId.nullable() }),
   z.object({ type: z.literal("ready") }),
-  z.object({ type: z.literal("end_speech") }),
+  z.object({ type: z.literal("end_speech"), text: z.string().max(300).optional() }),
   z.object({ type: z.literal("day_vote"), targetUserId: userId.nullable() }),
   z.object({ type: z.literal("peek_done") }),
   z.object({ type: z.literal("clue"), text: z.string().max(160) }),
   z.object({ type: z.literal("vote"), targetUserId: userId }),
   z.object({ type: z.literal("mission_submit"), missionId: z.string().min(1).max(100) }),
-  z.object({ type: z.literal("mission_toggle"), missionId: z.string().min(1).max(100) }),
+  z.object({
+    type: z.literal("mission_text"),
+    missionId: z.string().min(1).max(100),
+    text: z.string().max(300),
+  }),
+  z.object({
+    type: z.literal("mission_ready"),
+    missionId: z.string().min(1).max(100),
+    ready: z.boolean(),
+  }),
   z.object({ type: z.literal("trivia_answer"), optionIndex: z.number().int().min(0).max(10) }),
 ]);
 
-const lobbySchema = z.object({ kind: z.enum(GAME_KINDS) });
+const lobbySchema = z.object({
+  kind: z.enum(GAME_KINDS),
+  playAgainGameId: z.string().min(1).max(100).optional(),
+});
 const optionsSchema = z.object({ speechSeconds: z.number().int().min(15).max(300) });
 const stepSchema = z.object({ seq: z.number().int().min(0) });
-const submitSchema = stepSchema.extend({ action: actionSchema });
+const submitSchema = stepSchema.extend({
+  action: actionSchema,
+  gameId: z.string().min(1).max(100).optional(),
+});
 const reportSchema = z.object({ locale: z.enum(["de", "en", "zh-CN", "id"]) });
+
+function gameIdOf(request: FastifyRequest): string | undefined {
+  const raw = (request.query as { gameId?: string } | undefined)?.gameId;
+  return raw && raw.trim().length > 0 ? raw.trim() : undefined;
+}
 
 function viewOptions(request: FastifyRequest): ViewOptions {
   const query = (request.query ?? {}) as { godView?: string; audience?: string };
-  return { godView: query.godView === "1", audience: query.audience === "1" };
+  return {
+    godView: query.godView === "1",
+    audience: query.audience === "1",
+    gameId: gameIdOf(request),
+  };
 }
 
-function slotOf(request: FastifyRequest): GameSlot {
-  return (request.query as { slot?: string } | undefined)?.slot === "side" ? "side" : "main";
+function targetOf(request: FastifyRequest): SessionTarget {
+  const query = (request.query ?? {}) as { slot?: string };
+  const slot: GameSlot | undefined = query.slot === "side" ? "side" : query.slot === "main" ? "main" : undefined;
+  return {
+    gameId: gameIdOf(request),
+    slot,
+  };
 }
 
 function send<T>(reply: FastifyReply, result: Result<T>, status = 200) {
@@ -83,7 +116,13 @@ export function registerPartyGameRoutes(
     if (!body) return reply;
     return send(
       reply,
-      games.openLobby(request.authUser!, code(request), body.kind, viewOptions(request)),
+      games.openLobby(
+        request.authUser!,
+        code(request),
+        body.kind,
+        viewOptions(request),
+        body.playAgainGameId
+      ),
       201
     );
   });
@@ -93,21 +132,27 @@ export function registerPartyGameRoutes(
     if (!body) return reply;
     return send(
       reply,
-      games.updateOptions(request.authUser!, code(request), body.speechSeconds, viewOptions(request))
+      games.updateOptions(
+        request.authUser!,
+        code(request),
+        body.speechSeconds,
+        targetOf(request),
+        viewOptions(request)
+      )
     );
   });
 
   app.post("/api/rooms/:code/game/seat", guard, async (request, reply) =>
     send(
       reply,
-      games.joinSeat(request.authUser!, code(request), slotOf(request), viewOptions(request))
+      games.joinSeat(request.authUser!, code(request), targetOf(request), viewOptions(request))
     )
   );
 
   app.delete("/api/rooms/:code/game/seat", guard, async (request, reply) =>
     send(
       reply,
-      games.leaveSeat(request.authUser!, code(request), slotOf(request), viewOptions(request))
+      games.leaveSeat(request.authUser!, code(request), targetOf(request), viewOptions(request))
     )
   );
 
@@ -119,7 +164,7 @@ export function registerPartyGameRoutes(
         request.authUser!,
         code(request),
         target,
-        slotOf(request),
+        targetOf(request),
         viewOptions(request)
       )
     );
@@ -128,16 +173,18 @@ export function registerPartyGameRoutes(
   app.post("/api/rooms/:code/game/start", guard, async (request, reply) =>
     send(
       reply,
-      games.start(request.authUser!, code(request), slotOf(request), viewOptions(request))
+      games.start(request.authUser!, code(request), targetOf(request), viewOptions(request))
     )
   );
 
   app.post("/api/rooms/:code/game/actions", guard, async (request, reply) => {
     const body = parse(reply, submitSchema, request.body);
     if (!body) return reply;
+    const target = targetOf(request);
+    if (body.gameId) target.gameId = body.gameId;
     return send(
       reply,
-      games.act(request.authUser!, code(request), body.seq, body.action, viewOptions(request))
+      games.act(request.authUser!, code(request), body.seq, body.action, target, viewOptions(request))
     );
   });
 
@@ -150,14 +197,14 @@ export function registerPartyGameRoutes(
         request.authUser!,
         code(request),
         body.seq,
-        slotOf(request),
+        targetOf(request),
         viewOptions(request)
       )
     );
   });
 
   app.post("/api/rooms/:code/game/end", guard, async (request, reply) =>
-    send(reply, games.end(request.authUser!, code(request), slotOf(request), viewOptions(request)))
+    send(reply, games.end(request.authUser!, code(request), targetOf(request), viewOptions(request)))
   );
 
   app.post("/api/rooms/:code/game/report", guard, async (request, reply) => {
@@ -169,6 +216,7 @@ export function registerPartyGameRoutes(
         request.authUser!,
         code(request),
         body.locale,
+        targetOf(request),
         viewOptions(request)
       )
     );

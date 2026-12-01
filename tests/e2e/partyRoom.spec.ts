@@ -99,4 +99,39 @@ test.describe("Party room and photo wall", () => {
     await expect(visitor.locator(".demo-bar")).toHaveCount(0);
     await expect(visitor.locator(".polaroid-item")).toHaveCount(0);
   });
+
+  test("guests send live wishes from the party lobby while TV stage only displays them in presentation mode", async ({
+    app,
+  }) => {
+    const host = await app.openAs(app.party.host);
+    await createRoom(host);
+
+    const guest = await app.openAs(app.party.guests[0]!);
+    await expect(guest.getByRole("heading", { name: "Live Multilingual Wishes" })).toBeVisible();
+    await expect(guest.getByText("No wishes yet. Send the first birthday wish to the big screen!")).toBeVisible();
+
+    const wishInput = guest.getByPlaceholder("Send a birthday wish to the TV screen...");
+    await wishInput.fill("Happy Birthday from Lobby!");
+    const postWish = guest.waitForResponse(
+      (r) => r.url().endsWith("/danmu") && r.request().method() === "POST"
+    );
+    await guest.getByRole("button", { name: "Send Wish" }).click();
+    expect((await postWish).status()).toBe(201);
+
+    await expect(wishInput).toHaveValue("");
+    await expect(guest.getByText("Happy Birthday from Lobby!")).toBeVisible();
+    await expect(host.getByText("Happy Birthday from Lobby!")).toBeVisible();
+
+    await openModule(host, "TV Stage");
+    await expect(host.getByPlaceholder("Send a birthday wish to the TV screen...")).toHaveCount(0);
+    await host.getByRole("button", { name: "Presentation mode" }).click();
+    await expect(host.getByTestId("tv-presentation")).toContainText("Happy Birthday from Lobby!");
+    await host.getByRole("button", { name: "Exit presentation" }).click();
+
+    await openModule(host, "Party Lobby");
+    await host.getByRole("button", { name: "Delete the wish from Friend 1" }).click();
+    await expect(host.getByText("Happy Birthday from Lobby!")).toHaveCount(0);
+    await expect(guest.getByText("Happy Birthday from Lobby!")).toHaveCount(0);
+    expect(app.errors).toEqual([]);
+  });
 });

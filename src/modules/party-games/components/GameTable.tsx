@@ -23,6 +23,8 @@ import {
   WEREWOLF_ROLE_ASSETS,
 } from "@modules/party-games/domain/gameAssets";
 import { GAME_TITLE_KEYS, guidanceFor, narrationFor } from "@modules/party-games/domain/gameText";
+import type { MicPermissionState } from "./useVoiceInput";
+import { VoiceInputControl } from "./VoiceInputControl";
 import "../gameTable.css";
 
 const ROLE_EMOJI: Record<string, string> = {
@@ -46,6 +48,8 @@ interface GameTableProps {
   game: GameView;
   play: Play;
   busy: boolean;
+  micPermission?: MicPermissionState;
+  onMicPermissionChange?: (next: MicPermissionState) => void;
   onAct?: ((action: GameAction) => void) | undefined;
   onPeek?: (() => void) | undefined;
   /** Host controls, how to play, sound… shown in the sheet behind the menu button. */
@@ -54,7 +58,19 @@ interface GameTableProps {
   onClose: () => void;
 }
 
-export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, menu, onClose }: GameTableProps) {
+export function GameTable({
+  locale,
+  userId,
+  game,
+  play,
+  busy,
+  micPermission = "prompt",
+  onMicPermissionChange,
+  onAct,
+  onPeek,
+  menu,
+  onClose,
+}: GameTableProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
   const werewolf = play.kind === "werewolf" ? play : null;
@@ -73,6 +89,21 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
   const poisoning = poisonKey === turnKey;
   const [draft, setDraft] = useState({ round: play.round, text: "" });
   const clue = draft.round === play.round ? draft.text : "";
+  const speakerId =
+    werewolf?.speech?.currentUserId ?? (undercover ? undercover.currentSpeakerId : null);
+  const speechTurnKey = `${play.phase}:${play.round}:${speakerId ?? ""}`;
+  const [speechDraft, setSpeechDraft] = useState({ key: speechTurnKey, text: "" });
+  const speechText = speechDraft.key === speechTurnKey ? speechDraft.text : "";
+
+  /** Close the sheet on Escape for keyboard accessibility. */
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   /** How many notes existed when this player last acted; newer ones are the answer. */
   const notes = werewolf?.myNotes ?? [];
@@ -100,7 +131,6 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
     return () => window.clearTimeout(id);
   }, [play.players]);
 
-  const me = play.players.find((p) => p.userId === userId) ?? null;
   const half = Math.ceil(play.players.length / 2);
   const left = play.players.slice(0, half);
   const right = play.players.slice(half);
@@ -113,8 +143,6 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
         : []
   );
   const selectedId = picked ?? (poisoning ? null : (prompt?.selectedUserId ?? null));
-  const speakerId =
-    werewolf?.speech?.currentUserId ?? (undercover ? undercover.currentSpeakerId : null);
   const wolfVotes = werewolf?.wolves?.votes ?? {};
   const voteCount = (id: string) => Object.values(wolfVotes).filter((target) => target === id).length;
   const over = play.phase === "game_over";
@@ -171,11 +199,40 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
     }
     const target = picked ?? (poisoning ? null : prompt.selectedUserId);
     const pickHint = <p className="gt-hint">{t("games.table.pickHint")}</p>;
+    const pendingTarget = picked && picked !== prompt.selectedUserId ? picked : null;
+    const pendingSeat = pendingTarget ? play.players.find((p) => p.userId === pendingTarget) : null;
+    const canConfirmVote = Boolean(target) && !(prompt.submitted && target === prompt.selectedUserId);
+    const voteStatusBanner =
+      prompt.submitted && !pendingTarget ? (
+        <div className="gt-hint gt-hint--confirmed" role="status">
+          <span className="party-badge party-badge--ok" aria-hidden="true">
+            ✓
+          </span>
+          <span>
+            {prompt.selectedUserId
+              ? t("games.yourChoice", { name: nameOf(prompt.selectedUserId) })
+              : t("games.abstainDone")}
+          </span>
+        </div>
+      ) : pendingSeat ? (
+        <p className="gt-hint gt-hint--selected" role="status">
+          {t("games.selectedTargetPreview", { seat: pendingSeat.seat, name: pendingSeat.name })}
+        </p>
+      ) : (
+        pickHint
+      );
+
     switch (prompt.action) {
       case "guard_protect":
         return (
           <>
-            {pickHint}
+            {pendingSeat ? (
+              <p className="gt-hint gt-hint--selected" role="status">
+                {t("games.selectedTargetPreview", { seat: pendingSeat.seat, name: pendingSeat.name })}
+              </p>
+            ) : (
+              pickHint
+            )}
             <div className="gt-row">
               {confirmButton(t("games.action.protect"), target ? { type: "guard_protect", targetUserId: target } : null)}
               {skipButton(t("games.action.skip"), { type: "guard_protect", targetUserId: null })}
@@ -190,22 +247,37 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
                 {t("games.table.wolfDisagree")}
               </p>
             ) : (
-              pickHint
+              voteStatusBanner
             )}
-            {confirmButton(t("games.action.attack"), target ? { type: "wolf_vote", targetUserId: target } : null)}
+            {confirmButton(
+              t("games.action.attack"),
+              canConfirmVote && target ? { type: "wolf_vote", targetUserId: target } : null
+            )}
           </>
         );
       case "seer_check":
         return (
           <>
-            {pickHint}
+            {pendingSeat ? (
+              <p className="gt-hint gt-hint--selected" role="status">
+                {t("games.selectedTargetPreview", { seat: pendingSeat.seat, name: pendingSeat.name })}
+              </p>
+            ) : (
+              pickHint
+            )}
             {confirmButton(t("games.action.inspect"), target ? { type: "seer_check", targetUserId: target } : null)}
           </>
         );
       case "hunter_shoot":
         return (
           <>
-            {pickHint}
+            {pendingSeat ? (
+              <p className="gt-hint gt-hint--selected" role="status">
+                {t("games.selectedTargetPreview", { seat: pendingSeat.seat, name: pendingSeat.name })}
+              </p>
+            ) : (
+              pickHint
+            )}
             <div className="gt-row">
               {confirmButton(t("games.action.shoot"), target ? { type: "hunter_shoot", targetUserId: target } : null)}
               {skipButton(t("games.action.holdFire"), { type: "hunter_shoot", targetUserId: null })}
@@ -257,9 +329,12 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
       case "day_vote":
         return (
           <>
-            {pickHint}
+            {voteStatusBanner}
             <div className="gt-row">
-              {confirmButton(t("games.action.vote"), target ? { type: "day_vote", targetUserId: target } : null)}
+              {confirmButton(
+                t("games.action.vote"),
+                canConfirmVote && target ? { type: "day_vote", targetUserId: target } : null
+              )}
               {skipButton(t("games.abstain"), { type: "day_vote", targetUserId: null })}
             </div>
           </>
@@ -267,8 +342,11 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
       case "vote":
         return (
           <>
-            {pickHint}
-            {confirmButton(t("games.action.vote"), target ? { type: "vote", targetUserId: target } : null)}
+            {voteStatusBanner}
+            {confirmButton(
+              t("games.action.vote"),
+              canConfirmVote && target ? { type: "vote", targetUserId: target } : null
+            )}
           </>
         );
       case "ready":
@@ -295,14 +373,49 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
         );
       case "end_speech":
         return (
-          <button
-            type="button"
-            className="party-btn party-btn--primary"
-            disabled={busy || minimumLeft > 0}
-            onClick={() => submit({ type: "end_speech" })}
-          >
-            {minimumLeft > 0 ? t("games.action.endSpeechWait", { seconds: minimumLeft }) : t("games.action.endSpeech")}
-          </button>
+          <div className="gt-speech-controls">
+            <VoiceInputControl
+              compact
+              locale={locale}
+              active={prompt.action === "end_speech"}
+              disabled={busy}
+              micPermission={micPermission}
+              onMicPermissionChange={(next) => onMicPermissionChange?.(next)}
+              onTranscript={(chunk) =>
+                setSpeechDraft((prev) => {
+                  const base = prev.key === speechTurnKey ? prev.text : "";
+                  const merged = base.trim() ? `${base.trim()} ${chunk}` : chunk;
+                  return { key: speechTurnKey, text: merged.slice(0, 300) };
+                })
+              }
+            />
+            <div className="gt-clue">
+              <label htmlFor="gt-speech" className="party-visually-hidden">
+                {t("games.voice.speechPlaceholder")}
+              </label>
+              <input
+                id="gt-speech"
+                type="text"
+                className="party-input"
+                maxLength={300}
+                placeholder={t("games.voice.speechPlaceholder")}
+                value={speechText}
+                onChange={(e) => setSpeechDraft({ key: speechTurnKey, text: e.target.value })}
+              />
+              <button
+                type="button"
+                className="party-btn party-btn--primary"
+                disabled={busy || minimumLeft > 0}
+                onClick={() => {
+                  const text = speechText.trim();
+                  submit(text ? { type: "end_speech", text } : { type: "end_speech" });
+                  setSpeechDraft({ key: speechTurnKey, text: "" });
+                }}
+              >
+                {minimumLeft > 0 ? t("games.action.endSpeechWait", { seconds: minimumLeft }) : t("games.action.endSpeech")}
+              </button>
+            </div>
+          </div>
         );
       case "clue": {
         const sendClue = (evt: FormEvent) => {
@@ -312,25 +425,42 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
           setDraft({ round: play.round, text: "" });
         };
         return (
-          <form className="gt-clue" onSubmit={sendClue}>
-            <label htmlFor="gt-clue" className="party-visually-hidden">
-              {t("games.cluePlaceholder")}
-            </label>
-            <input
-              id="gt-clue"
-              type="text"
-              className="party-input"
-              maxLength={160}
-              placeholder={t("games.cluePlaceholder")}
-              value={clue}
-              onChange={(e) => setDraft({ round: play.round, text: e.target.value })}
+          <div className="gt-speech-controls">
+            <VoiceInputControl
+              compact
+              locale={locale}
+              active={prompt.action === "clue"}
+              disabled={busy}
+              micPermission={micPermission}
+              onMicPermissionChange={(next) => onMicPermissionChange?.(next)}
+              onTranscript={(chunk) =>
+                setDraft((prev) => {
+                  const base = prev.round === play.round ? prev.text : "";
+                  const merged = base.trim() ? `${base.trim()} ${chunk}` : chunk;
+                  return { round: play.round, text: merged.slice(0, 160) };
+                })
+              }
             />
-            <button type="submit" className="party-btn party-btn--primary" disabled={busy || minimumLeft > 0}>
-              {minimumLeft > 0
-                ? t("games.action.endSpeechWait", { seconds: minimumLeft })
-                : t(clue.trim() ? "games.submitClueBtn" : "games.action.saidAloud")}
-            </button>
-          </form>
+            <form className="gt-clue" onSubmit={sendClue}>
+              <label htmlFor="gt-clue" className="party-visually-hidden">
+                {t("games.cluePlaceholder")}
+              </label>
+              <input
+                id="gt-clue"
+                type="text"
+                className="party-input"
+                maxLength={160}
+                placeholder={t("games.cluePlaceholder")}
+                value={clue}
+                onChange={(e) => setDraft({ round: play.round, text: e.target.value })}
+              />
+              <button type="submit" className="party-btn party-btn--primary" disabled={busy || minimumLeft > 0}>
+                {minimumLeft > 0
+                  ? t("games.action.endSpeechWait", { seconds: minimumLeft })
+                  : t(clue.trim() ? "games.submitClueBtn" : "games.action.saidAloud")}
+              </button>
+            </form>
+          </div>
         );
       }
     }
@@ -338,11 +468,21 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
 
   // ---- what the middle shows ----
   const feed = werewolf
-    ? [...werewolf.log].reverse().slice(0, 6).map((entry) => ({
-        id: entry.id,
-        who: t("games.table.judge"),
-        text: t(`games.log.${entry.key}`, { names: entry.names.join(", ") }),
-      }))
+    ? [
+        ...[...(werewolf.speeches ?? [])]
+          .reverse()
+          .slice(0, 3)
+          .map((s, idx) => ({
+            id: `speech-${s.round}-${s.userId}-${idx}`,
+            who: `${s.name} (R${s.round})`,
+            text: s.text,
+          })),
+        ...[...werewolf.log].reverse().slice(0, 5).map((entry) => ({
+          id: entry.id,
+          who: t("games.table.judge"),
+          text: t(`games.log.${entry.key}`, { names: entry.names.join(", ") }),
+        })),
+      ]
     : undercover
       ? undercover.players
           .flatMap((p) =>
@@ -376,12 +516,14 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
     const targetable = targetIds.has(p.userId);
     const selected = selectedId === p.userId;
     const isSpeaker = speakerId === p.userId;
+    const isVoted = Boolean(prompt?.submitted && prompt.selectedUserId === p.userId);
     const role = p.role ? ROLE_EMOJI[p.role] : null;
     const cls = [
       "gt-seat",
       p.alive ? "" : "gt-seat--out",
       targetable ? "gt-seat--target" : "",
       selected ? "gt-seat--selected" : "",
+      isVoted ? "gt-seat--voted" : "",
       isSpeaker ? "gt-seat--speaking" : "",
       p.userId === userId ? "gt-seat--me" : "",
       falling.has(p.userId) ? "gt-seat--fall" : "",
@@ -403,6 +545,7 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
             {p.alive ? (p.name.trim().charAt(0).toUpperCase() || "?") : "💀"}
           </span>
           {role ? <span className="gt-seat__role" aria-hidden="true">{role}</span> : null}
+          {isVoted ? <span className="gt-seat__voted" aria-hidden="true">✓</span> : null}
           {p.userId === userId ? <span className="gt-seat__me">{t("games.you")}</span> : null}
           {voteCount(p.userId) > 0 ? <span className="gt-seat__votes">🗳{voteCount(p.userId)}</span> : null}
           <span className="gt-seat__name">{p.name}</span>
@@ -570,20 +713,38 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
       ) : null}
 
       {menuOpen ? (
-        <div className="gt-sheet" role="dialog" aria-modal="true" aria-label={t("games.table.menu")}>
+        <div
+          className="gt-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("games.table.menu")}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMenuOpen(false);
+          }}
+        >
           <div className="gt-sheet__panel">
-            <div className="party-row party-row--between">
+            <div className="gt-sheet__handle" aria-hidden="true" />
+            <div className="gt-sheet__header">
               <h2 className="party-h2">{t("games.table.menu")}</h2>
-              <button type="button" className="party-btn" onClick={() => setMenuOpen(false)}>
+              <button
+                type="button"
+                className="party-chip"
+                onClick={() => setMenuOpen(false)}
+              >
                 {t("tutorial.close")}
               </button>
             </div>
-            {werewolf || me ? (
-              <button type="button" className="party-btn" onClick={() => setNotesOpen((o) => !o)} aria-expanded={notesOpen}>
+            {werewolf ? (
+              <button
+                type="button"
+                className="party-btn gt-sheet__notes-btn"
+                onClick={() => setNotesOpen((o) => !o)}
+                aria-expanded={notesOpen}
+              >
                 📓 {t("games.table.notes")}
               </button>
             ) : null}
-            {notesOpen ? (
+            {werewolf && notesOpen ? (
               notes.length > 0 ? (
                 <ul className="party-list">
                   {notes.map((note) => (

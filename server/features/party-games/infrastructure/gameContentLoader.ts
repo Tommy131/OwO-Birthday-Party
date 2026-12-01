@@ -49,7 +49,13 @@ const wordsFile = z.object({
 const missionsFile = z.object({
   missions: z
     .array(
-      z.object({ id: z.string(), title: localized, detail: localized, points: z.number().int() })
+      z.object({
+        id: z.string(),
+        kind: z.enum(["photo_cover", "photo_trio", "text_wish", "text_word", "ready_countdown"]),
+        title: localized,
+        detail: localized,
+        points: z.number().int(),
+      })
     )
     .min(1),
 });

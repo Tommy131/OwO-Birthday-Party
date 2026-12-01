@@ -74,6 +74,7 @@ export interface WerewolfState {
   lastVote: VoteResult | null;
   pendingHunter: { userId: string; resume: "day" | "night" } | null;
   winner: "good" | "werewolf" | null;
+  speeches?: Array<{ round: number; userId: string; name: string; text: string }>;
   log: GameLogEntry[];
   /** The discussion limit, or a random delay for a night role that cannot act (hides who is gone). */
   autoAdvanceAt: number | null;
@@ -157,6 +158,7 @@ export function createWerewolf(
     lastVote: null,
     pendingHunter: null,
     winner: null,
+    speeches: [],
     log: [],
     autoAdvanceAt: null,
     timerEndsAt: null,
@@ -539,7 +541,12 @@ export function applyWerewolfAction(
       // A turn cannot be over before it had a fair length.
       const minimum = Math.min(state.minSpeechMs, state.speechMs);
       if (env.now < (state.turnStartedAt ?? 0) + minimum) return reject("tooEarly");
-      return accept(startTurn(state, state.speakIndex + 1, env));
+      const text = action.text?.trim().slice(0, 300);
+      const speeches = text
+        ? [...(state.speeches ?? []), { round: state.round, userId: actor.userId, name: actor.name, text }]
+        : state.speeches;
+      const next = speeches ? { ...state, speeches } : state;
+      return accept(startTurn(next, state.speakIndex + 1, env));
     }
     case "day_vote": {
       if (!allowed("day_vote")) return reject("wrongPhase");

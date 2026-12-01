@@ -7,6 +7,8 @@ import { defaultLocalizer } from "@core/i18n/localizer";
 import { GAME_CARD_BACK_URL, WEREWOLF_ROLE_ASSETS } from "@modules/party-games/domain/gameAssets";
 import { SecretCard } from "./SecretCard";
 import { TargetPicker } from "./TargetPicker";
+import type { MicPermissionState } from "./useVoiceInput";
+import { VoiceInputControl } from "./VoiceInputControl";
 import { GameLog, VoteSummary } from "./VoteSummary";
 
 interface WerewolfBoardProps {
@@ -14,16 +16,30 @@ interface WerewolfBoardProps {
   userId: string;
   play: WerewolfView;
   busy: boolean;
+  micPermission?: MicPermissionState;
+  onMicPermissionChange?: (next: MicPermissionState) => void;
   /** Absent on read-only screens. */
   onAct?: ((action: GameAction) => void) | undefined;
   onPeek?: (() => void) | undefined;
 }
 
-export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: WerewolfBoardProps) {
+export function WerewolfBoard({
+  locale,
+  userId,
+  play,
+  busy,
+  micPermission = "prompt",
+  onMicPermissionChange,
+  onAct,
+  onPeek,
+}: WerewolfBoardProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
   /** Selections never carry over into the next phase, night or ballot. */
   const turnKey = `${play.phase}:${play.round}:${play.voteRound}`;
+  const speechTurnKey = `${play.phase}:${play.round}:${play.speech?.currentUserId ?? ""}`;
+  const [speechDraft, setSpeechDraft] = useState({ key: speechTurnKey, text: "" });
+  const speechText = speechDraft.key === speechTurnKey ? speechDraft.text : "";
   const [poisonTurn, setPoisonTurn] = useState<string | null>(null);
   const witchPoisoning = poisonTurn === turnKey;
   const notes = play.myNotes ?? [];
@@ -95,10 +111,11 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
               </p>
             ) : null}
             <TargetPicker
-            {...picker}
-            confirmLabel={t("games.action.attack")}
-            onConfirm={(id) => submit({ type: "wolf_vote", targetUserId: id })}
-          />
+              {...picker}
+              submitted={prompt.submitted}
+              confirmLabel={t("games.action.attack")}
+              onConfirm={(id) => submit({ type: "wolf_vote", targetUserId: id })}
+            />
           </>
         );
       case "seer_check":
@@ -169,16 +186,48 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
         );
       case "end_speech":
         return (
-          <button
-            type="button"
-            className="party-btn party-btn--primary"
-            disabled={busy || minimumLeft > 0}
-            onClick={() => submit({ type: "end_speech" })}
-          >
-            {minimumLeft > 0
-              ? t("games.action.endSpeechWait", { seconds: minimumLeft })
-              : t("games.action.endSpeech")}
-          </button>
+          <div className="game-targets">
+            <VoiceInputControl
+              locale={locale}
+              active={prompt.action === "end_speech"}
+              disabled={busy}
+              micPermission={micPermission}
+              onMicPermissionChange={(next) => onMicPermissionChange?.(next)}
+              onTranscript={(chunk) =>
+                setSpeechDraft((prev) => {
+                  const base = prev.key === speechTurnKey ? prev.text : "";
+                  const merged = base.trim() ? `${base.trim()} ${chunk}` : chunk;
+                  return { key: speechTurnKey, text: merged.slice(0, 300) };
+                })
+              }
+            />
+            <label htmlFor="werewolf-speech" className="party-label">
+              {t("games.voice.speechLabel")}
+            </label>
+            <input
+              id="werewolf-speech"
+              type="text"
+              className="party-input"
+              maxLength={300}
+              placeholder={t("games.voice.speechPlaceholder")}
+              value={speechText}
+              onChange={(e) => setSpeechDraft({ key: speechTurnKey, text: e.target.value })}
+            />
+            <button
+              type="button"
+              className="party-btn party-btn--primary"
+              disabled={busy || minimumLeft > 0}
+              onClick={() => {
+                const text = speechText.trim();
+                submit(text ? { type: "end_speech", text } : { type: "end_speech" });
+                setSpeechDraft({ key: speechTurnKey, text: "" });
+              }}
+            >
+              {minimumLeft > 0
+                ? t("games.action.endSpeechWait", { seconds: minimumLeft })
+                : t("games.action.endSpeech")}
+            </button>
+          </div>
         );
       case "ready":
         return (
@@ -203,6 +252,7 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
         return (
           <TargetPicker
             {...picker}
+            submitted={prompt.submitted}
             confirmLabel={t("games.action.vote")}
             onConfirm={(id) => submit({ type: "day_vote", targetUserId: id })}
             skip={{
@@ -332,6 +382,22 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
           })}
         </div>
       </section>
+
+      {(play.speeches?.length ?? 0) > 0 ? (
+        <section className="party-card">
+          <h2 className="party-h2">{t("games.voice.speechesTitle")}</h2>
+          <ul className="party-list">
+            {play.speeches!.slice(-6).map((s, idx) => (
+              <li key={`${s.round}-${s.userId}-${idx}`} className="party-list__item">
+                <span>
+                  <strong>{s.name}</strong>: {s.text}
+                </span>
+                <span className="party-badge">{t("games.roundBadge", { round: s.round })}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {play.lastVote ? (
         <VoteSummary locale={locale} result={play.lastVote} players={play.players} />

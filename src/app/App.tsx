@@ -319,6 +319,7 @@ export function App() {
             user={user}
             roomCode={roomCode}
             wall={wall}
+            members={live.members}
           />
         );
       }
@@ -360,6 +361,8 @@ export function App() {
         roomCreationPolicy={setupStatus?.roomCreationPolicy ?? "admin_only"}
         onStartSsoLogin={() => handleStartSsoLogin()}
         live={live}
+        wall={wall}
+        canUseDanmu={partyOpen || tvAllowed}
       />
     );
   };

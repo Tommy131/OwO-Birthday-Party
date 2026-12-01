@@ -1,7 +1,7 @@
 import type { GameAction, LeaderboardEntry, MissionsView, TriviaView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
-import { missionAssetForId } from "@modules/party-games/domain/gameAssets";
+import { MissionGoalCard } from "./MissionGoalCard";
 
 export function Leaderboard({
   locale,
@@ -42,43 +42,20 @@ export function MissionsBoard({
   busy: boolean;
   onAct?: ((action: GameAction) => void) | undefined;
 }) {
-  const t = (key: string, params?: Record<string, string | number>) =>
-    defaultLocalizer.t(locale, key, params);
   return (
     <div className="party-container">
       {onAct && play.canSubmit ? (
         <div className="party-grid">
-          {play.missions.map((mission) => {
-            const submitted = play.mySubmittedIds.includes(mission.id);
-            const completed = play.completedIds.includes(mission.id);
-            const progress = play.progress[mission.id];
-            return (
-              <section key={mission.id} className={`party-card mission-goal-card${completed ? " mission-goal-card--complete" : ""}`}>
-                <img
-                  src={missionAssetForId(mission.id)}
-                  alt=""
-                  className="mission-goal-card__art"
-                  aria-hidden="true"
-                />
-                <h2 className="party-h2">{defaultLocalizer.pick(mission.title, locale)}</h2>
-                <p className="party-muted">{defaultLocalizer.pick(mission.detail, locale)}</p>
-                <div className="party-row">
-                  <button
-                    type="button"
-                    className={`party-btn ${completed ? "party-btn--accent" : "party-btn--primary"}`}
-                    aria-pressed={submitted}
-                    disabled={busy || submitted || completed}
-                    onClick={() => onAct({ type: "mission_submit", missionId: mission.id })}
-                  >
-                    {completed ? t("games.missionGoalDone") : submitted ? t("games.missionJoined") : t("games.missionJoinGoal")}
-                  </button>
-                </div>
-                <p className="party-muted" role="status">
-                  {t("games.missionProgress", { submitted: progress?.submitted ?? 0, total: progress?.total ?? 0 })}
-                </p>
-              </section>
-            );
-          })}
+          {play.missions.map((mission) => (
+            <MissionGoalCard
+              key={mission.id}
+              locale={locale}
+              play={play}
+              mission={mission}
+              busy={busy}
+              onAct={onAct}
+            />
+          ))}
         </div>
       ) : null}
       <Leaderboard locale={locale} entries={play.leaderboard} />

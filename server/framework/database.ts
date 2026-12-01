@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { stripPlaceholderTranslations } from "../features/photo-wall/domain/photo.js";
 
-export const CURRENT_SCHEMA_VERSION = 11;
+export const CURRENT_SCHEMA_VERSION = 13;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -23,6 +23,45 @@ function ensureColumn(db: DatabaseSync, table: string, column: string, definitio
   const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
   if (!cols.some((c) => c.name === column)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
+}
+
+/** Idempotent migration: copy legacy single-slot rows into room_game_sessions once. */
+function migrateLegacyGameSessions(db: DatabaseSync): void {
+  const existing = db.prepare("SELECT COUNT(*) AS count FROM room_game_sessions").get() as {
+    count: number;
+  };
+  if (existing.count > 0) return;
+
+  const insert = db.prepare(
+    `INSERT OR IGNORE INTO room_game_sessions (game_id, room_id, kind, stage, state_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  );
+  for (const table of ["game_sessions", "side_game_sessions"] as const) {
+    const rows = db
+      .prepare(`SELECT room_id, state_json, updated_at FROM ${table}`)
+      .all() as Array<{ room_id: string; state_json: string; updated_at: string }>;
+    for (const row of rows) {
+      try {
+        const parsed = JSON.parse(row.state_json) as {
+          gameId?: string;
+          kind?: string;
+          stage?: string;
+        };
+        if (parsed.gameId && parsed.kind && parsed.stage) {
+          insert.run(
+            parsed.gameId,
+            row.room_id,
+            parsed.kind,
+            parsed.stage,
+            row.state_json,
+            row.updated_at
+          );
+        }
+      } catch {
+        // Ignore malformed legacy rows.
+      }
+    }
   }
 }
 
@@ -193,6 +232,17 @@ export function migrateDatabase(db: DatabaseSync): void {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS room_game_sessions (
+      game_id TEXT PRIMARY KEY,
+      room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      stage TEXT NOT NULL,
+      state_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_room_game_sessions_room_id ON room_game_sessions(room_id);
+
     CREATE TABLE IF NOT EXISTS room_removed_members (
       room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -286,8 +336,11 @@ export function migrateDatabase(db: DatabaseSync): void {
   ensureColumn(db, "system_settings", "tv_user_ids", "TEXT");
   // v12: the host opens the feedback form after the party
   ensureColumn(db, "system_settings", "feedback_open", "INTEGER NOT NULL DEFAULT 0");
+  // v13: who the uploader tagged as being in the photo (feeds the icebreaker photo goals)
+  ensureColumn(db, "photos", "participants_json", "TEXT NOT NULL DEFAULT '[]'");
 
   removePlaceholderTranslations(db);
+  migrateLegacyGameSessions(db);
 
   const existingSettings = db
     .prepare("SELECT id FROM system_settings WHERE id = 1")

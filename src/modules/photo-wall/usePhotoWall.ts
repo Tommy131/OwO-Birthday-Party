@@ -25,6 +25,7 @@ export interface PhotoUpload {
   wishOriginal: string;
   naturalWidth: number;
   naturalHeight: number;
+  participantUserIds?: string[];
 }
 
 /** Every action resolves to `null` on success, otherwise to the error to show. */

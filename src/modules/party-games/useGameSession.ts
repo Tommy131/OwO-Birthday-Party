@@ -82,7 +82,7 @@ export function useGameSession(
     suffix: string,
     method: "POST" | "DELETE",
     body?: object,
-    targetGameId?: string
+    targetGameId?: string | null
   ): Promise<GameEnvelope | null> => {
     setBusy(true);
     const request = ++requestRef.current;

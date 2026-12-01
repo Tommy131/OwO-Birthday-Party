@@ -31,6 +31,7 @@ interface MatchPanelProps {
   onEnsureMicPermission: () => void;
   onOpenPlayAgain?: (kind: GameKind, finishedGameId: string) => void;
   onEnded?: () => void;
+  onBackToHub?: (() => void) | undefined;
   /** "How to play" and other page-level buttons. */
   tools: ReactNode;
   onPeek: () => void;
@@ -54,6 +55,7 @@ export function MatchPanel({
   onEnsureMicPermission,
   onOpenPlayAgain,
   onEnded,
+  onBackToHub,
   tools,
   onPeek,
 }: MatchPanelProps) {
@@ -202,7 +204,12 @@ export function MatchPanel({
               : undefined
           }
           onPeek={onPeek}
-          onClose={() => setTableOpen(false)}
+          onClose={() => {
+            setTableOpen(false);
+            if (!game.seated && onBackToHub) {
+              onBackToHub();
+            }
+          }}
           menu={
             <div className="gt-menu">
               <div className="gt-menu__section">
@@ -212,6 +219,18 @@ export function MatchPanel({
                     {t("games.table.classic")}
                   </button>
                 </div>
+                {onBackToHub ? (
+                  <button
+                    type="button"
+                    className="party-btn"
+                    onClick={() => {
+                      setTableOpen(false);
+                      onBackToHub();
+                    }}
+                  >
+                    ← {t("games.backToHub")}
+                  </button>
+                ) : null}
               </div>
               {game.stage === "playing" && game.seated ? (
                 <div className="gt-menu__section">

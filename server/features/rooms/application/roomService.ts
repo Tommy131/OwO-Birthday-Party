@@ -1,3 +1,4 @@
+import type { GameKind } from "../../../../src/domain/gameViews.js";
 import { appError, err, ok, type Result } from "../../../framework/result.js";
 import type { AuthUser } from "../../auth/domain/types.js";
 import { generateRoomCode, type RoomEntity, type RoomMemberView } from "../domain/room.js";
@@ -7,6 +8,7 @@ import { resolveRoomAccess } from "./roomAccess.js";
 export interface RoomSnapshot {
   room: RoomEntity;
   members: RoomMemberView[];
+  memberGames: Record<string, GameKind>;
 }
 
 export interface CurrentRooms {
@@ -19,7 +21,10 @@ const hostRequired = () =>
   err(appError("FORBIDDEN", "rooms.hostRequired", "Host permission required", 403));
 
 export class RoomService {
-  constructor(private readonly roomStore: SqliteRoomStore) {}
+  constructor(
+    private readonly roomStore: SqliteRoomStore,
+    private readonly getMemberGames?: (roomId: string) => Record<string, GameKind>
+  ) {}
 
   createRoom(hostUser: AuthUser, name: string): Result<RoomEntity> {
     const trimmed = name.trim();
@@ -56,7 +61,11 @@ export class RoomService {
   getRoomSnapshot(user: AuthUser, code: string): Result<RoomSnapshot> {
     const room = resolveRoomAccess(this.roomStore, user, code, "read");
     if (!room.ok) return room;
-    return ok({ room: room.data, members: this.roomStore.listMembers(room.data.id) });
+    return ok({
+      room: room.data,
+      members: this.roomStore.listMembers(room.data.id),
+      memberGames: this.getMemberGames?.(room.data.id) ?? {},
+    });
   }
 
   joinRoom(user: AuthUser, code: string): Result<RoomSnapshot> {
@@ -74,6 +83,7 @@ export class RoomService {
     return ok({
       room,
       members: this.roomStore.listMembers(room.id),
+      memberGames: this.getMemberGames?.(room.id) ?? {},
     });
   }
 
@@ -98,6 +108,10 @@ export class RoomService {
       return err(appError("NOT_FOUND", "rooms.memberNotFound", "Member not found", 404));
     }
     this.roomStore.removeMember(room.data.id, targetUserId);
-    return ok({ room: room.data, members: this.roomStore.listMembers(room.data.id) });
+    return ok({
+      room: room.data,
+      members: this.roomStore.listMembers(room.data.id),
+      memberGames: this.getMemberGames?.(room.data.id) ?? {},
+    });
   }
 }
