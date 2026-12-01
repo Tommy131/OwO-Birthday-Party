@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, makePng, openModule, test, type App } from "./support/fixtures.js";
 
 const MOBILE_MAX_WIDTH = 649;
 
@@ -10,14 +11,31 @@ interface Box {
   height: number;
 }
 
-async function openHostView(page: Page): Promise<void> {
-  await page.goto("/?demo=1&lang=en");
-  await page.getByRole("button", { name: /2\. Host View/i }).click();
-  await expect(page.getByText(/BDAY26/)).toBeVisible();
-}
-
-async function openModule(page: Page, name: RegExp): Promise<void> {
-  await page.locator("nav").getByRole("button", { name }).click();
+/** A signed-in host inside a room that holds one photo and one invitation. */
+async function openHostView(app: App, prepare?: (page: Page) => Promise<void>): Promise<Page> {
+  const code = await app.party.openRoom([]);
+  await app.party.call(app.party.host, "POST", `/api/rooms/${code}/photos`, {
+    imageBase64: `data:image/png;base64,${makePng(320, 240).toString("base64")}`,
+    captionText: "Cake",
+    wishOriginal: "Happy birthday!",
+    naturalWidth: 320,
+    naturalHeight: 240,
+  });
+  const labels = { en: "Party", "zh-CN": "派对", de: "Party", id: "Pesta" };
+  await app.party.call(app.party.host, "POST", "/api/invitations", {
+    eventTitle: labels,
+    eventTimeUtc: "2026-12-05T18:00:00.000Z",
+    location: "Marienplatz 1",
+    welcomeMessage: labels,
+  });
+  const page = await app.openAs(app.party.host, { reducedMotion: "no-preference" });
+  if (prepare) {
+    await prepare(page);
+    await page.reload();
+  }
+  await expect(page.getByText(code, { exact: true })).toBeVisible();
+  await expect(page.locator(".party-intro-stage")).toHaveCount(0);
+  return page;
 }
 
 async function boxOf(locator: Locator): Promise<Box> {
@@ -62,14 +80,15 @@ async function expectFillsViewport(page: Page, selector: string): Promise<void> 
 
 test.describe("Overlay positioning", () => {
   test("fallback fullscreen wall covers the viewport and keeps a usable board", async ({
-    page,
+    app,
   }) => {
     // iPhone Safari has no element fullscreen: force the CSS fallback path.
-    await page.addInitScript(() => {
-      Element.prototype.requestFullscreen = () => Promise.reject(new Error("unsupported"));
-    });
-    await openHostView(page);
-    await openModule(page, /Polaroid Wall/i);
+    const page = await openHostView(app, (p) =>
+      p.addInitScript(() => {
+        Element.prototype.requestFullscreen = () => Promise.reject(new Error("unsupported"));
+      })
+    );
+    await openModule(page, "Polaroid Wall");
     await page.getByRole("button", { name: "Full Screen Wall" }).click();
 
     await expectFillsViewport(page, ".polaroid-wall-stage--fullscreen");
@@ -83,9 +102,9 @@ test.describe("Overlay positioning", () => {
     await expect(page.locator(".polaroid-wall-stage--fullscreen")).toHaveCount(0);
   });
 
-  test("confirm dialog stays visible inside native fullscreen", async ({ page }) => {
-    await openHostView(page);
-    await openModule(page, /Polaroid Wall/i);
+  test("confirm dialog stays visible inside native fullscreen", async ({ app }) => {
+    const page = await openHostView(app);
+    await openModule(page, "Polaroid Wall");
     await page.getByRole("button", { name: "Full Screen Wall" }).click();
     await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
 
@@ -102,10 +121,10 @@ test.describe("Overlay positioning", () => {
   });
 
   test("confirm dialog on a scrolled page covers the viewport and its chrome", async ({
-    page,
+    app,
   }) => {
-    await openHostView(page);
-    await openModule(page, /Invitations/i);
+    const page = await openHostView(app);
+    await openModule(page, "Invitations");
     await page.getByRole("button", { name: "Void / Delete" }).first().click();
 
     await expectFillsViewport(page, ".party-modal-backdrop");
@@ -119,8 +138,8 @@ test.describe("Overlay positioning", () => {
 });
 
 test.describe("Music dock footprint", () => {
-  test("collapsed dock stays out of the way and expands on demand", async ({ page }) => {
-    await openHostView(page);
+  test("collapsed dock stays out of the way and expands on demand", async ({ app }) => {
+    const page = await openHostView(app);
     const viewport = page.viewportSize()!;
     const isMobile = viewport.width <= MOBILE_MAX_WIDTH;
     const bar = page.locator(".music-dock__bar");
@@ -160,9 +179,9 @@ test.describe("Music dock footprint", () => {
     await expect(volume).toBeHidden();
   });
 
-  test("short landscape screens keep every nav item clear of the dock", async ({ page }) => {
+  test("short landscape screens keep every nav item clear of the dock", async ({ app }) => {
+    const page = await openHostView(app);
     await page.setViewportSize({ width: 844, height: 390 });
-    await openHostView(page);
     const dock = await boxOf(page.locator(".music-dock__bar"));
     for (const navButton of await page.locator(".party-nav-btn").all()) {
       expect(intersects(dock, await boxOf(navButton))).toBe(false);

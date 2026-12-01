@@ -1,0 +1,160 @@
+import type { Page } from "@playwright/test";
+import { createRoom, expect, openModule, test, type App } from "./support/fixtures.js";
+
+async function openArena(app: App, guests: number): Promise<{ host: Page; players: Page[] }> {
+  const host = await app.openAs(app.party.host);
+  await createRoom(host);
+  await openModule(host, "Party Games");
+  const players: Page[] = [];
+  for (const user of app.party.guests.slice(0, guests)) {
+    const page = await app.openAs(user);
+    await expect(page.getByText("Live Sync Connected")).toBeVisible();
+    await openModule(page, "Party Games");
+    players.push(page);
+  }
+  return { host, players };
+}
+
+async function openLobby(host: Page, game: "werewolf" | "undercover"): Promise<void> {
+  await host
+    .locator(`[data-game="${game}"]`)
+    .getByRole("button", { name: "Open waiting room" })
+    .click();
+  // Everybody, the host included, is shown how to play on the first visit.
+  await host.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+}
+
+async function takeSeat(player: Page): Promise<void> {
+  await player.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+  await player.getByRole("button", { name: "Join the game" }).click();
+  await expect(player.getByRole("button", { name: "Leave the game" })).toBeVisible();
+}
+
+/** Performs whatever the player's screen currently asks for. Returns false if nothing is open. */
+async function actIfAsked(player: Page): Promise<boolean> {
+  const panel = player.locator(".game-turn-card__actions");
+  const clickable = async (name: string) => {
+    const button = panel.getByRole("button", { name, exact: true });
+    if ((await button.count()) && (await button.isEnabled())) {
+      await button.click();
+      return true;
+    }
+    return false;
+  };
+  for (const name of [
+    "I have seen my word",
+    "I said it out loud",
+    "I am ready to vote",
+    "Do nothing",
+    "Do not shoot",
+  ]) {
+    if (await clickable(name)) return true;
+  }
+  const targets = panel.locator(".game-targets__list button");
+  const alreadyChose = await panel.getByText(/^Your choice:/).count();
+  if ((await targets.count()) && !alreadyChose) {
+    await targets.first().click();
+    for (const name of ["Vote", "Attack", "Inspect", "Protect", "Shoot"]) {
+      if (await clickable(name)) return true;
+    }
+  }
+  return false;
+}
+
+async function playToTheEnd(host: Page, players: Page[]): Promise<void> {
+  const report = host.getByRole("heading", { name: "Match report" });
+  const skip = host.getByRole("button", { name: "Skip waiting / next phase" });
+  for (let turn = 0; turn < 200; turn += 1) {
+    if (await report.isVisible()) return;
+    let acted = false;
+    for (const player of players) {
+      // The match can advance while we look; a vanished button is simply the next phase.
+      acted = (await actIfAsked(player).catch(() => false)) || acted;
+    }
+    if (!acted) {
+      await host.waitForTimeout(250);
+      if (!(await report.isVisible())) {
+        await skip.click({ timeout: 2000 }).catch(() => {});
+      }
+    }
+  }
+  throw new Error("The match did not finish");
+}
+
+test.describe("Party games", () => {
+  test.setTimeout(150_000);
+
+  test("waiting room, host-only start and a full round of Undercover", async ({ app }) => {
+    const { host, players } = await openArena(app, 4);
+    await expect(players[0]!.getByRole("button", { name: "Open waiting room" })).toHaveCount(0);
+    await openLobby(host, "undercover");
+
+    const start = host.getByRole("button", { name: "Start game" });
+    await expect(start).toBeDisabled();
+    for (const player of players.slice(0, 3)) await takeSeat(player);
+    await expect(host.getByText("1 more player(s) needed")).toBeVisible();
+    await expect(start).toBeDisabled();
+    await takeSeat(players[3]!);
+    await expect(start).toBeEnabled();
+    for (const player of players) {
+      await expect(player.getByRole("button", { name: "Start game" })).toHaveCount(0);
+      await expect(player.getByRole("button", { name: "End game" })).toHaveCount(0);
+    }
+
+    await start.click();
+    await expect(players[0]!.getByRole("button", { name: "Hold to Peek Secret Card" })).toBeVisible();
+    await playToTheEnd(host, players);
+    await host.getByRole("button", { name: "Create report for everyone" }).click();
+    await expect(players[1]!.locator(".party-card--highlight [role=status]")).toContainText(
+      "Game over"
+    );
+    expect(app.errors).toEqual([]);
+  });
+
+  test("a full round of Werewolf on six phones", async ({ app }) => {
+    const { host, players } = await openArena(app, 6);
+    await openLobby(host, "werewolf");
+    for (const player of players) await takeSeat(player);
+    await host.getByRole("button", { name: "Start game" }).click();
+    await expect(players[0]!.getByText("Night · Werewolves")).toBeVisible();
+    await playToTheEnd(host, players);
+    await expect(players[0]!.getByRole("heading", { level: 2 }).first()).toContainText(/win/i);
+    expect(app.errors).toEqual([]);
+  });
+
+  test("the tutorial animates and speaks the chosen language", async ({ app }) => {
+    const host = await app.openAs(app.party.host, { reducedMotion: "no-preference" });
+    await createRoom(host);
+    await openModule(host, "Party Games");
+    await host
+      .locator('[data-game="werewolf"]')
+      .getByRole("button", { name: "How to play" })
+      .click();
+    const dialog = host.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Village against werewolves" })).toBeVisible();
+    expect(
+      await dialog
+        .locator(".tutorial-scene__actor")
+        .first()
+        .evaluate((el) => el.getAnimations().length)
+    ).toBeGreaterThan(0);
+
+    // Autoplay moves on by itself.
+    await expect(dialog.getByRole("heading", { name: "Take a seat" })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(dialog.getByText("6 to 15 players")).toBeVisible();
+
+    for (const [locale, heading] of [
+      ["zh-CN", "先入座"],
+      ["de", "Nimm Platz"],
+      ["id", "Ambil tempat"],
+    ] as const) {
+      await dialog.locator("select").selectOption(locale);
+      await expect(dialog.getByRole("heading", { name: heading })).toBeVisible();
+    }
+    await host.keyboard.press("Escape");
+    await expect(host.getByRole("dialog")).toHaveCount(0);
+    expect(app.errors).toEqual([]);
+  });
+});

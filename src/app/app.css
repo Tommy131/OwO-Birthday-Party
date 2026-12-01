@@ -437,7 +437,7 @@ body {
 
 .party-badge--warn {
   background: var(--color-accent-soft);
-  color: var(--color-status-caution);
+  color: var(--color-on-accent-soft);
 }
 
 .party-banner {
@@ -2116,6 +2116,10 @@ body {
   }
   .polaroid-sheet {
     transform: none !important;
+  }
+  /* Without the sheet rotation the back face must face the viewer itself. */
+  .polaroid-face--back {
+    transform: none;
   }
 }
 

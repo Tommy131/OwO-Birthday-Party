@@ -19,7 +19,7 @@
     "lint": "eslint . --max-warnings 0",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:e2e": "playwright test tests/e2e",
+    "test:e2e": "npm run build:client && playwright test",
     "check:docs": "python scripts/check_docs_layout.py .",
     "check:i18n": "python scripts/check_i18n.py locales --baseline en",
     "preflight": "node scripts/preflight_check.mjs",
