@@ -498,6 +498,34 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
             </button>
           ) : null}
           <ul className="gt-feed" aria-live="polite">
+            {over && undercover?.pairReveal ? (
+              <li className="gt-bubble gt-bubble--report">
+                <span className="gt-bubble__who">{t("games.pairRevealTitle")}</span>
+                <strong>
+                  {defaultLocalizer.pick(undercover.pairReveal.civilian, locale)} ↔{" "}
+                  {defaultLocalizer.pick(undercover.pairReveal.undercover, locale)}
+                </strong>
+                {undercover.pairReveal.why ? (
+                  <p>{defaultLocalizer.pick(undercover.pairReveal.why, locale)}</p>
+                ) : null}
+                {undercover.pairReveal.origin ? (
+                  <p>{defaultLocalizer.pick(undercover.pairReveal.origin, locale)}</p>
+                ) : null}
+                {undercover.pairReveal.sourceUrl &&
+                undercover.pairReveal.sourceUrl.startsWith("https://") ? (
+                  <p>
+                    <a
+                      href={undercover.pairReveal.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="party-chip"
+                    >
+                      {t("games.pairRevealSource")}
+                    </a>
+                  </p>
+                ) : null}
+              </li>
+            ) : null}
             {game.reports[locale] && over ? (
               <li className="gt-bubble gt-bubble--report">{game.reports[locale]}</li>
             ) : null}

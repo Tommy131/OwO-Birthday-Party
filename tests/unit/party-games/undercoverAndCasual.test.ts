@@ -179,6 +179,15 @@ describe("Undercover rules", () => {
     s = act(s, spy, { type: "vote", targetUserId: civilians[0]! });
     expect(s.lastEliminated).toEqual({ userId: spy, role: "undercover" });
     expect(s.winner).toBe("civilian");
+    const overSession: GameSession = { ...openLobby("g-over", "undercover"), stage: "finished", engine: s };
+    const overPlay = projectGame(overSession, content, { userId: null, godView: false }).play!;
+    if (overPlay.kind !== "undercover") throw new Error("wrong game");
+    expect(overPlay.pairReveal).toMatchObject({
+      civilian: s.wordPair.civilian,
+      undercover: s.wordPair.undercover,
+      why: s.wordPair.why,
+      origin: s.wordPair.origin,
+    });
   });
 
   it("lets the undercover side win when civilians run low", () => {
@@ -231,6 +240,11 @@ describe("Per-viewer privacy", () => {
     );
     expect(audience).not.toContain(words.civilian.en);
     expect(audience).not.toContain(words.undercover.en);
+    expect(
+      (projectGame(undercover, content, { userId: null, godView: true }).play as {
+        pairReveal: unknown;
+      }).pairReveal
+    ).toBeNull();
 
     const wolfGame = projectGame(started("werewolf", 11), content, {
       userId: null,

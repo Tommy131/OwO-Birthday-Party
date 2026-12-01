@@ -185,6 +185,45 @@ export function UndercoverBoard({
         </ul>
       </section>
 
+      {play.pairReveal ? (
+        <section className="party-card party-card--highlight">
+          <h2 className="party-h2">{t("games.pairRevealTitle")}</h2>
+          <div className="party-row">
+            <span className="party-badge party-badge--ok">
+              {t("games.role.civilian")}: {defaultLocalizer.pick(play.pairReveal.civilian, locale)}
+            </span>
+            <span className="party-badge party-badge--warn">
+              {t("games.role.undercover")}:{" "}
+              {defaultLocalizer.pick(play.pairReveal.undercover, locale)}
+            </span>
+          </div>
+          {play.pairReveal.why ? (
+            <div>
+              <strong>{t("games.pairRevealWhy")}</strong>
+              <p>{defaultLocalizer.pick(play.pairReveal.why, locale)}</p>
+            </div>
+          ) : null}
+          {play.pairReveal.origin ? (
+            <div>
+              <strong>{t("games.pairRevealOrigin")}</strong>
+              <p className="party-muted">{defaultLocalizer.pick(play.pairReveal.origin, locale)}</p>
+            </div>
+          ) : null}
+          {play.pairReveal.sourceUrl && play.pairReveal.sourceUrl.startsWith("https://") ? (
+            <div className="party-row">
+              <a
+                href={play.pairReveal.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="party-chip"
+              >
+                {t("games.pairRevealSource")}
+              </a>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       {play.lastVote ? (
         <VoteSummary locale={locale} result={play.lastVote} players={play.players} />
       ) : null}

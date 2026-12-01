@@ -31,6 +31,9 @@ export interface WordPair {
   category: string;
   civilian: LocalizedTextMap;
   undercover: LocalizedTextMap;
+  why?: LocalizedTextMap | undefined;
+  origin?: LocalizedTextMap | undefined;
+  sourceUrl?: string | undefined;
 }
 
 export interface UndercoverPlayer extends GameSeat {

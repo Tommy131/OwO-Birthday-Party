@@ -33,7 +33,15 @@ const presetsFile = z.object({
 const wordsFile = z.object({
   pairs: z
     .array(
-      z.object({ id: z.string(), category: z.string(), civilian: localized, undercover: localized })
+      z.object({
+        id: z.string(),
+        category: z.string(),
+        civilian: localized,
+        undercover: localized,
+        why: localized.optional(),
+        origin: localized.optional(),
+        sourceUrl: z.string().url().startsWith("https://").optional(),
+      })
     )
     .min(1),
 });

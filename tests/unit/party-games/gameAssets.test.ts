@@ -95,13 +95,16 @@ describe("Party Games Realistic Textures & Audio Assets", () => {
         category: string;
         civilian: Record<string, string>;
         undercover: Record<string, string>;
+        why?: Record<string, string>;
+        origin?: Record<string, string>;
+        sourceUrl?: string;
       }>;
     };
     expect(parsed.schemaVersion).toBe(1);
-    expect(parsed.pairs.length).toBeGreaterThanOrEqual(30);
+    expect(parsed.pairs.length).toBe(34);
 
     const ids = new Set<string>();
-    const categories = new Set(["food", "party", "travel", "daily", "culture"]);
+    const categories = new Set(["food", "party", "travel", "daily", "culture", "meme"]);
     for (const pair of parsed.pairs) {
       expect(pair.id).toMatch(/^[a-z0-9-]+$/);
       expect(ids.has(pair.id)).toBe(false);
@@ -110,6 +113,11 @@ describe("Party Games Realistic Textures & Audio Assets", () => {
       for (const locale of ["en", "zh-CN", "de", "id"]) {
         expect(pair.civilian[locale]?.trim().length).toBeGreaterThan(0);
         expect(pair.undercover[locale]?.trim().length).toBeGreaterThan(0);
+        expect(pair.why?.[locale]?.trim().length).toBeGreaterThan(0);
+        expect(pair.origin?.[locale]?.trim().length).toBeGreaterThan(0);
+      }
+      if (pair.sourceUrl !== undefined) {
+        expect(pair.sourceUrl).toMatch(/^https:\/\//);
       }
     }
   });

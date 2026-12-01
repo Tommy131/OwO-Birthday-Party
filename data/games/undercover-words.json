@@ -5,217 +5,634 @@
       "id": "boba-latte",
       "category": "food",
       "civilian": { "en": "Bubble Tea", "zh-CN": "珍珠奶茶", "de": "Bubble Tea", "id": "Teh Boba" },
-      "undercover": { "en": "Iced Latte", "zh-CN": "冰拿铁", "de": "Eislatte", "id": "Es Latte" }
+      "undercover": { "en": "Iced Latte", "zh-CN": "冰拿铁", "de": "Eislatte", "id": "Es Latte" },
+      "why": {
+        "en": "Both come in clear iced cups with milk and sweet syrups, so early clues like 'milky café drink' sound identical until someone mentions chewy pearls or espresso.",
+        "zh-CN": "两者都是加奶、加冰的网红饮品，前期说“奶香浓郁、逛街常买”几乎完全重合，直到提到珍珠或咖啡因才会露馅。",
+        "de": "Beide werden eisgekühlt mit Milch im durchsichtigen Becher serviert — Hinweise wie 'süßes Milchgetränk' passen lange auf beide, bis Tapioka oder Espresso fallen.",
+        "id": "Keduanya disajikan dingin dengan susu dalam gelas bening; petunjuk awal terasa sama persis sampai ada yang menyebut boba kenyal atau kopi."
+      },
+      "origin": {
+        "en": "Bubble tea originated in 1980s Taiwan and became a global café craze alongside iced espresso drinks.",
+        "zh-CN": "珍珠奶茶起源于1980年代的中国台湾，与冰拿铁同为全球街头与派对高频饮品。",
+        "de": "Bubble Tea entstand in den 1980er-Jahren in Taiwan und wurde weltweit zum Kultgetränk neben Eiskaffee-Klassikern.",
+        "id": "Teh boba berasal dari Taiwan tahun 1980-an dan populer secara global sejajar dengan tren kopi susu kekinian."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Bubble_tea"
     },
     {
       "id": "polaroid-postcard",
       "category": "party",
       "civilian": { "en": "Polaroid Photo", "zh-CN": "拍立得照片", "de": "Polaroid-Foto", "id": "Foto Polaroid" },
-      "undercover": { "en": "Postcard", "zh-CN": "明信片", "de": "Postkarte", "id": "Kartu Pos" }
+      "undercover": { "en": "Postcard", "zh-CN": "明信片", "de": "Postkarte", "id": "Kartu Pos" },
+      "why": {
+        "en": "Both are rectangular keepsakes you hold in your hand, write messages on the back/margin, and pin onto a memory wall.",
+        "zh-CN": "都是巴掌大的实体留念卡片，背面或白边都能写祝福语、贴在纪念墙上（完美呼应本应用的照片墙）。",
+        "de": "Beide sind handliche Erinnerungsstücke aus Papier, die man beschriften und an eine Fotowand heften kann.",
+        "id": "Keduanya kenang-kenangan berbentuk kartu yang bisa ditulis pesan di baliknya dan ditempel di dinding memori."
+      },
+      "origin": {
+        "en": "Instant film photography popularized by Polaroid in 1948 shares the nostalgic tactile appeal of travel postcards.",
+        "zh-CN": "1948年宝丽来发明的即时成像胶片，和旅行明信片一样承载着“把回忆拿在手里”的仪式感。",
+        "de": "Die 1948 von Polaroid populär gemachte Sofortbildfotografie teilt den nostalgischen Charme klassischer Postkarten.",
+        "id": "Fotografi instan Polaroid sejak 1948 memiliki daya tarik nostalgia yang mirip dengan kartu pos perjalanan."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Instant_film"
     },
     {
       "id": "cake-pudding",
       "category": "food",
       "civilian": { "en": "Birthday Cake", "zh-CN": "生日蛋糕", "de": "Geburtstagstorte", "id": "Kue Ulang Tahun" },
-      "undercover": { "en": "Caramel Pudding", "zh-CN": "焦糖布丁", "de": "Karamellpudding", "id": "Puding Karamel" }
+      "undercover": { "en": "Caramel Pudding", "zh-CN": "焦糖布丁", "de": "Karamellpudding", "id": "Puding Karamel" },
+      "why": {
+        "en": "Sweet, creamy, celebratory desserts eaten with a small fork or spoon—until candles and wishing enter the chat.",
+        "zh-CN": "都是香甜绵软的派对甜品，但一旦有人说“要插蜡烛许愿”或“晃起来duangduang的”瞬间揭晓。",
+        "de": "Beide sind süße, cremige Desserts für besondere Anlässe — bis Kerzen oder Wackeln alles verraten.",
+        "id": "Keduanya hidangan penutup manis yang lembut; mulai ketahuan saat ada yang menyebut lilin atau tekstur kenyal."
+      },
+      "origin": {
+        "en": "A birthday-party classic paired with crème caramel, one of Europe's and Asia's favorite comfort desserts.",
+        "zh-CN": "生日宴绝对主角与法式/日式经典甜点焦糖布丁的跨桌碰撞。",
+        "de": "Der Geburtstagsklassiker trifft auf eines der beliebtesten Löffeldesserts überhaupt.",
+        "id": "Ikon pesta ulang tahun yang dipadukan dengan puding karamel favorit lintas benua."
+      }
     },
     {
       "id": "candle-lantern",
       "category": "party",
       "civilian": { "en": "Birthday Candle", "zh-CN": "生日蜡烛", "de": "Geburtstagskerze", "id": "Lilin Ulang Tahun" },
-      "undercover": { "en": "Paper Lantern", "zh-CN": "纸灯笼", "de": "Papierlaterne", "id": "Lentera Kertas" }
+      "undercover": { "en": "Paper Lantern", "zh-CN": "纸灯笼", "de": "Papierlaterne", "id": "Lentera Kertas" },
+      "why": {
+        "en": "Both glow warmly in the dark and carry wishes—one sits on frosting and gets blown out, the other hangs or floats in the night sky.",
+        "zh-CN": "都在黑夜里发光并且用来“许愿”，但一个是插在蛋糕上被吹灭，一个是挂在院子里或放飞夜空。",
+        "de": "Beide spenden warmes Licht im Dunkeln und stehen für Wünsche — das eine wird ausgepustet, das andere schwebt oder hängt.",
+        "id": "Keduanya bercahaya hangat di malam hari dan penuh harapan—satu ditiup di atas kue, satu lagi digantung atau diterbangkan."
+      },
+      "origin": {
+        "en": "Combines Western birthday candle-blowing wishes with traditional festive lanterns.",
+        "zh-CN": "融合了吹蜡烛许愿传统与节日灯笼意象的派对氛围对照词。",
+        "de": "Verbindet das Auspusten von Geburtstagskerzen mit festlichen Papierlaternen.",
+        "id": "Memadukan tradisi meniup lilin ulang tahun dengan lentera perayaan."
+      }
     },
     {
       "id": "karaoke-concert",
       "category": "party",
       "civilian": { "en": "Karaoke", "zh-CN": "卡拉OK", "de": "Karaoke", "id": "Karaoke" },
-      "undercover": { "en": "Live Concert", "zh-CN": "演唱会", "de": "Live-Konzert", "id": "Konser Musik" }
+      "undercover": { "en": "Live Concert", "zh-CN": "演唱会", "de": "Live-Konzert", "id": "Konser Musik" },
+      "why": {
+        "en": "Microphones, lyrics, screaming along with friends—except one costs €20 in a booth and the other costs €200 in a stadium.",
+        "zh-CN": "都要拿荧光棒或麦克风吼到嗓子哑，区别在于一个是自己跑调、一个是花钱听偶像唱。",
+        "de": "Mikrofone, Mitsingen und heisere Stimmen — nur dass man einmal selbst schief singt und einmal Eintritt zahlt.",
+        "id": "Sama-sama pegang mikrofon dan teriak bernyanyi bersama teman, bedanya bernyanyi sendiri di ruang karaoke vs menonton idola."
+      },
+      "origin": {
+        "en": "Karaoke (Japanese for 'empty orchestra') has been turning shy party guests into rockstars since the 1970s.",
+        "zh-CN": "源自日本“空伴奏（Karaoke）”的派对传统，永远能测试谁是麦霸。",
+        "de": "Karaoke (japanisch für 'leeres Orchester') macht seit den 1970ern jede Party zur Bühne.",
+        "id": "Karaoke (bahasa Jepang untuk 'orkestra kosong') telah mengubah tamu pemalu menjadi bintang panggung sejak 1970-an."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Karaoke"
     },
     {
       "id": "ramen-pho",
       "category": "food",
       "civilian": { "en": "Tonkotsu Ramen", "zh-CN": "豚骨拉面", "de": "Ramen-Suppe", "id": "Ramen" },
-      "undercover": { "en": "Beef Pho", "zh-CN": "牛肉河粉", "de": "Pho-Nudelsuppe", "id": "Pho Sapi" }
-    },
-    {
-      "id": "train-tram",
-      "category": "travel",
-      "civilian": { "en": "High-Speed Train", "zh-CN": "高铁", "de": "ICE-Schnellzug", "id": "Kereta Cepat" },
-      "undercover": { "en": "City Tram", "zh-CN": "有轨电车", "de": "Straßenbahn", "id": "Trem Kota" }
-    },
-    {
-      "id": "backpack-suitcase",
-      "category": "travel",
-      "civilian": { "en": "Backpack", "zh-CN": "双肩背包", "de": "Rucksack", "id": "Ransel" },
-      "undercover": { "en": "Rolling Suitcase", "zh-CN": "拉杆行李箱", "de": "Rollkoffer", "id": "Koper Roda" }
-    },
-    {
-      "id": "guitar-ukulele",
-      "category": "culture",
-      "civilian": { "en": "Acoustic Guitar", "zh-CN": "木吉他", "de": "Akustikgitarre", "id": "Gitar Akustik" },
-      "undercover": { "en": "Ukulele", "zh-CN": "尤克里里", "de": "Ukulele", "id": "Ukulele" }
-    },
-    {
-      "id": "sunglasses-goggles",
-      "category": "daily",
-      "civilian": { "en": "Sunglasses", "zh-CN": "墨镜", "de": "Sonnenbrille", "id": "Kacamata Hitam" },
-      "undercover": { "en": "Ski Goggles", "zh-CN": "滑雪护目镜", "de": "Skibrille", "id": "Kacamata Ski" }
+      "undercover": { "en": "Beef Pho", "zh-CN": "牛肉河粉", "de": "Pho-Nudelsuppe", "id": "Pho Sapi" },
+      "why": {
+        "en": "Steaming Asian noodle soups simmered for hours with rich broth and toppings—easy to confuse until soft-boiled eggs or lime wedges are named.",
+        "zh-CN": "都是熬煮数小时的亚洲热汤面，直到有人说出“溏心蛋/海苔”或“挤青柠/九层塔”才分道扬镳。",
+        "de": "Beide sind stundenlang gekochte asiatische Nudelsuppen — bis weiches Ei oder Limette und Koriander erwähnt werden.",
+        "id": "Keduanya sup mi Asia berkaldu gurih yang dimasak berjam-jam; baru ketahuan saat menyebut telur setengah matang atau jeruk nipis."
+      },
+      "origin": {
+        "en": "Two iconic noodle-soup traditions: Japanese Tonkotsu ramen and Vietnamese Pho.",
+        "zh-CN": "亚洲宵夜界两大顶流汤面——日本豚骨拉面与越南牛肉河粉的经典易混对决。",
+        "de": "Zwei Kult-Suppen Asiens: japanische Ramen und vietnamesische Pho.",
+        "id": "Dua ikon sup mi Asia: Ramen Jepang dan Pho Vietnam."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Ramen"
     },
     {
       "id": "brezel-croissant",
       "category": "food",
       "civilian": { "en": "Bavarian Pretzel", "zh-CN": "巴伐利亚碱水结", "de": "Laugenbrezel", "id": "Pretzel Bavaria" },
-      "undercover": { "en": "Butter Croissant", "zh-CN": "黄油可颂", "de": "Buttercroissant", "id": "Croissant Mentega" }
-    },
-    {
-      "id": "watch-bracelet",
-      "category": "daily",
-      "civilian": { "en": "Wristwatch", "zh-CN": "手表", "de": "Armbanduhr", "id": "Jam Tangan" },
-      "undercover": { "en": "Friendship Bracelet", "zh-CN": "手链", "de": "Freundschaftsband", "id": "Gelang Persahabatan" }
-    },
-    {
-      "id": "matcha-greentea",
-      "category": "food",
-      "civilian": { "en": "Matcha Latte", "zh-CN": "抹茶拿铁", "de": "Matcha Latte", "id": "Matcha Latte" },
-      "undercover": { "en": "Jasmine Green Tea", "zh-CN": "茉莉绿茶", "de": "Jasmin-Grüntee", "id": "Teh Hijau Melati" }
-    },
-    {
-      "id": "pizza-flammkuchen",
-      "category": "food",
-      "civilian": { "en": "Neapolitan Pizza", "zh-CN": "意式披萨", "de": "Steinofenpizza", "id": "Pizza Italia" },
-      "undercover": { "en": "Alsatian Flammkuchen", "zh-CN": "法式薄饼", "de": "Elsässer Flammkuchen", "id": "Flammkuchen" }
+      "undercover": { "en": "Butter Croissant", "zh-CN": "黄油可颂", "de": "Buttercroissant", "id": "Croissant Mentega" },
+      "why": {
+        "en": "Golden-brown European bakery icons eaten for breakfast with butter—one is chewy with coarse salt, the other flaky and buttery.",
+        "zh-CN": "都是欧洲面包房早餐桌上的黄金主角，配黄油绝佳，但一个撒粗盐有嚼劲、一个酥脆掉渣。",
+        "de": "Zwei goldbraune Bäckerei-Klassiker zum Frühstück mit Butter — einmal salzig-laugenartig, einmal blättrig-buttrig.",
+        "id": "Keduanya roti ikonik Eropa berwarna keemasan untuk sarapan—satu kenyal bertabur garam kasar, satu lagi renyah berlapis mentega."
+      },
+      "origin": {
+        "en": "A classic German vs. French bakery rivalry especially relatable at parties in Germany.",
+        "zh-CN": "在德国办派对绕不开的德法烘焙宿敌对决：碱水结 vs 可颂。",
+        "de": "Das deutsch-französische Bäckerei-Duell, das auf jeder Party in Deutschland sofort zündet.",
+        "id": "Duel roti klasik Jerman vs Prancis yang sangat dekat bagi yang tinggal di Jerman."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pretzel"
     },
     {
       "id": "hotpot-fondue",
       "category": "food",
       "civilian": { "en": "Hot Pot", "zh-CN": "火锅", "de": "Hot Pot", "id": "Hot Pot" },
-      "undercover": { "en": "Cheese Fondue", "zh-CN": "奶酪火锅", "de": "Käsefondue", "id": "Fondue Keju" }
-    },
-    {
-      "id": "tiramisu-cheesecake",
-      "category": "food",
-      "civilian": { "en": "Tiramisu", "zh-CN": "提拉米苏", "de": "Tiramisu", "id": "Tiramisu" },
-      "undercover": { "en": "Basque Cheesecake", "zh-CN": "巴斯克芝士蛋糕", "de": "Baskischer Käsekuchen", "id": "Kue Keju Basque" }
-    },
-    {
-      "id": "satay-yakitori",
-      "category": "food",
-      "civilian": { "en": "Chicken Satay", "zh-CN": "沙爹烤串", "de": "Hähnchen-Saté", "id": "Sate Ayam" },
-      "undercover": { "en": "Yakitori Skewers", "zh-CN": "日式烤鸡串", "de": "Yakitori-Spieße", "id": "Yakitori" }
+      "undercover": { "en": "Cheese Fondue", "zh-CN": "奶酪火锅", "de": "Käsefondue", "id": "Fondue Keju" },
+      "why": {
+        "en": "Everyone sits around one bubbling pot in the center of the table dipping bite-sized food on chopsticks or long forks—spicy broth vs. melted cheese.",
+        "zh-CN": "都是冬天围成一圈往滚烫的大锅里涮东西吃、掉进去就尴尬，只不过一边涮牛油麻辣、一边涮融化奶酪。",
+        "de": "Alle sitzen um einen blubbernden Topf und tauchen Häppchen hinein — nur einmal in scharfe Brühe, einmal in geschmolzenen Käse.",
+        "id": "Semua duduk melingkari panci mendidih di tengah meja—bedanya kuah kaldu pedas vs keju leleh."
+      },
+      "origin": {
+        "en": "Cross-cultural communal pot dining: Chinese/Asian Hot Pot meets Swiss Alpine Fondue.",
+        "zh-CN": "东方团圆火锅与阿尔卑斯山瑞士奶酪火锅的跨文化“一锅炖”对照。",
+        "de": "Kulturübergreifendes Topf-Ritual: asiatischer Hot Pot trifft Schweizer Käsefondue.",
+        "id": "Tradisi makan bersama dari dua budaya: Hot Pot Asia bertemu Fondue Keju Swiss."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Fondue"
     },
     {
       "id": "champagne-spritzer",
       "category": "food",
       "civilian": { "en": "Champagne", "zh-CN": "香槟", "de": "Champagner", "id": "Sampanye" },
-      "undercover": { "en": "Apple Spritzer", "zh-CN": "气泡苹果汁", "de": "Apfelschorle", "id": "Jus Apel Soda" }
+      "undercover": { "en": "Apple Spritzer", "zh-CN": "气泡苹果汁", "de": "Apfelschorle", "id": "Jus Apel Soda" },
+      "why": {
+        "en": "Both are golden, sparkling, fizzy drinks poured into party glasses—one pops a cork for €60, the other is Germany's favorite non-alcoholic refresher.",
+        "zh-CN": "倒进高脚杯里都是金色带气泡，看起来都在庆祝，结果一个开瓶要上百欧、一个是德国人当水喝的苹果气泡水。",
+        "de": "Beide funkeln golden im Glas mit feiner Kohlensäure — einmal edler Korkenknall, einmal Deutschlands liebstes Durstlöscher-Kultgetränk.",
+        "id": "Keduanya minuman bersoda berwarna keemasan di gelas pesta—satu minuman perayaan mahal, satu lagi minuman apel bersoda favorit Jerman."
+      },
+      "origin": {
+        "en": "Pairs French celebratory Champagne with Apfelschorle, the iconic German sparkling apple juice spritzer.",
+        "zh-CN": "高贵仪式感香槟与德国国民无酒精饮品 Apfelschorle 的经典视觉碰瓷。",
+        "de": "Französischer Champagner trifft auf Apfelschorle, den unverzichtbaren Klassiker auf jeder deutschen Party.",
+        "id": "Mempertemukan Sampanye perayaan Prancis dengan Apfelschorle, minuman apel soda ikonik di Jerman."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Apfelschorle"
     },
     {
       "id": "fireworks-sparkler",
       "category": "party",
       "civilian": { "en": "Fireworks", "zh-CN": "烟花", "de": "Feuerwerk", "id": "Kembang Api Besar" },
-      "undercover": { "en": "Sparkler", "zh-CN": "仙女棒", "de": "Wunderkerze", "id": "Kembang Api Kawat" }
-    },
-    {
-      "id": "confetti-balloon",
-      "category": "party",
-      "civilian": { "en": "Confetti Cannon", "zh-CN": "礼花筒", "de": "Konfettikanone", "id": "Meriam Konfeti" },
-      "undercover": { "en": "Helium Balloon", "zh-CN": "氦气球", "de": "Heliumballon", "id": "Balon Helium" }
-    },
-    {
-      "id": "boardgame-cardgame",
-      "category": "party",
-      "civilian": { "en": "Board Game", "zh-CN": "桌面游戏", "de": "Brettspiel", "id": "Permainan Papan" },
-      "undercover": { "en": "Card Game", "zh-CN": "卡牌游戏", "de": "Kartenspiel", "id": "Permainan Kartu" }
+      "undercover": { "en": "Sparkler", "zh-CN": "仙女棒", "de": "Wunderkerze", "id": "Kembang Api Kawat" },
+      "why": {
+        "en": "Bright sparks in the night sky for New Year's and birthdays—except one rattles windows across the city and the other safely fits in your hand.",
+        "zh-CN": "都会在夜里噼里啪啦冒火花、拍照超好看，但一个响彻全城需要远观，一个攥在手里就能玩。",
+        "de": "Funkelnde Lichter bei Nacht — nur dass das eine ganze Viertel erschüttert und das andere man entspannt in der Hand hält.",
+        "id": "Sama-sama memercikkan cahaya di malam perayaan—bedanya satu meledak di langit, satu lagi aman dipegang tangan."
+      },
+      "origin": {
+        "en": "Big celebration pyrotechnics contrasted with handheld birthday sparklers.",
+        "zh-CN": "大型庆典烟花与便携浪漫仙女棒的反差对比。",
+        "de": "Großes Silvester-Feuerwerk im Kontrast zur handlichen Wunderkerze.",
+        "id": "Kontras antara kembang api langit besar dan kembang api kawat pegang tangan."
+      }
     },
     {
       "id": "escaperoom-mystery",
       "category": "party",
       "civilian": { "en": "Escape Room", "zh-CN": "密室逃脱", "de": "Escape Room", "id": "Escape Room" },
-      "undercover": { "en": "Murder Mystery", "zh-CN": "剧本杀", "de": "Krimidinner", "id": "Permainan Detektif" }
-    },
-    {
-      "id": "giftbox-greetingcard",
-      "category": "party",
-      "civilian": { "en": "Wrapped Gift Box", "zh-CN": "礼盒", "de": "Geschenkbox", "id": "Kotak Kado" },
-      "undercover": { "en": "Greeting Card", "zh-CN": "祝福贺卡", "de": "Glückwunschkarte", "id": "Kartu Ucapan" }
+      "undercover": { "en": "Murder Mystery", "zh-CN": "剧本杀", "de": "Krimidinner", "id": "Permainan Detektif" },
+      "why": {
+        "en": "Friends lock themselves in for hours to solve clues, suspect everyone, and argue over hints—searching physical locks vs. roleplaying alibis.",
+        "zh-CN": "都是叫上一群朋友烧脑好几个小时、互相怀疑、翻找线索的团建项目，一个忙着开密码锁，一个忙着飙演技盘凶手。",
+        "de": "Freunde grübeln stundenlang über Hinweise und verdächtigen sich gegenseitig — einmal mit Zahlenschlössern, einmal mit Rollenkarten.",
+        "id": "Sama-sama bermain bersama teman berjam-jam memecahkan petunjuk dan saling curiga—buka gembok vs bermain peran."
+      },
+      "origin": {
+        "en": "Two beloved modern group puzzle games that often test friendships.",
+        "zh-CN": "当代聚会最考验友情智商的两大沉浸式推理游戏。",
+        "de": "Zwei beliebte Rätsel- und Rollenspiele für Gruppenabende.",
+        "id": "Dua permainan teka-teki kelompok modern yang sering menguji kekompakan teman."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Escape_room"
     },
     {
       "id": "ferriswheel-coaster",
       "category": "travel",
       "civilian": { "en": "Ferris Wheel", "zh-CN": "摩天轮", "de": "Riesenrad", "id": "Bianglala" },
-      "undercover": { "en": "Roller Coaster", "zh-CN": "过山车", "de": "Achterbahn", "id": "Roller Coaster" }
+      "undercover": { "en": "Roller Coaster", "zh-CN": "过山车", "de": "Achterbahn", "id": "Roller Coaster" },
+      "why": {
+        "en": "Iconic theme-park landmarks that lift you high in the air—one is slow and romantic, the other makes people scream and lose their lunch.",
+        "zh-CN": "游乐园必坐的高空项目、都能俯瞰全景，结果一个浪漫缓慢像偶像剧，一个失重尖叫像渡劫。",
+        "de": "Beide sind Wahrzeichen im Freizeitpark und bringen dich hoch hinaus — einmal romantisch-langsam, einmal mit Looping und Geschrei.",
+        "id": "Wahana tinggi ikonik di taman hiburan—satu lambat dan romantis, satu lagi bikin berteriak kencang."
+      },
+      "origin": {
+        "en": "Theme-park opposites with identical 'high up in a seat' early clues.",
+        "zh-CN": "游乐场最高反差搭档：前期说“坐上去能看到很高很远”全员都以为稳了。",
+        "de": "Freizeitpark-Gegensätze, die am Anfang fast gleich beschrieben werden.",
+        "id": "Dua wahana taman hiburan yang sangat kontras namun terdengar mirip di awal permainan."
+      }
     },
     {
-      "id": "cablecar-subway",
-      "category": "travel",
-      "civilian": { "en": "Mountain Cable Car", "zh-CN": "登山缆车", "de": "Seilbahn", "id": "Kereta Gantung" },
-      "undercover": { "en": "Subway Metro", "zh-CN": "地铁", "de": "U-Bahn", "id": "Kereta Bawah Tanah" }
+      "id": "applejuice-urine",
+      "category": "meme",
+      "civilian": { "en": "Apple Juice", "zh-CN": "苹果汁", "de": "Apfelsaft", "id": "Jus Apel" },
+      "undercover": { "en": "Urine", "zh-CN": "尿液", "de": "Urin", "id": "Urine" },
+      "why": {
+        "en": "Both are clear golden-yellow liquids in a cup that sometimes foam—until someone says 'tastes great chilled' and the undercover freezes.",
+        "zh-CN": "都是“透明金黄色液体”、“装在杯子里有时还带泡沫”、“医生建议多喝/交一份”，只要有人说“冰镇一口超爽”，卧底直接瞳孔地震。",
+        "de": "Beide sind klare, goldgelbe Flüssigkeiten im Becher mit gelegentlichem Schaum — bis jemand sagt 'eiskalt super lecker'.",
+        "id": "Keduanya cairan kuning bening di gelas dan kadang berbusa—langsung kacau saat ada yang bilang 'enak diminum dingin'."
+      },
+      "origin": {
+        "en": "A timeless internet prank and classic Undercover visual-lookalike trap based on identical color and clarity.",
+        "zh-CN": "全网经久不衰的整蛊视觉错位梗（“你杯子里真的是苹果汁吗？”），《谁是卧底》社死名场面制造机。",
+        "de": "Ein klassischer Internet-Streich über täuschend ähnliche gelbe Flüssigkeiten im Becher.",
+        "id": "Lelucon klasik internet dan jebakan visual paling legendaris di permainan tebak kata."
+      }
     },
     {
-      "id": "camping-picnic",
-      "category": "travel",
-      "civilian": { "en": "Night Camping", "zh-CN": "露营", "de": "Camping", "id": "Berkemah" },
-      "undercover": { "en": "Park Picnic", "zh-CN": "公园野餐", "de": "Picknick im Park", "id": "Piknik di Taman" }
+      "id": "chocosauce-poop",
+      "category": "meme",
+      "civilian": { "en": "Chocolate Sauce", "zh-CN": "巧克力酱", "de": "Schokosoße", "id": "Saus Cokelat" },
+      "undercover": { "en": "Poop", "zh-CN": "便便", "de": "Kacke", "id": "Kotoran (Pup)" },
+      "why": {
+        "en": "Brown, soft, squeezed out in swirls, and a disaster if it gets on white clothes—until someone adds 'delicious on pancakes'.",
+        "zh-CN": "都是“棕色的、软软的、一条条挤出来的、蹭到衣服上极其崩溃”，只要平民一开口“抹面包吃真香”，全场直接笑裂。",
+        "de": "Braun, weich, kommt in Spiralen heraus und ruiniert jedes weiße Shirt — bis jemand 'lecker auf Waffeln' sagt.",
+        "id": "Cokelat, lembut, keluar melingkar, dan bikin panik kalau kena baju putih—langsung pecah pas ada yang bilang 'enak dioles ke roti'."
+      },
+      "origin": {
+        "en": "The classic 'chocolate or poop?' internet guessing meme popularized by viral prank videos and party games.",
+        "zh-CN": "源自全球经久不衰的“这到底是巧克力还是屎”整蛊恶搞视频与厕所幽默。",
+        "de": "Basiert auf dem weltbekannten 'Schokolade oder Kacke?'-Prank aus Social Media und Partyspielen.",
+        "id": "Terinspirasi dari meme tebak-tebakan klasik internet 'cokelat atau kotoran'."
+      }
     },
     {
-      "id": "passport-boardingpass",
-      "category": "travel",
-      "civilian": { "en": "Passport", "zh-CN": "护照", "de": "Reisepass", "id": "Paspor" },
-      "undercover": { "en": "Boarding Pass", "zh-CN": "登机牌", "de": "Bordkarte", "id": "Boarding Pass" }
+      "id": "latiao-gummybears",
+      "category": "food",
+      "civilian": { "en": "Spicy Strips", "zh-CN": "辣条", "de": "Scharfe Soja-Streifen", "id": "Stik Pedas (Latiao)" },
+      "undercover": { "en": "Gummy Bears", "zh-CN": "小熊软糖", "de": "Gummibärchen", "id": "Permen Beruang" },
+      "why": {
+        "en": "Chewy childhood snacks sold in small pouches you can't stop eating—one is fiery chili oil (Latiao), the other is sweet Haribo fruit gelatin.",
+        "zh-CN": "都是“超级有嚼劲、打开一包根本停不下来、学校门口小卖部童年回忆”，一边红油麻辣上头，一边Q弹水果甜味。",
+        "de": "Kaubare Kindheits-Snacks aus bunten Tüten mit Suchtfaktor — einmal feurig-würziges Latiao, einmal süße Haribo-Bärchen.",
+        "id": "Keduanya camilan kenyal masa kecil yang bikin ketagihan—satu pedas berminyak (Latiao), satu lagi manis rasa buah."
+      },
+      "origin": {
+        "en": "Pairs China's iconic fiery street snack Latiao with Germany's beloved Goldbären invented by Haribo in 1922.",
+        "zh-CN": "中国童年顶流零食辣条（Latiao）与1922年诞生于德国波恩的小熊软糖（Haribo）的跨国零食大碰撞。",
+        "de": "Chinas legendärer Straßen-Snack Latiao trifft auf Hans Riegels Bonner Gummibärchen von 1922.",
+        "id": "Mempertemukan camilan legendaris Tiongkok Latiao dengan permen beruang Haribo asal Jerman sejak 1922."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Latiao"
     },
     {
-      "id": "lighthouse-windmill",
-      "category": "travel",
-      "civilian": { "en": "Lighthouse", "zh-CN": "灯塔", "de": "Leuchtturm", "id": "Mercusuar" },
-      "undercover": { "en": "Windmill", "zh-CN": "风车", "de": "Windmühle", "id": "Kincir Angin" }
+      "id": "cilantro-soap",
+      "category": "meme",
+      "civilian": { "en": "Cilantro", "zh-CN": "香菜", "de": "Koriander", "id": "Daun Ketumbar" },
+      "undercover": { "en": "Bar of Soap", "zh-CN": "肥皂", "de": "Seife", "id": "Sabun Batang" },
+      "why": {
+        "en": "For people with the OR6A2 gene, cilantro literally tastes like soap—so clues like 'strong smell, half the world hates it' match eerily well.",
+        "zh-CN": "在讨厌香菜的人嘴里它俩 literally 一个味！描述“味道很冲、有人爱有人呕、洗菜/厨房常见”极其相似，直到有人说“火锅必加”或“洗澡用”。",
+        "de": "Für Menschen mit der OR6A2-Genvariante schmeckt Koriander buchstäblich nach Seife — kein Wunder, dass die Hinweise perfekt matchen.",
+        "id": "Bagi pemilik varian gen OR6A2, daun ketumbar benar-benar terasa seperti sabun—jadi petunjuk soal baunya yang tajam sering tertukar."
+      },
+      "origin": {
+        "en": "Backed by genetics: a variant near the olfactory receptor gene OR6A2 makes aldehydes in cilantro taste soapy to ~10–14% of people.",
+        "zh-CN": "有科学依据的国际级基因梗：人类嗅觉受体基因 OR6A2 变异会导致约10%~14%的人觉得香菜尝起来就是肥皂味。",
+        "de": "Wissenschaftlich belegtes Meme: Eine Variante des Geruchsrezeptor-Gens OR6A2 lässt Koriander wie Seife schmecken.",
+        "id": "Meme berbasis sains: variasi gen reseptor penciuman OR6A2 membuat aroma ketumbar terasa seperti sabun bagi sebagian orang."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/OR6A2"
     },
     {
-      "id": "headphones-earbuds",
-      "category": "daily",
-      "civilian": { "en": "Over-Ear Headphones", "zh-CN": "头戴式耳机", "de": "Bügelkopfhörer", "id": "Headphone" },
-      "undercover": { "en": "Wireless Earbuds", "zh-CN": "蓝牙豆耳机", "de": "In-Ear-Ohrhörer", "id": "Earbuds Nirkabel" }
+      "id": "cereal-catfood",
+      "category": "meme",
+      "civilian": { "en": "Breakfast Cereal", "zh-CN": "早餐麦片", "de": "Frühstücksflocken", "id": "Sereal Sarapan" },
+      "undercover": { "en": "Cat Food", "zh-CN": "猫粮", "de": "Katzenfutter", "id": "Makanan Kucing" },
+      "why": {
+        "en": "Crunchy little brown nuggets poured into a bowl every morning—the moment someone says 'I eat a big bowl with cold milk', panic ensues.",
+        "zh-CN": "都是“脆脆的一小颗一小颗、早上倒进碗里、闻起来像饼干”，平民来一句“我每天早上配牛奶吃一大碗”，卧底瞬间灵魂出窍。",
+        "de": "Knusprige kleine Stückchen, die morgens in eine Schüssel gekippt werden — bis jemand sagt 'esse ich jeden Morgen mit kalter Milch'.",
+        "id": "Sama-sama butiran renyah yang dituang ke mangkuk tiap pagi—langsung panik pas ada yang bilang 'enak dimakan pakai susu dingin'."
+      },
+      "origin": {
+        "en": "Inspired by the viral 'looks like cereal, tastes like regret' pet-food lookalike meme.",
+        "zh-CN": "源自全网经典的“差点把猫粮当可可脆片拌牛奶吃下去”视觉迷惑名梗。",
+        "de": "Inspiriert vom viralen Meme über Verwechslungen zwischen Schoko-Cerealien und Trockenfutter.",
+        "id": "Terinspirasi dari meme viral tertukarnya sereal sarapan renyah dengan makanan kering hewan peliharaan."
+      }
     },
     {
-      "id": "umbrella-raincoat",
-      "category": "daily",
-      "civilian": { "en": "Folding Umbrella", "zh-CN": "折叠雨伞", "de": "Regenschirm", "id": "Payung Lipat" },
-      "undercover": { "en": "Raincoat", "zh-CN": "雨衣", "de": "Regenmantel", "id": "Jas Hujan" }
+      "id": "db-lottery",
+      "category": "meme",
+      "civilian": { "en": "Deutsche Bahn", "zh-CN": "德国火车 DB", "de": "Deutsche Bahn (DB)", "id": "Kereta Deutsche Bahn" },
+      "undercover": { "en": "Winning the Lottery", "zh-CN": "彩票中奖", "de": "Lottogewinn", "id": "Menang Lotre" },
+      "why": {
+        "en": "Pure luck, impossible to predict, everyone buys a ticket knowing they'll probably be disappointed, and when it actually works on time it feels like a miracle.",
+        "zh-CN": "全凭运气、永远不知道能不能准时兑现、花钱买个心跳、偶尔成功一次像中大奖——在德国生活过的人懂的都懂。",
+        "de": "Reines Glücksspiel: Man zahlt für ein Ticket, hofft auf ein Wunder und wenn etwas pünktlich kommt, glaubt es einem niemand.",
+        "id": "Sama-sama soal keberuntungan: beli tiket sambil berharap keajaiban, dan kalau berjalan mulus tepat waktu rasanya seperti mimpi."
+      },
+      "origin": {
+        "en": "Long-running German internet humor mocking Deutsche Bahn (DB) train delays and sudden platform changes.",
+        "zh-CN": "德国留学生与本地打工人最深恶痛绝又每天玩梗的日常：DB（德国铁路）的准点率全靠玄学。",
+        "de": "Deutscher Internet-Dauerbrenner über DB-Verspätungen, Zugausfälle und spontane Gleiswechsel.",
+        "id": "Humor internet terkenal di Jerman yang menyindir jadwal kereta Deutsche Bahn (DB) yang sering terlambat."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Deutsche_Bahn"
     },
     {
-      "id": "alarmclock-hourglass",
-      "category": "daily",
-      "civilian": { "en": "Alarm Clock", "zh-CN": "闹钟", "de": "Wecker", "id": "Jam Weker" },
-      "undercover": { "en": "Sand Hourglass", "zh-CN": "沙漏", "de": "Sanduhr", "id": "Jam Pasir" }
+      "id": "stinkysocks-durian",
+      "category": "meme",
+      "civilian": { "en": "Stinky Socks", "zh-CN": "臭袜子", "de": "Stinkende Socken", "id": "Kaus Kaki Bau" },
+      "undercover": { "en": "Durian", "zh-CN": "榴莲", "de": "Durian", "id": "Durian" },
+      "why": {
+        "en": "Biological-weapon smell that clears a room in seconds and must be sealed in bags—except half the table actually pays money to eat one.",
+        "zh-CN": "同样拥有“生化武器级穿透力、闻一口当场升天、必须套塑料袋密封”，但其中一边居然还有人花重金买来猛吃。",
+        "de": "Ein Geruch, der ganze Räume leert und luftdicht verpackt werden muss — nur dass manche dafür freiwillig viel Geld zahlen und es essen.",
+        "id": "Aroma tajam yang bisa mengosongkan ruangan dalam sekejap—bedanya yang satu dijauhi, yang satu dibeli mahal untuk dimakan."
+      },
+      "origin": {
+        "en": "Durian, Southeast Asia's 'King of Fruits', is famously banned on subways and hotels—often compared online to gym socks or onions.",
+        "zh-CN": "东南亚“水果之王”榴莲因气味霸道被各国地铁和酒店明令禁止携带，常被网友形容为“奶油味老臭袜”。",
+        "de": "Die südostasiatische 'Königin der Früchte' ist in vielen U-Bahnen verboten und wird oft mit alten Sportsocken verglichen.",
+        "id": "Durian sang 'Raja Buah' Asia Tenggara dilarang masuk hotel dan kereta karena aromanya yang sangat kuat."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Durian"
     },
     {
-      "id": "scentedcandle-diffuser",
-      "category": "daily",
-      "civilian": { "en": "Scented Candle", "zh-CN": "香薰蜡烛", "de": "Duftkerze", "id": "Lilin Aromaterapi" },
-      "undercover": { "en": "Reed Diffuser", "zh-CN": "无火香薰", "de": "Raumduft-Stäbchen", "id": "Pengharum Ruangan" }
+      "id": "baldhead-lightbulb",
+      "category": "meme",
+      "civilian": { "en": "Bald Head", "zh-CN": "秃头", "de": "Glatze", "id": "Kepala Botak" },
+      "undercover": { "en": "Light Bulb", "zh-CN": "灯泡", "de": "Glühbirne", "id": "Bola Lampu" },
+      "why": {
+        "en": "Round, smooth, shiny, reflects sunlight right into your eyes, and often associated with 'a bright idea' or getting older.",
+        "zh-CN": "都是“圆滚滚滑溜溜的、在太阳或舞台灯底下还会反光、有时候还代表聪明绝顶”。",
+        "de": "Rund, glatt, glänzend, blendet im Sonnenlicht — und wird gern mit einem 'Geistesblitz' verknüpft.",
+        "id": "Bulat, mulus, mengilap kalau kena cahaya matahari, dan sering jadi bahan bercanda soal 'ide cemerlang'."
+      },
+      "origin": {
+        "en": "Classic cartoon visual gag comparing shiny bald heads to glowing incandescent bulbs (and Saitama's shiny head in One-Punch Man).",
+        "zh-CN": "中外漫画与鬼畜区经典视觉梗（从“灯光师都不用打了”到《一拳超人》埼玉老师的反光卤蛋头）。",
+        "de": "Klassischer Cartoon-Gag über spiegelnde Glatzen und leuchtende Glühbirnen.",
+        "id": "Lelucon visual klasik kartun dan anime yang menyamakan kepala botak mengilap dengan lampu menyala."
+      }
     },
     {
-      "id": "vinyl-cassette",
-      "category": "culture",
-      "civilian": { "en": "Vinyl Record", "zh-CN": "黑胶唱片", "de": "Schallplatte", "id": "Piringan Hitam" },
-      "undercover": { "en": "Cassette Tape", "zh-CN": "磁带", "de": "Kassette", "id": "Kaset Pita" }
+      "id": "energydrink-dishsoap",
+      "category": "meme",
+      "civilian": { "en": "Energy Drink", "zh-CN": "能量饮料", "de": "Energy Drink", "id": "Minuman Energi" },
+      "undercover": { "en": "Dish Soap", "zh-CN": "洗洁精", "de": "Spülmittel", "id": "Sabun Cuci Piring" },
+      "why": {
+        "en": "Neon radioactive colors, sharp artificial scent, bubbles up easily, and looks completely unnatural inside a kitchen or dorm.",
+        "zh-CN": "荧光绿/荧光蓝的化学色泽、闻起来一股工业香精味、摇一摇全是泡沫，放在宿舍桌上甚至分不清哪瓶能喝。",
+        "de": "Leuchtende Neonfarben, künstlicher Geruch, schäumt ordentlich — und sieht aus, als sollte man es eigentlich nicht trinken.",
+        "id": "Warna neon mencolok, aroma kimia menyengat, dan berbusa—terlihat sama-sama mencurigakan di meja dapur."
+      },
+      "origin": {
+        "en": "Plays on the internet joke that neon energy drinks (Monster, Red Bull, etc.) look like colorful cleaning chemicals or battery acid.",
+        "zh-CN": "调侃红牛/魔爪等能量饮料配色像极了清洁剂或电池电解液的欧美梗图文化。",
+        "de": "Spielt auf das Internet-Meme an, dass grelle Energy Drinks aussehen wie Putzmittel.",
+        "id": "Menyindir lelucon internet bahwa warna minuman energi neon terlihat persis seperti cairan pembersih."
+      }
     },
     {
-      "id": "museum-library",
-      "category": "culture",
-      "civilian": { "en": "Art Museum", "zh-CN": "美术馆", "de": "Kunstmuseum", "id": "Museum Seni" },
-      "undercover": { "en": "Public Library", "zh-CN": "图书馆", "de": "Bibliothek", "id": "Perpustakaan" }
+      "id": "americano-coughsyrup",
+      "category": "meme",
+      "civilian": { "en": "Iced Americano", "zh-CN": "冰美式", "de": "Iced Americano", "id": "Es Americano" },
+      "undercover": { "en": "Cough Syrup", "zh-CN": "止咳糖浆", "de": "Hustensaft", "id": "Obat Batuk Sirup" },
+      "why": {
+        "en": "Dark brown bitter liquid people grimace while chugging just to survive the day—not for pleasure, strictly for medicinal survival.",
+        "zh-CN": "黑褐色苦液体，喝下去五官扭曲但又不得不灌，纯纯属于“打工人/病号续命药水”。",
+        "de": "Dunkelbraun, bitter und man verzieht beim Trinken das Gesicht — getrunken wird es nur zum Überleben.",
+        "id": "Cairan cokelat gelap yang pahit dan bikin meringis saat diminum—bukan demi rasa, tapi demi bertahan hidup."
+      },
+      "origin": {
+        "en": "References the Korean & Chinese 'ice-cold blood is Iced Americano' workaholic meme ('A-A') where black coffee is treated as life-support medicine.",
+        "zh-CN": "来自东亚打工人“血管里流的都是冰美式（얼죽아）”热梗——把黑咖啡当成精神止咳药水硬灌。",
+        "de": "Angelehnt an das virale Meme über eiskalten schwarzen Kaffee als reines Überlebenselixier im Büro.",
+        "id": "Mengambil meme populer pekerja kantoran yang menganggap es kopi hitam pahit seperti obat penopang nyawa."
+      }
     },
     {
-      "id": "origami-calligraphy",
-      "category": "culture",
-      "civilian": { "en": "Origami", "zh-CN": "折纸", "de": "Origami", "id": "Origami" },
-      "undercover": { "en": "Calligraphy", "zh-CN": "书法", "de": "Kalligrafie", "id": "Kaligrafi" }
+      "id": "fondant-playdoh",
+      "category": "meme",
+      "civilian": { "en": "Fondant Cake", "zh-CN": "翻糖蛋糕", "de": "Fondant-Torte", "id": "Kue Fondant" },
+      "undercover": { "en": "Play-Doh", "zh-CN": "橡皮泥", "de": "Knete", "id": "Plastisin (Lilin Mainan)" },
+      "why": {
+        "en": "Brightly colored, sculpted into hyper-realistic shapes, gorgeous on Instagram, and tastes suspiciously like sugary wax or salty clay.",
+        "zh-CN": "都是五颜六色、能捏出宇宙飞船和卡通人物、拍照超级好看，但咬一口感觉和啃橡皮泥几乎没区别。",
+        "de": "Bunt, formbar wie Kunstwerke, sieht auf Fotos fantastisch aus — schmeckt im Mund aber verdächtig nach Wachs und Ton.",
+        "id": "Berwarna cerah dan bisa dibentuk jadi apa saja yang estetik di foto, tapi rasanya sering dibilang mirip lilin mainan."
+      },
+      "origin": {
+        "en": "Born from the 'r/FondantHate' and 'Everything Is Cake' internet waves mocking hyper-realistic fondant sculptures that are barely edible.",
+        "zh-CN": "出自外网著名的“万物皆可蛋糕”与“翻糖蛋糕跟橡皮泥有啥区别（r/FondantHate）”吐槽浪潮。",
+        "de": "Stammt aus den Internet-Trends 'Everything Is Cake' und der legendären Fondant-Kritik auf Reddit.",
+        "id": "Berasal dari tren meme 'Everything Is Cake' dan keluhan netizen bahwa lapisan fondant terasa seperti plastisin."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Fondant_icing"
     },
     {
-      "id": "cinema-theater",
-      "category": "culture",
-      "civilian": { "en": "Movie Theater", "zh-CN": "电影院", "de": "Kino", "id": "Bioskop" },
-      "undercover": { "en": "Stage Theater", "zh-CN": "话剧院", "de": "Schauspielhaus", "id": "Teater Panggung" }
+      "id": "chihuahua-rubberchicken",
+      "category": "meme",
+      "civilian": { "en": "Chihuahua", "zh-CN": "吉娃娃", "de": "Chihuahua", "id": "Anjing Chihuahua" },
+      "undercover": { "en": "Rubber Chicken", "zh-CN": "尖叫鸡", "de": "Gummihuhn", "id": "Ayam Karet" },
+      "why": {
+        "en": "Tiny, wide bulging eyes, trembling with chaotic energy, and lets out an ear-splitting shriek the instant you poke it.",
+        "zh-CN": "体型小小一只、眼睛瞪得像铜铃、浑身发抖充满怨气，只要碰一下就发出震耳欲聋的魔性尖叫。",
+        "de": "Winzig, riesige Glubschaugen, zittert ununterbrochen und schreit beim kleinsten Stupser los.",
+        "id": "Ukuran mungil, mata melotot, gemetaran, dan langsung berteriak nyaring begitu disentuh."
+      },
+      "origin": {
+        "en": "Combines '50% tremble, 50% rage' Chihuahua memes with the viral screaming rubber chicken videos.",
+        "zh-CN": "联动全网两大“噪音制造机”名梗：50%发抖+50%暴怒的吉娃娃，以及一捏就集体合唱的尖叫鸡。",
+        "de": "Vereint das '50% Zittern, 50% Wut'-Chihuahua-Meme mit dem schreienden Gummihuhn.",
+        "id": "Menggabungkan meme Chihuahua yang suka gemetar galak dengan video viral ayam karet berteriak."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Chihuahua_(dog_breed)"
+    },
+    {
+      "id": "capybara-potato",
+      "category": "meme",
+      "civilian": { "en": "Capybara", "zh-CN": "卡皮巴拉", "de": "Capybara", "id": "Kapibara" },
+      "undercover": { "en": "Potato", "zh-CN": "土豆", "de": "Kartoffel", "id": "Kentang" },
+      "why": {
+        "en": "Round, brown, zero thoughts behind the eyes, sits completely motionless in hot water, and looks identical from a distance.",
+        "zh-CN": "圆滚滚、土褐色、眼神空洞情绪稳定、泡在热水里一动不动，远看根本分不清是水豚还是刚洗好的大土豆。",
+        "de": "Rund, braun, null Emotionen im Gesicht, liegt regungslos im warmen Wasser — sieht von Weitem exakt gleich aus.",
+        "id": "Bulat, cokelat, ekspresi datar tanpa beban, dan betah berendam diam di air hangat."
+      },
+      "origin": {
+        "en": "The internet's chillest rodent ('Ok I pull up') is endlessly compared to a fuzzy potato or coconut.",
+        "zh-CN": "全网情绪最稳定的顶流动物“卡皮巴拉（水豚）”，因为体型和佛系状态常被网友直接叫“长毛土豆”。",
+        "de": "Das entspannteste Nagetier des Internets wird in Memes ständig als pelzige Kartoffel bezeichnet.",
+        "id": "Hewan pengerat paling santai di internet ('Ok I pull up') yang sering dijuluki kentang berbulu."
+      },
+      "sourceUrl": "https://knowyourmeme.com/memes/subcultures/capybaras"
+    },
+    {
+      "id": "pickle-slug",
+      "category": "meme",
+      "civilian": { "en": "Pickle", "zh-CN": "酸黄瓜", "de": "Saure Gurke", "id": "Acar Timun" },
+      "undercover": { "en": "Slug", "zh-CN": "鼻涕虫", "de": "Nacktschnecke", "id": "Siput Tanpa Cangkang" },
+      "why": {
+        "en": "Greenish, slimy, bumpy skin, squishy texture—half of your friends pick them out of their burger immediately if spotted.",
+        "zh-CN": "都是“表面湿滑黏糊糊、身上带小疙瘩、软趴趴的”，在汉堡里看到它时一大半人会尖叫着挑出去。",
+        "de": "Grünlich, schleimig, mit kleinen Noppen und weich — wenn man es auf dem Burger findet, wird es sofort aussortiert.",
+        "id": "Berwarna kehijauan, licin berlendir, bertekstur lembek dengan bintik kecil—bikin kaget kalau muncul di piring."
+      },
+      "origin": {
+        "en": "Absurd food-vs-garden-critter visual humor popular in 'cursed food' memes.",
+        "zh-CN": "外网“Cursed Food（令人不适的食物）”常见恶搞视觉对比：永远被挑出汉堡的酸黄瓜 vs 鼻涕虫。",
+        "de": "Absurder 'Cursed Food'-Vergleich zwischen der verschmähten Burger-Gurke und einer Nacktschnecke.",
+        "id": "Humor visual absurd dari meme 'cursed food' yang membandingkan acar timun dengan siput telanjang."
+      }
+    },
+    {
+      "id": "nokia-brick",
+      "category": "meme",
+      "civilian": { "en": "Nokia 3310", "zh-CN": "诺基亚手机", "de": "Nokia 3310", "id": "HP Nokia Jadul" },
+      "undercover": { "en": "Brick", "zh-CN": "砖头", "de": "Ziegelstein", "id": "Batu Bata" },
+      "why": {
+        "en": "Rectangular, heavy, completely indestructible, cracks the floor when dropped, and works great for self-defense.",
+        "zh-CN": "方方正正、拿在手里贼沉、二十年摔不坏、掉地上地板砸出坑，关键时刻真能拿来防身。",
+        "de": "Rechteckig, schwer, unzerstörbar — wenn es herunterfällt, bekommt der Boden Risse.",
+        "id": "Kotak, berat, tidak bisa dihancurkan, justru bikin lantai retak kalau jatuh, dan cocok buat bela diri."
+      },
+      "origin": {
+        "en": "Since the 2000s, the 'Indestructible Nokia 3310' meme jokes that it is tougher than Thor's hammer and concrete bricks.",
+        "zh-CN": "诞生于2000年代的全球元老级硬件梗：诺基亚3310被公认比雷神之锤和红砖头还要坚硬。",
+        "de": "Das weltberühmte 'Unzerstörbare Nokia 3310'-Meme vergleicht das Kult-Handy seit den 2000ern mit einem Ziegelstein.",
+        "id": "Meme legendaris sejak era 2000-an bahwa Nokia 3310 lebih keras daripada palu Thor dan batu bata."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Nokia_3310"
+    },
+    {
+      "id": "lego-landmine",
+      "category": "meme",
+      "civilian": { "en": "Lego Brick", "zh-CN": "乐高积木", "de": "Legostein", "id": "Balok Lego" },
+      "undercover": { "en": "Landmine", "zh-CN": "地雷", "de": "Landmine", "id": "Ranjau Darat" },
+      "why": {
+        "en": "Hidden in the carpet, invisible in the dark, and causes catastrophic agony the moment you step on it barefoot.",
+        "zh-CN": "平时藏在地板或地毯里看不见，一旦光脚踩上去瞬间原地起飞、痛彻灵魂。",
+        "de": "Unsichtbar im Teppich versteckt und sorgt barfuß für einen Schmerz wie aus der Hölle.",
+        "id": "Tersembunyi di lantai atau karpet, dan begitu terinjak tanpa alas kaki rasanya langsung menghancurkan jiwa."
+      },
+      "origin": {
+        "en": "The classic 'Stepping on a Lego' meme jokes that a 2×4 plastic brick rivals a military landmine in barefoot lethality.",
+        "zh-CN": "全球父母与网友公认的“人类最痛瞬间”梗：光脚踩乐高积木 = 室内微型反步兵地雷。",
+        "de": "Das weltbekannte Meme 'Auf einen Legostein treten' setzt das kleine Plastikteil mit einer Landmine gleich.",
+        "id": "Meme populer 'Stepping on a Lego' yang menyamakan sakitnya menginjak balok Lego dengan ranjau darat."
+      },
+      "sourceUrl": "https://knowyourmeme.com/memes/stepping-on-a-lego"
+    },
+    {
+      "id": "chrome-blackhole",
+      "category": "meme",
+      "civilian": { "en": "Google Chrome", "zh-CN": "Chrome 浏览器", "de": "Google Chrome", "id": "Google Chrome" },
+      "undercover": { "en": "Black Hole", "zh-CN": "黑洞", "de": "Schwarzes Loch", "id": "Lubang Hitam" },
+      "why": {
+        "en": "Sucks in everything nearby, can never be satisfied, and slows time and your laptop fans down to a jet engine.",
+        "zh-CN": "什么东西都能往里吞、永远喂不饱、开多了电脑风扇直接起飞，仿佛连空间和内存一起吸干。",
+        "de": "Saugt alles auf, wird niemals satt und lässt Laptop-Lüfter wie Düsentriebwerke klingen.",
+        "id": "Menyedot habis segala sesuatu di sekitarnya, tak pernah kenyang, dan bikin kipas laptop meraung seperti pesawat."
+      },
+      "origin": {
+        "en": "Tech meme mocking Google Chrome for eating every gigabyte of RAM like a cosmic black hole.",
+        "zh-CN": "程序员与网瘾青年秒懂的“Chrome 内存黑洞”名梗——开 50 个标签页等于召唤黑洞。",
+        "de": "Tech-Meme über Chrome als unersättlichen RAM-Fresser nach Art eines schwarzen Lochs.",
+        "id": "Meme teknologi terkenal tentang Google Chrome yang menyedot seluruh RAM seperti lubang hitam."
+      },
+      "sourceUrl": "https://knowyourmeme.com/memes/google-chrome-ram-hog"
+    },
+    {
+      "id": "nowifi-apocalypse",
+      "category": "meme",
+      "civilian": { "en": "No Wi-Fi", "zh-CN": "Wi-Fi 断网", "de": "Kein WLAN", "id": "Wi-Fi Mati" },
+      "undercover": { "en": "Apocalypse", "zh-CN": "世界末日", "de": "Weltuntergang", "id": "Kiamat" },
+      "why": {
+        "en": "When it strikes, civilization freezes, everyone panics, nobody knows what to do with their hands, and people stare at the ceiling praying.",
+        "zh-CN": "发生的那一秒文明瞬间停摆，所有人陷入恐慌、生活彻底失灵，只能疯狂刷新祈祷奇迹出现。",
+        "de": "Wenn es eintritt, bricht die Zivilisation zusammen, alle geraten in Panik und starren hilflos an die Decke.",
+        "id": "Begitu terjadi, semua langsung panik, tidak bisa berbuat apa-apa, dan hanya menatap langit-langit sambil berdoa."
+      },
+      "origin": {
+        "en": "Draws from Chrome's offline dinosaur game meme and modern Wi-Fi anxiety humor.",
+        "zh-CN": "当代互联网依赖症幽默梗：没有 Wi-Fi 的五分钟 ≈ 人类文明终结。",
+        "de": "Moderner Internet-Humor rund um WLAN-Panik (inklusive dem kleinen Chrome-Offline-Dino).",
+        "id": "Humor modern tentang kecemasan internet ketika kehilangan sinyal Wi-Fi terasa seperti akhir dunia."
+      }
+    },
+    {
+      "id": "incognito-crimescene",
+      "category": "meme",
+      "civilian": { "en": "Incognito Mode", "zh-CN": "无痕浏览模式", "de": "Inkognito-Modus", "id": "Mode Penyamaran" },
+      "undercover": { "en": "Crime Scene", "zh-CN": "犯罪现场", "de": "Tatort", "id": "TKP (Tempat Kejadian Perkara)" },
+      "why": {
+        "en": "Leave zero fingerprints or history behind, panic if someone unexpectedly walks into the room, and breathe a sigh of relief once it's closed.",
+        "zh-CN": "核心原则就是“绝不能留下任何痕迹和历史记录”，最怕有人突然推门进来，关掉那一刻才能长舒一口气。",
+        "de": "Keine Spuren hinterlassen, Panik bekommen wenn jemand unerwartet ins Zimmer platzt — und erst aufatmen, wenn alles geschlossen ist.",
+        "id": "Pantang meninggalkan jejak apa pun, langsung panik kalau ada orang mendadak masuk kamar, dan lega setelah beres."
+      },
+      "origin": {
+        "en": "Internet humor about the shady little spy-hat icon in browsers—usually just used to search embarrassing dumb questions.",
+        "zh-CN": "浏览器“墨镜小侦探”图标引发的全网会心一笑梗（虽然大多数人其实只是拿它搜一些很蠢的问题）。",
+        "de": "Internet-Humor über das kleine Spion-Symbol im Browser — meist genutzt, um peinlich simple Fragen zu googeln.",
+        "id": "Humor internet soal ikon detektif bertopi di peramban yang sering dipakai menyembunyikan pencarian memalukan."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Privacy_mode"
+    },
+    {
+      "id": "ikeamanual-hieroglyphs",
+      "category": "meme",
+      "civilian": { "en": "IKEA Manual", "zh-CN": "宜家说明书", "de": "IKEA-Anleitung", "id": "Buku Panduan IKEA" },
+      "undercover": { "en": "Hieroglyphs", "zh-CN": "埃及象形文字", "de": "Hieroglyphen", "id": "Hieroglif Mesir" },
+      "why": {
+        "en": "Zero readable words—only cryptic stick-figure drawings you squint at for hours, still ending up with three mysterious extra parts.",
+        "zh-CN": "全文一个字都没有、全靠抽象小人图画破译、看半天一头雾水，研究完往往还会和对象当场吵起来。",
+        "de": "Kein einziges Wort, nur rätselhafte Strichmännchen-Symbole — am Ende bleiben trotzdem drei geheimnisvolle Schrauben übrig.",
+        "id": "Tanpa satu kata pun, hanya gambar simbol membingungkan yang bikin pusing berjam-jam (dan sering memicu pertengkaran)."
+      },
+      "origin": {
+        "en": "IKEA's wordless assembly diagrams are famously joked about as undecipherable ancient runes that test relationships.",
+        "zh-CN": "宜家全球统一的无字天书说明书，被网友戏称为“现代象形文字”和情侣关系终极试金石。",
+        "de": "IKEAs wortlose Aufbauanleitungen gelten weltweit als moderne Hieroglyphen und Beziehungstest.",
+        "id": "Buku panduan tanpa teks milik IKEA sering dijuluki hieroglif modern yang menguji kesabaran pasangan."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Egyptian_hieroglyphs"
+    },
+    {
+      "id": "rickroll-phishing",
+      "category": "meme",
+      "civilian": { "en": "Rickroll", "zh-CN": "瑞克摇链接", "de": "Rickroll", "id": "Prank Rickroll" },
+      "undercover": { "en": "Phishing Link", "zh-CN": "钓鱼链接", "de": "Phishing-Link", "id": "Link Phishing" },
+      "why": {
+        "en": "Disguised as something irresistible, and the split second the page loads you immediately groan 'I fell for it again!'.",
+        "zh-CN": "都包装成超级诱人的标题诱骗你点击，点进去页面加载出来那一秒就知道自己上当了，防不胜防。",
+        "de": "Als etwas Unwiderstehliches getarnt — und im Moment des Ladens weißt du sofort, dass du reingefallen bist.",
+        "id": "Disamarkan jadi tautan yang sangat menggoda, dan begitu terbuka langsung sadar bahwa kamu baru saja kena jebakan."
+      },
+      "origin": {
+        "en": "Started on 4chan in 2007: baiting users into clicking Rick Astley's 1987 hit 'Never Gonna Give You Up'.",
+        "zh-CN": "2007年起源于网络的史上最强钓鱼整蛊梗：不管你点什么链接，最后都会跳转到1987年经典神曲《Never Gonna Give You Up》。",
+        "de": "Seit 2007 der berühmteste Bait-and-Switch-Streich im Netz mit Rick Astleys 'Never Gonna Give You Up'.",
+        "id": "Prank legendaris sejak 2007 yang menjebak orang membuka video lagu 'Never Gonna Give You Up' milik Rick Astley."
+      },
+      "sourceUrl": "https://en.wikipedia.org/wiki/Rickrolling"
+    },
+    {
+      "id": "gymmembership-charity",
+      "category": "meme",
+      "civilian": { "en": "Gym Membership", "zh-CN": "健身房年卡", "de": "Fitnessstudio-Abo", "id": "Keanggotaan Gym" },
+      "undercover": { "en": "Charity Donation", "zh-CN": "慈善捐款", "de": "Spende", "id": "Donasi Amal" },
+      "why": {
+        "en": "Money leaves your bank account automatically every month, makes you feel like a morally superior person, and you receive zero physical return.",
+        "zh-CN": "每个月准时从银行卡自动扣钱，扣完心里感觉自己是个积极向上的人，但实际上从来不去/没有任何实体回报，纯属做慈善。",
+        "de": "Jeden Monat geht Geld automatisch vom Konto ab, gibt dir ein gutes Gewissen — und du bekommst buchstäblich nichts zurück.",
+        "id": "Uang terpotong otomatis tiap bulan, bikin hati merasa lebih baik, padahal kamu tidak pernah datang atau mendapat barang apa pun."
+      },
+      "origin": {
+        "en": "Classic New Year's resolution humor: paying a monthly gym subscription while never stepping inside is basically donating to the gym.",
+        "zh-CN": "新年 Flag 经典自嘲梗：“办了健身卡从来不去，那和给健身房老板做慈善有什么区别？”",
+        "de": "Klassischer Neujahrsvorsatz-Humor: Wer nie hingeht, spendet dem Fitnessstudio im Grunde nur monatlich Geld.",
+        "id": "Humor resolusi tahun baru: membayar iuran gym tiap bulan tanpa pernah datang sama saja seperti berdonasi."
+      }
     }
   ]
 }

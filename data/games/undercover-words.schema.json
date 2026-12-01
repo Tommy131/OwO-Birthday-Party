@@ -19,9 +19,12 @@
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-          "category": { "type": "string", "enum": ["food", "party", "travel", "daily", "culture"] },
+          "category": { "type": "string", "enum": ["food", "party", "travel", "daily", "culture", "meme"] },
           "civilian": { "$ref": "#/$defs/localizedTerm" },
-          "undercover": { "$ref": "#/$defs/localizedTerm" }
+          "undercover": { "$ref": "#/$defs/localizedTerm" },
+          "why": { "$ref": "#/$defs/localizedTerm" },
+          "origin": { "$ref": "#/$defs/localizedTerm" },
+          "sourceUrl": { "type": "string", "pattern": "^https://" }
         }
       }
     }

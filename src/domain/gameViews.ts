@@ -165,6 +165,14 @@ export interface UndercoverPlayerView extends GameSeat {
   clues: Array<{ round: number; text: string }>;
 }
 
+export interface UndercoverPairReveal {
+  civilian: LocalizedTextMap;
+  undercover: LocalizedTextMap;
+  why: LocalizedTextMap | null;
+  origin: LocalizedTextMap | null;
+  sourceUrl: string | null;
+}
+
 export interface UndercoverView {
   kind: "undercover";
   phase: UndercoverPhase;
@@ -187,6 +195,7 @@ export interface UndercoverView {
   voteCandidateIds: string[] | null;
   lastVote: VoteResult | null;
   lastEliminated: { userId: string; role: UndercoverRole } | null;
+  pairReveal: UndercoverPairReveal | null;
   log: GameLogEntry[];
   winner: UndercoverRole | null;
 }

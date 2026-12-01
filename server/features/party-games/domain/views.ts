@@ -228,6 +228,15 @@ export function projectUndercover(state: UndercoverState, viewer: Viewer): Under
     voteCandidateIds: state.voteCandidateIds,
     lastVote: state.lastVote,
     lastEliminated: state.lastEliminated,
+    pairReveal: over
+      ? {
+          civilian: state.wordPair.civilian,
+          undercover: state.wordPair.undercover,
+          why: state.wordPair.why ?? null,
+          origin: state.wordPair.origin ?? null,
+          sourceUrl: state.wordPair.sourceUrl ?? null,
+        }
+      : null,
     log: state.log,
     winner: state.winner,
   };
