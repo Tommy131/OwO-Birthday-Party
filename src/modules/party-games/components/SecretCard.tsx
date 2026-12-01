@@ -6,6 +6,8 @@ import { GAME_CARD_BACK_URL } from "@modules/party-games/domain/gameAssets";
 interface SecretCardProps {
   locale: SupportedLocale;
   imageUrl: string;
+  /** Optional card-back override; defaults to the shared card back. */
+  cardBackUrl?: string | undefined;
   /** Large line shown while held: the role name or the secret word. */
   title: string;
   detail?: string | undefined;
@@ -18,6 +20,7 @@ interface SecretCardProps {
 export function SecretCard({
   locale,
   imageUrl,
+  cardBackUrl = GAME_CARD_BACK_URL,
   title,
   detail,
   badge,
@@ -53,7 +56,7 @@ export function SecretCard({
       aria-label={t("games.holdToPeek")}
     >
       <img
-        src={held ? imageUrl : GAME_CARD_BACK_URL}
+        src={held ? imageUrl : cardBackUrl}
         alt=""
         className="game-role-card__art"
         draggable={false}

@@ -157,6 +157,7 @@
   "games.track.werewolfNight": "Midnight Howl (Werewolf Night)",
   "games.track.werewolfDay": "Village Dawn (Werewolf Day)",
   "games.track.undercover": "Speakeasy Noir (Undercover)",
+  "games.track.undercoverVote": "Showdown Tension (Undercover Vote)",
   "games.track.partyUpbeat": "Celebration Groove (Party)",
   "games.battleReportTitle": "Match report",
   "games.generateReportBtn": "Create report for everyone",
@@ -527,10 +528,10 @@
   "tutorial.missions.goal.body": "Little missions make you meet people. Complete them quietly during the party.",
   "tutorial.missions.join.title": "Take a seat",
   "tutorial.missions.join.body": "Tap “Join the game” before the host starts. From {{min}} player on.",
-  "tutorial.missions.claim.title": "Do it, then tick it",
-  "tutorial.missions.claim.body": "Finish a mission in real life, then claim it on your phone. Tap again to undo. Honesty counts!",
+  "tutorial.missions.claim.title": "Join a shared goal",
+  "tutorial.missions.claim.body": "Your phone only records that you took part. The server completes the goal when everyone has joined.",
   "tutorial.missions.win.title": "Climb the leaderboard",
-  "tutorial.missions.win.body": "Each mission earns points. When the host closes the game, the highest score wins.",
+  "tutorial.missions.win.body": "Shared goals complete automatically when every player has joined. No one can award themselves points.",
   "tutorial.trivia.goal.title": "How well do you know the birthday host?",
   "tutorial.trivia.goal.body": "A short quiz about the person of the day. Learn fun facts along the way.",
   "tutorial.trivia.join.title": "Take a seat",
@@ -676,5 +677,9 @@
   "games.table.holdPeek": "Hold to see your card",
   "games.table.waiting": "Nothing to do right now. Wait for the others.",
   "games.table.over": "The match is over. Open the menu for more.",
-  "games.table.wolfDisagree": "You chose different players. Talk it over and choose the same one to attack."
+  "games.table.wolfDisagree": "You chose different players. Talk it over and choose the same one to attack.",
+  "games.missionGoalDone": "Goal complete!",
+  "games.missionJoined": "Joined — waiting for everyone",
+  "games.missionJoinGoal": "Join this goal",
+  "games.missionProgress": "{{submitted}}/{{total}} players joined"
 }

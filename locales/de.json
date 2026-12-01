@@ -157,6 +157,7 @@
   "games.track.werewolfNight": "Mitternachtsheulen (Werwolf Nacht)",
   "games.track.werewolfDay": "Morgendämmerung (Werwolf Tag)",
   "games.track.undercover": "Speakeasy Noir (Undercover)",
+  "games.track.undercoverVote": "Showdown-Spannung (Undercover Wahl)",
   "games.track.partyUpbeat": "Party-Groove",
   "games.battleReportTitle": "Spielbericht",
   "games.generateReportBtn": "Bericht für alle erstellen",
@@ -527,10 +528,10 @@
   "tutorial.missions.goal.body": "Kleine Missionen bringen euch ins Gespräch. Erledigt sie unauffällig während der Party.",
   "tutorial.missions.join.title": "Nimm Platz",
   "tutorial.missions.join.body": "Tippe vor dem Start auf „Mitspielen“. Ab {{min}} Person.",
-  "tutorial.missions.claim.title": "Erledigen und abhaken",
-  "tutorial.missions.claim.body": "Erfülle die Mission in echt und hake sie am Handy ab. Nochmals tippen nimmt es zurück. Ehrlichkeit zählt!",
+  "tutorial.missions.claim.title": "Bei einem gemeinsamen Ziel mitmachen",
+  "tutorial.missions.claim.body": "Das Handy erfasst nur deine Teilnahme. Der Server schließt das Ziel ab, wenn alle dabei sind.",
   "tutorial.missions.win.title": "Ab in die Rangliste",
-  "tutorial.missions.win.body": "Jede Mission bringt Punkte. Beendet die Gastgeberseite das Spiel, gewinnt der höchste Stand.",
+  "tutorial.missions.win.body": "Gemeinsame Ziele werden automatisch abgeschlossen, wenn alle dabei sind. Niemand kann sich selbst Punkte geben.",
   "tutorial.trivia.goal.title": "Wie gut kennst du das Geburtstagskind?",
   "tutorial.trivia.goal.body": "Ein kurzes Quiz über die Hauptperson, mit lustigen Fakten.",
   "tutorial.trivia.join.title": "Nimm Platz",
@@ -676,5 +677,10 @@
   "games.table.holdPeek": "Halten, um deine Karte zu sehen",
   "games.table.waiting": "Gerade nichts zu tun. Warte auf die anderen.",
   "games.table.over": "Das Spiel ist vorbei. Mehr im Menü.",
-  "games.table.wolfDisagree": "Ihr habt verschiedene Spieler gewählt. Einigt euch auf denselben Spieler."
+  "games.table.wolfDisagree": "Ihr habt verschiedene Spieler gewählt. Einigt euch auf denselben Spieler.",
+  "games.missionGoalDone": "Ziel erreicht!",
+  "games.missionJoined": "Dabei — warte auf alle",
+  "games.missionJoinGoal": "Bei diesem Ziel mitmachen",
+  "games.missionProgress": "{{submitted}}/{{total}} Personen dabei"
 }
+

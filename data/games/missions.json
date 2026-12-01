@@ -1,69 +1,90 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "missions": [
     {
-      "id": "mis-1",
+      "id": "team-photo-all",
+      "kind": "team",
       "title": {
-        "en": "Four-Language Cheers",
-        "zh-CN": "跨语干杯挑战",
-        "de": "Vier-Sprachen-Prost",
-        "id": "Tantangan Bersulang 4 Bahasa"
+        "en": "Everyone in the Photo",
+        "zh-CN": "全员入镜",
+        "de": "Alle aufs Foto",
+        "id": "Semua Masuk Foto"
       },
       "detail": {
-        "en": "Learn how to say 'Cheers!' from a friend whose native language differs from yours and snap a Polaroid together.",
-        "zh-CN": "找一位母语不同的朋友教你用他的语言说“干杯”，并一起拍一张拍立得！",
-        "de": "Lerne 'Prost!' in einer anderen Muttersprache eines Freundes und macht ein Polaroid.",
-        "id": "Pelajari kata 'Bersulang!' dalam bahasa teman lain dan foto Polaroid bareng."
+        "en": "Every player joins at least one shared birthday photo. The goal completes automatically when everyone has joined.",
+        "zh-CN": "每位玩家至少加入一张共同生日合照。所有人加入后由系统自动完成。",
+        "de": "Alle nehmen an mindestens einem gemeinsamen Geburtstagsfoto teil. Das Ziel wird automatisch abgeschlossen, wenn alle dabei sind.",
+        "id": "Setiap pemain ikut setidaknya satu foto ulang tahun bersama. Target selesai otomatis saat semua ikut."
       },
       "points": 20
     },
     {
-      "id": "mis-2",
+      "id": "birthday-message-chain",
+      "kind": "team",
       "title": {
-        "en": "Secret Compliment Relay",
-        "zh-CN": "悄悄夸夸接力",
-        "de": "Geheime Kompliment-Kette",
-        "id": "Estafet Pujian Rahasia"
+        "en": "Birthday Message Chain",
+        "zh-CN": "生日祝福接力",
+        "de": "Geburtstags-Botschaftskette",
+        "id": "Rantai Ucapan Ulang Tahun"
       },
       "detail": {
-        "en": "Write a birthday wish on someone else's Polaroid card in a language you just learned tonight.",
-        "zh-CN": "在某张拍立得背面，用今晚刚学会的一句外语写下生日祝福！",
-        "de": "Schreibe einen Geburtstagswunsch auf eine Polaroid-Rückseite in einer neuen Sprache.",
-        "id": "Tulis ucapan ulang tahun di balik kartu Polaroid dengan bahasa yang baru kamu pelajari."
+        "en": "Each player submits one short English birthday wish. The goal completes automatically when everyone has submitted one.",
+        "zh-CN": "每位玩家提交一句简短的英文生日祝福。所有人提交后由系统自动完成。",
+        "de": "Jede Person sendet einen kurzen Geburtstagswunsch auf Englisch. Das Ziel wird automatisch abgeschlossen, wenn alle etwas eingereicht haben.",
+        "id": "Setiap pemain mengirim satu ucapan ulang tahun singkat dalam bahasa Inggris. Target selesai otomatis saat semua mengirim."
       },
-      "points": 25
+      "points": 20
     },
     {
-      "id": "mis-3",
+      "id": "three-person-teams",
+      "kind": "team",
       "title": {
-        "en": "Birthday Host Fact Finder",
-        "zh-CN": "寿星小侦探",
-        "de": "Geburtstags-Detektiv",
-        "id": "Detektif Tuan Rumah"
+        "en": "Three-Person Team Photo",
+        "zh-CN": "三人组合合照",
+        "de": "Dreiergruppen-Foto",
+        "id": "Foto Tim Bertiga"
       },
       "detail": {
-        "en": "Find out which city the birthday host wants to visit next and team up for Trivia!",
-        "zh-CN": "打听寿星今年最想去旅行的城市，组队冲刺快问快答冠军！",
-        "de": "Finde heraus, welche Stadt das Geburtstagskind als Nächstes besuchen möchte!",
-        "id": "Cari tahu kota mana yang paling ingin dikunjungi tuan rumah tahun ini!"
+        "en": "Everyone joins a three-person photo team. The goal completes when all seated players have joined.",
+        "zh-CN": "所有玩家加入一个三人合照小组。所有入座玩家加入后由系统自动完成。",
+        "de": "Alle bilden ein Dreierfoto-Team. Das Ziel wird abgeschlossen, wenn alle Sitzplätze dabei sind.",
+        "id": "Semua ikut tim foto bertiga. Target selesai saat semua pemain yang duduk ikut."
       },
       "points": 15
     },
     {
-      "id": "mis-4",
+      "id": "one-word-everyone",
+      "kind": "team",
       "title": {
-        "en": "Birthday Toast Snapshot",
-        "zh-CN": "生日举杯合影定格",
-        "de": "Geburtstags-Anstoß-Schnappschuss",
-        "id": "Foto Momen Bersulang Ulang Tahun"
+        "en": "One Word From Everyone",
+        "zh-CN": "每人一个词",
+        "de": "Ein Wort von allen",
+        "id": "Satu Kata dari Semua"
       },
       "detail": {
-        "en": "Team up with at least two friends holding drinks, take a fun rooftop or living-room toast photo, and pin it to the Polaroid Wall.",
-        "zh-CN": "拉上至少两位端着饮品的朋友拍一张搞笑碰杯照，并上传钉到拍立得记忆墙！",
-        "de": "Stoßt mindestens zu dritt an, macht ein lustiges Gruppenfoto und pinnt es an die Polaroid-Wand.",
-        "id": "Ajak minimal dua teman untuk foto bersulang seru dan tempelkan ke Dinding Polaroid."
+        "en": "Each player contributes one simple English word to a shared birthday sentence. The goal completes automatically when everyone has contributed.",
+        "zh-CN": "每位玩家贡献一个简单英文单词，共同组成生日句子。所有人贡献后由系统自动完成。",
+        "de": "Jede Person steuert ein einfaches englisches Wort zu einem gemeinsamen Geburtstagssatz bei. Danach wird das Ziel automatisch abgeschlossen.",
+        "id": "Setiap pemain menyumbang satu kata Inggris sederhana untuk kalimat ulang tahun bersama. Target selesai otomatis saat semua ikut."
       },
-      "points": 20
+      "points": 15
+    },
+    {
+      "id": "whole-room-countdown",
+      "kind": "team",
+      "title": {
+        "en": "Whole-Room Countdown",
+        "zh-CN": "全场同步倒计时",
+        "de": "Gemeinsamer Countdown",
+        "id": "Hitung Mundur Bersama"
+      },
+      "detail": {
+        "en": "Everyone joins the ready check. When all players are ready, the server starts the countdown and completes the goal automatically.",
+        "zh-CN": "所有玩家加入准备确认。全员准备后由服务器启动倒计时并自动完成目标。",
+        "de": "Alle nehmen an der Bereitschaftsprüfung teil. Wenn alle bereit sind, startet der Server den Countdown und schließt das Ziel automatisch ab.",
+        "id": "Semua ikut konfirmasi siap. Saat semua siap, server memulai hitung mundur dan menyelesaikan target otomatis."
+      },
+      "points": 15
     }
   ]
 }

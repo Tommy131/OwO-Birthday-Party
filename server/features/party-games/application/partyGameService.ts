@@ -265,7 +265,7 @@ export class PartyGameService {
     action: GameAction,
     options: ViewOptions = {}
   ): Result<GameEnvelope> {
-    const slot: GameSlot = action.type === "mission_toggle" ? "side" : "main";
+    const slot: GameSlot = action.type === "mission_submit" || action.type === "mission_toggle" ? "side" : "main";
     const ctx = this.withSession(user, roomCode, false, slot);
     if (!ctx.ok) return ctx;
     const { room, session } = ctx.data;

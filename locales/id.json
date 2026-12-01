@@ -157,6 +157,7 @@
   "games.track.werewolfNight": "Lolongan Tengah Malam (Malam)",
   "games.track.werewolfDay": "Lonceng Fajar Desa (Siang)",
   "games.track.undercover": "Kafe Misteri (Undercover)",
+  "games.track.undercoverVote": "Ketegangan Voting (Undercover)",
   "games.track.partyUpbeat": "Irama Pesta Meriah",
   "games.battleReportTitle": "Laporan pertandingan",
   "games.generateReportBtn": "Buat laporan untuk semua",
@@ -527,10 +528,10 @@
   "tutorial.missions.goal.body": "Misi kecil membuatmu berkenalan. Selesaikan diam-diam selama pesta.",
   "tutorial.missions.join.title": "Ambil tempat",
   "tutorial.missions.join.body": "Ketuk “Ikut bermain” sebelum dimulai. Minimal {{min}} pemain.",
-  "tutorial.missions.claim.title": "Lakukan lalu centang",
-  "tutorial.missions.claim.body": "Selesaikan misi secara nyata, lalu klaim di ponsel. Ketuk lagi untuk batal. Jujur itu penting!",
+  "tutorial.missions.claim.title": "Ikut target bersama",
+  "tutorial.missions.claim.body": "Ponsel hanya mencatat keikutsertaanmu. Server menyelesaikan target saat semua ikut.",
   "tutorial.missions.win.title": "Naik papan peringkat",
-  "tutorial.missions.win.body": "Tiap misi memberi poin. Saat tuan rumah menutup, skor tertinggi menang.",
+  "tutorial.missions.win.body": "Target bersama selesai otomatis saat semua pemain ikut. Tidak ada yang bisa memberi poin untuk dirinya sendiri.",
   "tutorial.trivia.goal.title": "Seberapa kenal kamu dengan yang berulang tahun?",
   "tutorial.trivia.goal.body": "Kuis singkat tentang bintang hari ini, lengkap dengan fakta seru.",
   "tutorial.trivia.join.title": "Ambil tempat",
@@ -676,5 +677,9 @@
   "games.table.holdPeek": "Tahan untuk melihat kartumu",
   "games.table.waiting": "Tidak ada yang perlu dilakukan. Tunggu yang lain.",
   "games.table.over": "Permainan selesai. Lihat menu untuk lainnya.",
-  "games.table.wolfDisagree": "Pilihan kalian berbeda. Berunding dan pilih pemain yang sama untuk diserang."
+  "games.table.wolfDisagree": "Pilihan kalian berbeda. Berunding dan pilih pemain yang sama untuk diserang.",
+  "games.missionGoalDone": "Target selesai!",
+  "games.missionJoined": "Sudah ikut — menunggu semua",
+  "games.missionJoinGoal": "Ikut target ini",
+  "games.missionProgress": "{{submitted}}/{{total}} pemain ikut"
 }

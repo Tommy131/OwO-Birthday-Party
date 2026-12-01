@@ -1,9 +1,10 @@
-import type { GameKind, WerewolfPhase, WerewolfRole } from "@domain/gameViews";
+import type { GameKind, UndercoverPhase, WerewolfPhase, WerewolfRole } from "@domain/gameViews";
 
 export type GameBackdropId =
   | "werewolf_night"
   | "werewolf_day"
   | "undercover_lounge"
+  | "undercover_vote"
   | "missions_party"
   | "trivia_stage";
 
@@ -12,6 +13,7 @@ export type GameBgmTrackId =
   | "werewolf_night"
   | "werewolf_day"
   | "undercover"
+  | "undercover_vote"
   | "party_upbeat";
 
 export type GameSfxId =
@@ -21,6 +23,8 @@ export type GameSfxId =
   | "dawn_bell"
   | "vote_gavel"
   | "card_flip"
+  | "clue_turn"
+  | "spy_reveal"
   | "victory";
 
 export interface RoleVisualMeta {
@@ -31,6 +35,8 @@ export interface RoleVisualMeta {
 }
 
 export const GAME_CARD_BACK_URL = "/assets/games/roles/card-back.webp";
+export const UNDERCOVER_CARD_BACK_URL = "/assets/games/roles/undercover-card-back.webp";
+export const UNDERCOVER_WORD_CARD_URL = "/assets/games/roles/undercover-word-card.webp";
 
 export const WEREWOLF_ROLE_ASSETS: Record<WerewolfRole, RoleVisualMeta> = {
   werewolf: {
@@ -89,6 +95,7 @@ export const GAME_BACKGROUNDS: Record<GameBackdropId, string> = {
   werewolf_night: "/assets/games/backgrounds/werewolf-night.webp",
   werewolf_day: "/assets/games/backgrounds/werewolf-day.webp",
   undercover_lounge: "/assets/games/backgrounds/undercover-lounge.webp",
+  undercover_vote: "/assets/games/backgrounds/undercover-vote.webp",
   missions_party: "/assets/games/backgrounds/missions-party.webp",
   trivia_stage: "/assets/games/backgrounds/trivia-stage.webp",
 };
@@ -110,6 +117,10 @@ export const GAME_BGM_TRACKS: Record<GameBgmTrackId, { url: string; titleKey: st
     url: "/assets/games/audio/bgm-undercover.mp3",
     titleKey: "games.track.undercover",
   },
+  undercover_vote: {
+    url: "/assets/games/audio/bgm-undercover-vote.mp3",
+    titleKey: "games.track.undercoverVote",
+  },
   party_upbeat: {
     url: "/assets/games/audio/bgm-party-upbeat.mp3",
     titleKey: "games.track.partyUpbeat",
@@ -123,20 +134,25 @@ export const GAME_SFX_CLIPS: Record<GameSfxId, string> = {
   dawn_bell: "/assets/games/audio/sfx-dawn-bell.mp3",
   vote_gavel: "/assets/games/audio/sfx-vote-gavel.mp3",
   card_flip: "/assets/games/audio/sfx-card-flip.mp3",
+  clue_turn: "/assets/games/audio/sfx-clue-turn.mp3",
+  spy_reveal: "/assets/games/audio/sfx-spy-reveal.mp3",
   victory: "/assets/games/audio/sfx-victory.mp3",
 };
 
 export function resolveBackdropForState(
   activeGame: GameKind | null,
-  wolfPhase?: WerewolfPhase
+  phase?: WerewolfPhase | UndercoverPhase
 ): GameBackdropId {
   if (activeGame === "werewolf") {
-    if (wolfPhase === "role_reveal" || wolfPhase?.startsWith("night_")) {
+    if (phase === "role_reveal" || phase?.startsWith("night_")) {
       return "werewolf_night";
     }
     return "werewolf_day";
   }
   if (activeGame === "undercover") {
+    if (phase === "vote" || phase === "game_over") {
+      return "undercover_vote";
+    }
     return "undercover_lounge";
   }
   if (activeGame === "trivia") {
@@ -147,18 +163,21 @@ export function resolveBackdropForState(
 
 export function resolveBgmForState(
   activeGame: GameKind | null,
-  wolfPhase?: WerewolfPhase
+  phase?: WerewolfPhase | UndercoverPhase
 ): GameBgmTrackId {
   if (!activeGame) {
     return "lobby";
   }
   if (activeGame === "werewolf") {
-    if (wolfPhase === "role_reveal" || wolfPhase?.startsWith("night_")) {
+    if (phase === "role_reveal" || phase?.startsWith("night_")) {
       return "werewolf_night";
     }
     return "werewolf_day";
   }
   if (activeGame === "undercover") {
+    if (phase === "vote") {
+      return "undercover_vote";
+    }
     return "undercover";
   }
   return "party_upbeat";
@@ -171,6 +190,18 @@ export function resolvePhaseSfx(
 ): GameSfxId | null {
   if (!activeGame || !nextPhase || prevPhase === nextPhase) {
     return null;
+  }
+  if (activeGame === "undercover") {
+    switch (nextPhase) {
+      case "clue":
+        return "clue_turn";
+      case "vote":
+        return "vote_gavel";
+      case "game_over":
+        return "spy_reveal";
+      default:
+        return null;
+    }
   }
   if (nextPhase === "game_over") {
     return "victory";
@@ -190,9 +221,6 @@ export function resolvePhaseSfx(
       default:
         return null;
     }
-  }
-  if (activeGame === "undercover" && nextPhase === "vote") {
-    return "vote_gavel";
   }
   return null;
 }

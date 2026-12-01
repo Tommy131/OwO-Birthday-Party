@@ -157,6 +157,7 @@
   "games.track.werewolfNight": "午夜月嚎（狼人杀夜晚）",
   "games.track.werewolfDay": "晨曦钟声（狼人杀白天）",
   "games.track.undercover": "暗夜咖啡厅（谁是卧底）",
+  "games.track.undercoverVote": "聚光灯对峙（谁是卧底投票）",
   "games.track.partyUpbeat": "派对欢快律动 BGM",
   "games.battleReportTitle": "赛后战报",
   "games.generateReportBtn": "为所有人生成战报",
@@ -527,10 +528,10 @@
   "tutorial.missions.goal.body": "用小任务认识新朋友，在派对中悄悄完成它们。",
   "tutorial.missions.join.title": "先入座",
   "tutorial.missions.join.body": "在管理员开始前点击“加入游戏”，{{min}} 人起即可开始。",
-  "tutorial.missions.claim.title": "完成后打卡",
-  "tutorial.missions.claim.body": "现实中完成任务后在手机上打卡，再点一次可撤销。诚实最重要！",
+  "tutorial.missions.claim.title": "加入共同目标",
+  "tutorial.missions.claim.body": "手机只记录你参与了目标，所有人加入后由服务器自动完成。",
   "tutorial.missions.win.title": "冲上排行榜",
-  "tutorial.missions.win.body": "每个任务都有积分，管理员结束游戏时分数最高者获胜。",
+  "tutorial.missions.win.body": "共同目标由服务器在所有玩家加入后自动完成，没人可以给自己单独加分。",
   "tutorial.trivia.goal.title": "你有多了解寿星？",
   "tutorial.trivia.goal.body": "关于寿星的趣味问答，顺便发现不少冷知识。",
   "tutorial.trivia.join.title": "先入座",
@@ -676,5 +677,9 @@
   "games.table.holdPeek": "按住查看你的牌",
   "games.table.waiting": "暂时没有操作，请等待其他玩家。",
   "games.table.over": "对局结束，更多操作见菜单。",
-  "games.table.wolfDisagree": "你们选的目标不一致，请商量后选同一个人再袭击。"
+  "games.table.wolfDisagree": "你们选的目标不一致，请商量后选同一个人再袭击。",
+  "games.missionGoalDone": "目标已完成！",
+  "games.missionJoined": "已加入，等待其他人",
+  "games.missionJoinGoal": "加入共同目标",
+  "games.missionProgress": "已加入 {{submitted}}/{{total}} 人"
 }

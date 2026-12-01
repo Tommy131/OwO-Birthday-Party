@@ -48,10 +48,13 @@ export function PartyGamesPage({
   const envelope = session.data;
   const game = envelope?.game ?? null;
   const side = envelope?.side ?? null;
-  const wolfPhase = game?.play?.kind === "werewolf" ? game.play.phase : undefined;
+  const activePhase =
+    game?.play?.kind === "werewolf" || game?.play?.kind === "undercover"
+      ? game.play.phase
+      : undefined;
   const phase =
     game?.play && "phase" in game.play ? game.play.phase : (game?.stage ?? null);
-  const trackId = resolveBgmForState(game?.kind ?? null, wolfPhase);
+  const trackId = resolveBgmForState(game?.kind ?? null, activePhase);
   const audio = useGameAudio(trackId, game?.kind ?? null, phase, externalMusicPlaying);
 
   // First visit to a game's waiting room: explain it before anything starts.

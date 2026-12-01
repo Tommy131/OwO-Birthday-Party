@@ -56,6 +56,8 @@ export type GameAction =
   | { type: "peek_done" }
   | { type: "clue"; text: string }
   | { type: "vote"; targetUserId: string }
+  | { type: "mission_submit"; missionId: string }
+  /** @deprecated Legacy catalog compatibility. Team missions never accept this action. */
   | { type: "mission_toggle"; missionId: string }
   | { type: "trivia_answer"; optionIndex: number };
 
@@ -199,8 +201,12 @@ export interface MissionsView {
   kind: "missions";
   phase: "active" | "game_over";
   missions: MissionCardItem[];
+  mySubmittedIds: string[];
+  /** @deprecated Compatibility field for old catalog snapshots. */
   myClaimedIds: string[];
-  canClaim: boolean;
+  completedIds: string[];
+  canSubmit: boolean;
+  progress: Record<string, { submitted: number; total: number }>;
   leaderboard: LeaderboardEntry[];
 }
 

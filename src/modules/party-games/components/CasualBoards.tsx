@@ -45,10 +45,12 @@ export function MissionsBoard({
     defaultLocalizer.t(locale, key, params);
   return (
     <div className="party-container">
-      {onAct && play.canClaim ? (
+      {onAct && play.canSubmit ? (
         <div className="party-grid">
           {play.missions.map((mission) => {
-            const done = play.myClaimedIds.includes(mission.id);
+            const submitted = play.mySubmittedIds.includes(mission.id);
+            const completed = play.completedIds.includes(mission.id);
+            const progress = play.progress[mission.id];
             return (
               <section key={mission.id} className="party-card">
                 <h2 className="party-h2">{defaultLocalizer.pick(mission.title, locale)}</h2>
@@ -56,16 +58,17 @@ export function MissionsBoard({
                 <div className="party-row">
                   <button
                     type="button"
-                    className={`party-btn ${done ? "party-btn--accent" : "party-btn--primary"}`}
-                    aria-pressed={done}
-                    disabled={busy}
-                    onClick={() => onAct({ type: "mission_toggle", missionId: mission.id })}
+                    className={`party-btn ${completed ? "party-btn--accent" : "party-btn--primary"}`}
+                    aria-pressed={submitted}
+                    disabled={busy || submitted || completed}
+                    onClick={() => onAct({ type: "mission_submit", missionId: mission.id })}
                   >
-                    {done
-                      ? t("games.missionDone")
-                      : t("games.missionClaim", { pts: mission.points })}
+                    {completed ? t("games.missionGoalDone") : submitted ? t("games.missionJoined") : t("games.missionJoinGoal")}
                   </button>
                 </div>
+                <p className="party-muted" role="status">
+                  {t("games.missionProgress", { submitted: progress?.submitted ?? 0, total: progress?.total ?? 0 })}
+                </p>
               </section>
             );
           })}

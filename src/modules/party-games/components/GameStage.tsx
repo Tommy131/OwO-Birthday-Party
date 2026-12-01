@@ -26,7 +26,7 @@ export function GameStage({
   const play = game.play;
   const backdrop = resolveBackdropForState(
     game.kind,
-    play?.kind === "werewolf" ? play.phase : undefined
+    play?.kind === "werewolf" || play?.kind === "undercover" ? play.phase : undefined
   );
   const narration = narrationFor(game);
 

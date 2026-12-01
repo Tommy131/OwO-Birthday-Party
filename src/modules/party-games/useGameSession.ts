@@ -107,7 +107,7 @@ export function useGameSession(
     start: (slot) => void send("/start", "POST", undefined, slot),
     setSpeechSeconds: (speechSeconds) => void send("/options", "POST", { speechSeconds }),
     act: (action) => {
-      const slot: GameSlot = action.type === "mission_toggle" ? "side" : "main";
+      const slot: GameSlot = action.type === "mission_submit" || action.type === "mission_toggle" ? "side" : "main";
       void send("/actions", "POST", { seq: seqOf(slot), action });
     },
     advance: (slot) => void send("/advance", "POST", { seq: seqOf(slot) }, slot),

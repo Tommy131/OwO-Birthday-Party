@@ -1,4 +1,4 @@
-/** Icebreaker missions (self-reported) and the host-paced birthday trivia quiz. */
+/** Shared icebreaker goals and the host-paced birthday trivia quiz. */
 import type {
   GameAction,
   GameSeat,
@@ -14,6 +14,9 @@ export interface MissionsState {
   players: GameSeat[];
   /** Snapshot taken at start so editing the catalog mid-game cannot break a running match. */
   missions: MissionCardItem[];
+  submissions: Record<string, string[]>;
+  completed: string[];
+  /** Legacy snapshots only. New team missions do not use this field. */
   claimed: Record<string, string[]>;
   autoAdvanceAt: number | null;
   timerEndsAt: number | null;
@@ -44,6 +47,8 @@ export function createMissions(
     phase: "active",
     players: [...players],
     missions: [...missions],
+    submissions: {},
+    completed: [],
     claimed: {},
     autoAdvanceAt: null,
     timerEndsAt: null,
@@ -76,8 +81,17 @@ function rank(players: readonly GameSeat[], score: (userId: string) => number): 
 export function missionsLeaderboard(state: MissionsState): LeaderboardEntry[] {
   const points = new Map(state.missions.map((m) => [m.id, m.points]));
   return rank(state.players, (userId) =>
+    state.completed.reduce((sum, id) =>
+      (state.submissions[id] ?? []).includes(userId) ? sum + (points.get(id) ?? 0) : sum, 0) +
     (state.claimed[userId] ?? []).reduce((sum, id) => sum + (points.get(id) ?? 0), 0)
   );
+}
+
+export function missionProgress(state: MissionsState, missionId: string) {
+  return {
+    submitted: state.submissions[missionId]?.length ?? 0,
+    total: state.players.length,
+  };
 }
 
 /** Only revealed questions count, so the board never leaks the current answer. */
@@ -98,14 +112,29 @@ export function applyMissionsAction(
   action: GameAction
 ): EngineResult<MissionsState> {
   if (!state.players.some((p) => p.userId === actorId)) return reject("notPlayer");
-  if (action.type !== "mission_toggle") return reject("invalidAction");
+  if (action.type === "mission_toggle") {
+    const mission = state.missions.find((m) => m.id === action.missionId);
+    if (!mission || mission.kind === "team") return reject("invalidAction");
+    const mine = state.claimed[actorId] ?? [];
+    const next = mine.includes(action.missionId)
+      ? mine.filter((id) => id !== action.missionId)
+      : [...mine, action.missionId];
+    return accept({ ...state, claimed: { ...state.claimed, [actorId]: next } });
+  }
+  if (action.type !== "mission_submit") return reject("invalidAction");
   if (state.phase !== "active") return reject("wrongPhase");
   if (!state.missions.some((m) => m.id === action.missionId)) return reject("invalidTarget");
-  const mine = state.claimed[actorId] ?? [];
-  const next = mine.includes(action.missionId)
-    ? mine.filter((id) => id !== action.missionId)
-    : [...mine, action.missionId];
-  return accept({ ...state, claimed: { ...state.claimed, [actorId]: next } });
+  if (state.completed.includes(action.missionId)) return reject("alreadyDone");
+  const submitted = state.submissions[action.missionId] ?? [];
+  if (submitted.includes(actorId)) return reject("alreadyDone");
+  const next = [...submitted, actorId];
+  const completed = next.length === state.players.length;
+  return accept({
+    ...state,
+    submissions: { ...state.submissions, [action.missionId]: next },
+    completed: completed ? [...state.completed, action.missionId] : state.completed,
+    step: completed ? state.step + 1 : state.step,
+  });
 }
 
 export function applyTriviaAction(

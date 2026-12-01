@@ -12,6 +12,7 @@ import type {
 } from "../../../../src/domain/gameViews.js";
 import {
   missionsLeaderboard,
+  missionProgress,
   triviaLeaderboard,
   type MissionsState,
   type TriviaState,
@@ -238,8 +239,13 @@ export function projectMissions(state: MissionsState, viewer: Viewer): MissionsV
     kind: "missions",
     phase: state.phase,
     missions: state.missions,
+    mySubmittedIds: viewer.userId
+      ? state.missions.filter((m) => (state.submissions[m.id] ?? []).includes(viewer.userId!)).map((m) => m.id)
+      : [],
     myClaimedIds: viewer.userId ? (state.claimed[viewer.userId] ?? []) : [],
-    canClaim: seated && state.phase === "active",
+    completedIds: state.completed,
+    canSubmit: seated && state.phase === "active",
+    progress: Object.fromEntries(state.missions.map((m) => [m.id, missionProgress(state, m.id)])),
     leaderboard: missionsLeaderboard(state),
   };
 }

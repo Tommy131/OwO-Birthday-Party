@@ -18,7 +18,8 @@ import {
   GAME_BACKGROUNDS,
   GAME_CARD_BACK_URL,
   resolveBackdropForState,
-  UNDERCOVER_ROLE_ASSETS,
+  UNDERCOVER_CARD_BACK_URL,
+  UNDERCOVER_WORD_CARD_URL,
   WEREWOLF_ROLE_ASSETS,
 } from "@modules/party-games/domain/gameAssets";
 import { GAME_TITLE_KEYS, guidanceFor, narrationFor } from "@modules/party-games/domain/gameText";
@@ -365,7 +366,7 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
       }
     : undercover?.myWord
       ? {
-          image: UNDERCOVER_ROLE_ASSETS.civilian.imageUrl,
+          image: UNDERCOVER_WORD_CARD_URL,
           title: defaultLocalizer.pick(undercover.myWord, locale),
           detail: t("games.wordHint"),
         }
@@ -420,7 +421,7 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
       <img
         className="gt-bg"
         alt=""
-        src={GAME_BACKGROUNDS[resolveBackdropForState(game.kind, werewolf ? werewolf.phase : undefined)]}
+        src={GAME_BACKGROUNDS[resolveBackdropForState(game.kind, play.phase)]}
       />
       <div className="gt-scrim" aria-hidden="true" />
       <header className="gt-head">
@@ -492,7 +493,7 @@ export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, men
               onBlur={() => setPeeking(false)}
               aria-pressed={peeking}
             >
-              <img src={GAME_CARD_BACK_URL} alt="" draggable={false} />
+              <img src={undercover ? UNDERCOVER_CARD_BACK_URL : GAME_CARD_BACK_URL} alt="" draggable={false} />
               <span>{t("games.table.holdPeek")}</span>
             </button>
           ) : null}

@@ -23,6 +23,7 @@ const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("peek_done") }),
   z.object({ type: z.literal("clue"), text: z.string().max(160) }),
   z.object({ type: z.literal("vote"), targetUserId: userId }),
+  z.object({ type: z.literal("mission_submit"), missionId: z.string().min(1).max(100) }),
   z.object({ type: z.literal("mission_toggle"), missionId: z.string().min(1).max(100) }),
   z.object({ type: z.literal("trivia_answer"), optionIndex: z.number().int().min(0).max(10) }),
 ]);

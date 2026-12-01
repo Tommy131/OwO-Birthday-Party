@@ -4,8 +4,9 @@ import type { GameAction, UndercoverView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import {
-  GAME_CARD_BACK_URL,
+  UNDERCOVER_CARD_BACK_URL,
   UNDERCOVER_ROLE_ASSETS,
+  UNDERCOVER_WORD_CARD_URL,
 } from "@modules/party-games/domain/gameAssets";
 import { SecretCard } from "./SecretCard";
 import { TargetPicker } from "./TargetPicker";
@@ -61,7 +62,8 @@ export function UndercoverBoard({
         <section className="party-card game-turn-card">
           <SecretCard
             locale={locale}
-            imageUrl={UNDERCOVER_ROLE_ASSETS.civilian.imageUrl}
+            imageUrl={UNDERCOVER_WORD_CARD_URL}
+            cardBackUrl={UNDERCOVER_CARD_BACK_URL}
             badge={t("games.yourWord")}
             title={defaultLocalizer.pick(play.myWord, locale)}
             detail={t("games.wordHint")}
@@ -146,7 +148,7 @@ export function UndercoverBoard({
               <li key={p.userId} className="party-list__item">
                 <div className="seat-pill__identity">
                   <img
-                    src={meta ? meta.imageUrl : GAME_CARD_BACK_URL}
+                    src={meta ? meta.imageUrl : UNDERCOVER_CARD_BACK_URL}
                     alt=""
                     className={`seat-avatar ${!p.alive ? "seat-avatar--dead" : ""}`}
                   />

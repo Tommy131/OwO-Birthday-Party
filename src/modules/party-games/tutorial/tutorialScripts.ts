@@ -6,7 +6,9 @@ import type { GameKind } from "@domain/gameViews";
 import {
   GAME_BACKGROUNDS,
   GAME_CARD_BACK_URL,
+  UNDERCOVER_CARD_BACK_URL,
   UNDERCOVER_ROLE_ASSETS,
+  UNDERCOVER_WORD_CARD_URL,
   WEREWOLF_ROLE_ASSETS,
 } from "@modules/party-games/domain/gameAssets";
 
@@ -57,6 +59,7 @@ function steps(
 const night = GAME_BACKGROUNDS.werewolf_night;
 const day = GAME_BACKGROUNDS.werewolf_day;
 const lounge = GAME_BACKGROUNDS.undercover_lounge;
+const loungeVote = GAME_BACKGROUNDS.undercover_vote;
 const party = GAME_BACKGROUNDS.missions_party;
 const stage = GAME_BACKGROUNDS.trivia_stage;
 
@@ -77,11 +80,11 @@ export const TUTORIALS: Record<GameKind, TutorialStep[]> = {
   undercover: steps("undercover", [
     { id: "goal", motion: "gather", backdropUrl: lounge, actors: [{ imageUrl: UNDERCOVER_ROLE_ASSETS.civilian.imageUrl }, { imageUrl: UNDERCOVER_ROLE_ASSETS.undercover.imageUrl }] },
     { id: "join", motion: "gather", backdropUrl: lounge, actors: people("📱", "🙋", "🙋", "🙋") },
-    { id: "card", motion: "deal", backdropUrl: lounge, actors: cards(4) },
-    { id: "clue", motion: "speak", backdropUrl: lounge, actors: people("🧑", "👩", "🧔", "👧") },
-    { id: "vote", motion: "vote", backdropUrl: lounge, actors: people("🗳️", "🧑", "👩", "🧔") },
-    { id: "reveal", motion: "reveal", backdropUrl: lounge, actors: [{ imageUrl: UNDERCOVER_ROLE_ASSETS.undercover.imageUrl }, { emoji: "❗" }] },
-    { id: "win", motion: "win", backdropUrl: lounge, actors: people("🧑", "🏆", "🕵️") },
+    { id: "card", motion: "deal", backdropUrl: lounge, actors: [{ imageUrl: UNDERCOVER_CARD_BACK_URL }, { imageUrl: UNDERCOVER_WORD_CARD_URL }, { imageUrl: UNDERCOVER_CARD_BACK_URL }] },
+    { id: "clue", motion: "speak", backdropUrl: lounge, actors: [{ imageUrl: UNDERCOVER_WORD_CARD_URL }, ...people("🧑", "👩", "🧔")] },
+    { id: "vote", motion: "vote", backdropUrl: loungeVote, actors: people("🗳️", "🧑", "👩", "🧔") },
+    { id: "reveal", motion: "reveal", backdropUrl: loungeVote, actors: [{ imageUrl: UNDERCOVER_ROLE_ASSETS.undercover.imageUrl }, { emoji: "❗" }] },
+    { id: "win", motion: "win", backdropUrl: loungeVote, actors: [{ imageUrl: UNDERCOVER_ROLE_ASSETS.civilian.imageUrl }, { emoji: "🏆" }, { imageUrl: UNDERCOVER_ROLE_ASSETS.undercover.imageUrl }] },
   ]),
   missions: steps("missions", [
     { id: "goal", motion: "gather", backdropUrl: party, actors: people("🤫", "🎯", "🎉") },
