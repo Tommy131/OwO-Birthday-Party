@@ -50,17 +50,6 @@ test.describe("Photo wall views", () => {
     await expect(host.locator(".polaroid-item--new")).toHaveCount(1);
   });
 
-  test("a language without photos says so and offers the whole wall", async ({ app }) => {
-    const code = await app.party.openRoom([]);
-    await post(app, app.party.host, code, "Only English");
-    const page = await app.openAs(app.party.host);
-    await openModule(page, "Polaroid Wall");
-    await page.getByRole("group", { name: "Filter by language" }).getByRole("button", { name: "Deutsch" }).click();
-    await expect(page.getByText("No Polaroids in this language yet.")).toBeVisible();
-    await page.locator(".polaroid-empty").getByRole("button", { name: /All/ }).click();
-    await expect(page.locator(".polaroid-item")).toHaveCount(1);
-  });
-
   test("rearranging the wall for everybody asks first", async ({ app, isMobile }) => {
     test.skip(isMobile, "the wall tools are collapsed on phones; same code path");
     const code = await app.party.openRoom([]);

@@ -23,6 +23,7 @@ import {
   leaveSeat,
   openLobby,
   playerLimits,
+  setOptions,
   startSession,
   takeSeat,
   withEngine,
@@ -59,6 +60,7 @@ const ACTION_STATUS: Record<ActionError, 400 | 403 | 409> = {
   notYourTurn: 409,
   invalidTarget: 400,
   potionUnavailable: 400,
+  tooEarly: 409,
   invalidAction: 400,
 };
 
@@ -218,6 +220,23 @@ export class PartyGameService {
     const ctx = this.withSession(user, roomCode, true, slot);
     if (!ctx.ok) return ctx;
     return this.commitLobby(user, ctx.data.room, leaveSeat(ctx.data.session, targetUserId), options);
+  }
+
+  /** Host-only, waiting room only: how long each player speaks. */
+  updateOptions(
+    user: AuthUser,
+    roomCode: string,
+    speechSeconds: number,
+    options: ViewOptions = {}
+  ): Result<GameEnvelope> {
+    const ctx = this.withSession(user, roomCode, true, "main");
+    if (!ctx.ok) return ctx;
+    return this.commitLobby(
+      user,
+      ctx.data.room,
+      setOptions(ctx.data.session, { speechSeconds }),
+      options
+    );
   }
 
   start(
@@ -447,8 +466,8 @@ function playersToWake(engine: EngineState): string[] {
     players.filter((p) => p.alive).map((p) => p.userId);
   switch (engine.kind) {
     case "werewolf":
-      // Daytime talk happens out loud, so only moments that need a tap buzz.
-      return engine.phase === "day_discuss" ? [] : actorsFor(engine).map((p) => p.userId);
+      // Everyone whose turn it is: the night roles, the hunter, the speaker, the voters.
+      return actorsFor(engine).map((p) => p.userId);
     case "undercover": {
       if (engine.phase === "peek" || engine.phase === "vote") return alive(engine.players);
       const speaker = currentSpeakerId(engine);

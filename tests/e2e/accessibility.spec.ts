@@ -61,7 +61,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await app.party.call(app.party.host, "POST", `${game}/start`);
     const player = await app.openAs(app.party.guests[0]!, { colorScheme });
     await openModule(player, "Party Games");
-    await expect(player.locator(".game-turn-card")).toBeVisible();
+    await expect(player.locator(".game-turn-card, .game-table")).toBeVisible();
     await expectAccessible(player, "undercover player");
     await expectNoHorizontalOverflow(player);
 

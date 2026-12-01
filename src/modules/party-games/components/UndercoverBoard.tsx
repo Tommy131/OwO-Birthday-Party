@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useCountdown } from "@core/ui/useCountdown";
 import type { GameAction, UndercoverView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
@@ -40,6 +41,12 @@ export function UndercoverBoard({
     return given ? t("games.currentClue", { text: given.text || t("games.clueSpoken") }) : null;
   };
   const prompt = play.prompt;
+  const minimumLeft =
+    useCountdown(
+      play.turnStartedAt
+        ? new Date(Date.parse(play.turnStartedAt) + play.minSpeechSeconds * 1000).toISOString()
+        : null
+    ) ?? 0;
   const speaker = play.players.find((p) => p.userId === play.currentSpeakerId);
 
   const submitClue = (evt: FormEvent) => {
@@ -85,8 +92,14 @@ export function UndercoverBoard({
                   onChange={(e) => setClue(e.target.value)}
                 />
                 <p className="party-muted">{t("games.clueTimerHint")}</p>
-                <button type="submit" className="party-btn party-btn--primary" disabled={busy}>
-                  {t(clue.trim() ? "games.submitClueBtn" : "games.action.saidAloud")}
+                <button
+                  type="submit"
+                  className="party-btn party-btn--primary"
+                  disabled={busy || minimumLeft > 0}
+                >
+                  {minimumLeft > 0
+                    ? t("games.action.endSpeechWait", { seconds: minimumLeft })
+                    : t(clue.trim() ? "games.submitClueBtn" : "games.action.saidAloud")}
                 </button>
               </form>
             ) : null}

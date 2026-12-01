@@ -2,9 +2,12 @@
  * Match lifecycle of one room: (idle) → lobby → playing → finished → (idle).
  * Idle is represented by the absence of a session.
  */
-import type {
-  GameAction,
-  GameKind,
+import {
+  DEFAULT_SPEECH_SECONDS,
+  SPEECH_SECONDS_RANGE,
+  type GameAction,
+  type GameKind,
+  type GameOptions,
   GameSeat,
   GameStage,
   PlayerLimits,
@@ -41,7 +44,7 @@ import {
   type WerewolfState,
 } from "./werewolf.js";
 
-export const SESSION_VERSION = 3;
+export const SESSION_VERSION = 4;
 
 export type EngineState = WerewolfState | UndercoverState | MissionsState | TriviaState;
 
@@ -57,13 +60,19 @@ export interface GameSession {
   gameId: string;
   kind: GameKind;
   stage: GameStage;
+  options: GameOptions;
   seats: GameSeat[];
   startedAt: string | null;
   engine: EngineState | null;
   reports: Partial<Record<SupportedLocale, string>>;
 }
 
-export type SessionError = "notInLobby" | "lobbyFull" | "notEnoughPlayers" | "contentMissing";
+export type SessionError =
+  | "notInLobby"
+  | "lobbyFull"
+  | "notEnoughPlayers"
+  | "contentMissing"
+  | "invalidOptions";
 
 export type SessionResult =
   | { ok: true; session: GameSession }
@@ -94,6 +103,7 @@ export function openLobby(
     gameId,
     kind,
     stage: "lobby",
+    options: { speechSeconds: DEFAULT_SPEECH_SECONDS },
     seats: renumber(previous),
     startedAt: null,
     engine: null,
@@ -103,6 +113,16 @@ export function openLobby(
 
 function renumber(seats: ReadonlyArray<{ userId: string; name: string }>): GameSeat[] {
   return seats.map((s, idx) => ({ userId: s.userId, name: s.name, seat: idx + 1 }));
+}
+
+/** The host sets these in the waiting room; later changes would be unfair to those playing. */
+export function setOptions(session: GameSession, options: GameOptions): SessionResult {
+  if (session.stage !== "lobby") return { ok: false, reason: "notInLobby" };
+  const seconds = Math.round(options.speechSeconds);
+  if (seconds < SPEECH_SECONDS_RANGE.min || seconds > SPEECH_SECONDS_RANGE.max) {
+    return { ok: false, reason: "invalidOptions" };
+  }
+  return { ok: true, session: { ...session, options: { speechSeconds: seconds } } };
 }
 
 export function takeSeat(
@@ -159,11 +179,11 @@ export function startSession(
   if (kind === "werewolf") {
     const preset = findPreset(content.werewolfPresets, seats.length);
     if (!preset) return { ok: false, reason: "contentMissing" };
-    engine = createWerewolf(seats, preset, env);
+    engine = createWerewolf(seats, preset, env, session.options.speechSeconds);
   } else if (kind === "undercover") {
     const pair = pickRandom(content.wordPairs, env.rng);
     if (!pair) return { ok: false, reason: "contentMissing" };
-    engine = createUndercover(seats, pair, env);
+    engine = createUndercover(seats, pair, env, session.options.speechSeconds);
   } else if (kind === "missions") {
     if (content.missions.length === 0) return { ok: false, reason: "contentMissing" };
     engine = createMissions(seats, content.missions);

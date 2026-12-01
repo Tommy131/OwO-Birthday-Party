@@ -46,7 +46,13 @@ function started(kind: GameKind, players: number): GameSession {
 }
 
 function act(state: UndercoverState, actor: string, action: GameAction): UndercoverState {
-  const result = applyUndercoverAction(state, actor, action, env);
+  // Speakers have had their minimum time by the time they act.
+  const result = applyUndercoverAction(
+    state,
+    actor,
+    action,
+    { ...env, now: (state.turnStartedAt ?? env.now) + 10_000 }
+  );
   if (!result.ok) throw new Error(`${actor} ${action.type}: ${result.reason}`);
   return result.state;
 }
@@ -126,6 +132,21 @@ describe("Undercover rules", () => {
     const next = advanceUndercover(s, env);
     expect(next.turnIndex).toBe(1);
     expect(finishClues(next).autoAdvanceAt).toBeNull();
+  });
+
+  it("keeps a speaker from ending their turn before ten seconds", () => {
+    const s = peekAll(newMatch(4));
+    const speaker = s.turnOrder[0]!;
+    expect(applyUndercoverAction(s, speaker, { type: "clue", text: "x" }, env)).toEqual({
+      ok: false,
+      reason: "tooEarly",
+    });
+    expect(act(s, speaker, { type: "clue", text: "x" }).turnIndex).toBe(1);
+  });
+
+  it("uses the speaking time the host set", () => {
+    const s = createUndercover(seats(4), content.wordPairs[0]!, env, 30);
+    expect(s.speechMs).toBe(30_000);
   });
 
   it("enforces the speaking order", () => {

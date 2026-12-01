@@ -70,6 +70,13 @@ function night(
   });
 }
 
+/** Lets every remaining speaker run out of time, which ends the day's discussion. */
+function toVote(state: WerewolfState, at: EngineEnv = env): WerewolfState {
+  let s = state;
+  while (s.phase === "day_discuss") s = advanceWerewolf(s, at);
+  return s;
+}
+
 const alive = (state: WerewolfState, id: string) =>
   state.players.find((p) => p.userId === id)!.alive;
 
@@ -138,11 +145,14 @@ describe("Werewolf rules", () => {
     expect(s.notes.find((n) => n.userId === WITCH)!.names).toEqual(["P9"]);
   });
 
-  it("ends the discussion by itself when the time is up", () => {
+  it("passes the turn on by itself when a speaker's time is up", () => {
     const s = night(fixedGame(), { wolf: V1 });
     expect(s.phase).toBe("day_discuss");
     expect(s.autoAdvanceAt).toBe(s.timerEndsAt);
-    expect(advanceWerewolf(s, env).phase).toBe("day_vote");
+    const next = advanceWerewolf(s, env);
+    expect(next.phase).toBe("day_discuss");
+    expect(next.speakIndex).toBe(1);
+    expect(toVote(next).phase).toBe("day_vote");
   });
 
   it("only lets the right living player act in the right phase", () => {
@@ -161,9 +171,25 @@ describe("Werewolf rules", () => {
       s = act(s, wolf, { type: "wolf_vote", targetUserId: V1 });
       expect(s.phase).toBe("night_wolf");
     }
+    // All four have chosen, but not the same player: the pack has to agree first.
     s = act(s, W4, { type: "wolf_vote", targetUserId: V2 });
+    expect(s.phase).toBe("night_wolf");
+    expect(s.wolfTargetId).toBeNull();
+    expect(Object.keys(s.wolfVotes)).toHaveLength(4);
+    // A wolf changes their mind and the attack goes ahead.
+    s = act(s, W4, { type: "wolf_vote", targetUserId: V1 });
     expect(s.phase).toBe("night_seer");
     expect(s.wolfTargetId).toBe(V1);
+  });
+
+  it("attacks nobody when the host skips a night in which the pack never agreed", () => {
+    let s = act(fixedGame(), GUARD, { type: "guard_protect", targetUserId: null });
+    s = act(s, W1, { type: "wolf_vote", targetUserId: V1 });
+    s = act(s, W2, { type: "wolf_vote", targetUserId: V2 });
+    s = advanceWerewolf(s, env);
+    expect(s.phase).toBe("night_seer");
+    expect(s.wolfTargetId).toBeNull();
+    expect(s.notes.filter((n) => n.key === "wolf_no_target")).toHaveLength(4);
   });
 
   it("tells the seer the truth", () => {
@@ -186,7 +212,7 @@ describe("Werewolf rules", () => {
 
   it("forbids guarding the same player twice and using a potion twice", () => {
     let s = night(fixedGame(), { guard: V1, wolf: V2, save: true });
-    s = advanceWerewolf(advanceWerewolf(s, env), env);
+    s = advanceWerewolf(toVote(s), env);
     expect(s.phase).toBe("night_guard");
     expect(refused(s, GUARD, { type: "guard_protect", targetUserId: V1 })).toBe("invalidTarget");
     s = act(s, GUARD, { type: "guard_protect", targetUserId: V2 });
@@ -228,19 +254,35 @@ describe("Werewolf rules", () => {
     expect(s.phase).toBe("day_discuss");
   });
 
-  it("opens the vote once every living player is ready", () => {
+  it("lets the living speak one after another in a random order", () => {
     let s = night(fixedGame(), { wolf: V1 });
-    const living = s.players.filter((p) => p.alive);
-    for (const p of living.slice(1)) {
-      s = act(s, p.userId, { type: "ready" });
-      expect(s.phase).toBe("day_discuss");
+    const living = s.players.filter((p) => p.alive).map((p) => p.userId);
+    expect([...s.speakOrder].sort()).toEqual([...living].sort());
+    const order = [...s.speakOrder];
+    for (const [index, speaker] of order.entries()) {
+      // Only the one whose turn it is may speak, and only after the minimum time.
+      const stranger = order[(index + 1) % order.length]!;
+      expect(refused(s, stranger, { type: "end_speech" })).toBe("wrongPhase");
+      expect(refused(s, speaker, { type: "end_speech" })).toBe("tooEarly");
+      const tenSecondsIn = { ...env, now: s.turnStartedAt! + 10_000 };
+      const result = applyWerewolfAction(s, speaker, { type: "end_speech" }, tenSecondsIn);
+      if (!result.ok) throw new Error(result.reason);
+      s = result.state;
+      expect(s.phase).toBe(index === order.length - 1 ? "day_vote" : "day_discuss");
+      if (s.phase === "day_discuss") expect(s.speakOrder[s.speakIndex]).toBe(order[index + 1]);
     }
-    s = act(s, living[0]!.userId, { type: "ready" });
-    expect(s.phase).toBe("day_vote");
+  });
+
+  it("gives every speaker the time the host set and moves on when it runs out", () => {
+    const state = createWerewolf(seats(6), findPreset(werewolfPresets, 6)!, env, 25);
+    expect(state.speechMs).toBe(25_000);
+    const first = night(fixedGame(), { wolf: V1 });
+    expect(first.timerEndsAt).toBe(env.now + 60_000);
+    expect(first.turnStartedAt).toBe(env.now);
   });
 
   it("revotes once after a tie and eliminates nobody after a second tie", () => {
-    let s = advanceWerewolf(night(fixedGame(), { wolf: V1 }), env);
+    let s = toVote(night(fixedGame(), { wolf: V1 }));
     // Ten living players split five against five.
     const camp = [W1, W2, W3, W4, GUARD];
     s = everyoneVotes(s, (v) => (camp.includes(v) ? V2 : W1 === v ? V2 : W1));
@@ -260,7 +302,7 @@ describe("Werewolf rules", () => {
     for (const wolf of wolves) {
       // Close the night without casualties, then vote the next wolf out.
       while (s.phase !== "day_discuss") s = advanceWerewolf(s, env);
-      s = advanceWerewolf(s, env);
+      s = toVote(s);
       s = everyoneVotes(s, (v) => (v === wolf ? null : wolf));
     }
     expect(s.phase).toBe("game_over");
@@ -273,14 +315,14 @@ describe("Werewolf rules", () => {
       while (s.phase !== "night_wolf") s = advanceWerewolf(s, env);
       s = wolvesKill(s, target);
       while (s.phase !== "day_discuss" && s.phase !== "game_over") s = advanceWerewolf(s, env);
-      if (s.phase !== "game_over") s = advanceWerewolf(advanceWerewolf(s, env), env);
+      if (s.phase !== "game_over") s = advanceWerewolf(toVote(s), env);
     }
     expect(s.winner).toBe("werewolf");
   });
 
   it("delays a night phase whose role is gone instead of skipping it", () => {
     let s = night(fixedGame(), { wolf: SEER });
-    s = advanceWerewolf(advanceWerewolf(s, env), env);
+    s = advanceWerewolf(toVote(s), env);
     s = act(s, GUARD, { type: "guard_protect", targetUserId: null });
     s = wolvesKill(s, V1);
     expect(s.phase).toBe("night_seer");

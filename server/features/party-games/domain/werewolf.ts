@@ -17,15 +17,14 @@ import type {
   WerewolfPhase,
   WerewolfRole,
 } from "../../../../src/domain/gameViews.js";
+import { DEFAULT_SPEECH_SECONDS, MIN_SPEECH_SECONDS } from "../../../../src/domain/gameViews.js";
 import {
   accept,
   appendLog,
   namesOf,
-  pickRandom,
   reject,
   settleElection,
   shuffle,
-  tallyVotes,
   type EngineEnv,
   type EngineResult,
 } from "./common.js";
@@ -62,6 +61,13 @@ export interface WerewolfState {
   notes: Array<WerewolfNote & { userId: string }>;
   witch: { saveUsed: boolean; poisonUsed: boolean; savedTonight: boolean; poisonTargetId: string | null };
   readyIds: string[];
+  /** Speaking time of one player, set by the host before the game. */
+  speechMs: number;
+  minSpeechMs: number;
+  /** Today's random speaking order, and whose turn it is. */
+  speakOrder: string[];
+  speakIndex: number;
+  turnStartedAt: number | null;
   dayVotes: Record<string, string | null>;
   voteRound: number;
   voteCandidateIds: string[] | null;
@@ -74,7 +80,6 @@ export interface WerewolfState {
   timerEndsAt: number | null;
 }
 
-export const DISCUSSION_MS = 180_000;
 const IDLE_PHASE_MIN_MS = 8_000;
 const IDLE_PHASE_SPREAD_MS = 7_000;
 
@@ -118,7 +123,8 @@ export function buildRolePool(preset: WerewolfPreset, playerCount: number): Were
 export function createWerewolf(
   seats: readonly GameSeat[],
   preset: WerewolfPreset,
-  env: EngineEnv
+  env: EngineEnv,
+  speechSeconds: number = DEFAULT_SPEECH_SECONDS
 ): WerewolfState {
   const roles = shuffle(buildRolePool(preset, seats.length), env.rng);
   const base: WerewolfState = {
@@ -140,6 +146,11 @@ export function createWerewolf(
     notes: [],
     witch: { saveUsed: false, poisonUsed: false, savedTonight: false, poisonTargetId: null },
     readyIds: [],
+    speechMs: speechSeconds * 1000,
+    minSpeechMs: env.minSpeechMs ?? MIN_SPEECH_SECONDS * 1000,
+    speakOrder: [],
+    speakIndex: 0,
+    turnStartedAt: null,
     dayVotes: {},
     voteRound: 1,
     voteCandidateIds: null,
@@ -190,6 +201,8 @@ export function actorsFor(state: WerewolfState): WerewolfPlayer[] {
     case "hunter_shot":
       return state.players.filter((p) => p.userId === state.pendingHunter?.userId);
     case "day_discuss":
+      // One speaker at a time, in the order drawn at dawn.
+      return alive.filter((p) => p.userId === state.speakOrder[state.speakIndex]);
     case "day_vote":
       return alive;
     default:
@@ -197,15 +210,39 @@ export function actorsFor(state: WerewolfState): WerewolfPlayer[] {
   }
 }
 
+/** Starts the turn of whoever is next in today's order (or opens the vote when all have spoken). */
+function startTurn(state: WerewolfState, index: number, env: EngineEnv): WerewolfState {
+  if (index >= state.speakOrder.length) {
+    return enterPhase({ ...state, speakIndex: index, turnStartedAt: null }, "day_vote", env);
+  }
+  const deadline = env.now + state.speechMs;
+  return {
+    ...state,
+    phase: "day_discuss",
+    step: state.step + 1,
+    speakIndex: index,
+    turnStartedAt: env.now,
+    timerEndsAt: deadline,
+    autoAdvanceAt: deadline,
+  };
+}
+
 function enterPhase(state: WerewolfState, phase: WerewolfPhase, env: EngineEnv): WerewolfState {
+  if (phase === "day_discuss") {
+    const order = shuffle(
+      state.players.filter((p) => p.alive).map((p) => p.userId),
+      env.rng
+    );
+    return startTurn({ ...state, speakOrder: order, readyIds: [] }, 0, env);
+  }
   const next: WerewolfState = {
     ...state,
     phase,
     step: state.step + 1,
     autoAdvanceAt: null,
-    timerEndsAt: phase === "day_discuss" ? env.now + DISCUSSION_MS : null,
+    timerEndsAt: null,
+    turnStartedAt: null,
   };
-  next.autoAdvanceAt = next.timerEndsAt;
   if (isNightPhase(phase) && actorsFor(next).length === 0) {
     next.autoAdvanceAt =
       env.now + IDLE_PHASE_MIN_MS + Math.floor(env.rng() * IDLE_PHASE_SPREAD_MS);
@@ -305,9 +342,15 @@ function resolveNight(state: WerewolfState, env: EngineEnv): WerewolfState {
   return afterDeaths(next, "day", env);
 }
 
+/** The one target every vote names, or `null` when the votes differ or there are none. */
+export function unanimousTarget(votes: Record<string, string>): string | null {
+  const targets = new Set(Object.values(votes));
+  return targets.size === 1 ? [...targets][0]! : null;
+}
+
 function resolveWolfVote(state: WerewolfState, env: EngineEnv): WerewolfState {
-  const { leaders } = tallyVotes(state.wolfVotes);
-  const wolfTargetId = pickRandom(leaders, env.rng) ?? null;
+  // The pack only attacks when it agrees; a split pack (or a skipped night) attacks nobody.
+  const wolfTargetId = unanimousTarget(state.wolfVotes);
   const noted = addNote(
     { ...state, wolfTargetId },
     actorsFor(state).map((p) => p.userId),
@@ -429,7 +472,10 @@ export function applyWerewolfAction(
         wolfVotes: { ...state.wolfVotes, [actorId]: target.userId },
       };
       const allVoted = actorsFor(voted).every((p) => voted.wolfVotes[p.userId]);
-      return accept(allVoted ? resolveWolfVote(voted, env) : voted);
+      // Everybody has chosen, but the attack waits until they chose the same player.
+      return accept(
+        allVoted && unanimousTarget(voted.wolfVotes) ? resolveWolfVote(voted, env) : voted
+      );
     }
     case "seer_check": {
       if (!allowed("night_seer")) return reject("wrongPhase");
@@ -481,15 +527,19 @@ export function applyWerewolfAction(
       return accept(resolveHunterShot(state, action.targetUserId, env));
     }
     case "ready": {
-      const revealing = allowed("role_reveal");
-      if (!revealing && !allowed("day_discuss")) return reject("wrongPhase");
+      if (!allowed("role_reveal")) return reject("wrongPhase");
       if (state.readyIds.includes(actorId)) return reject("alreadyDone");
       const readyIds = [...state.readyIds, actorId];
       const next = { ...state, readyIds };
       if (!actorsFor(next).every((p) => readyIds.includes(p.userId))) return accept(next);
-      return accept(
-        revealing ? startNight(next, next.round, env) : enterPhase(next, "day_vote", env)
-      );
+      return accept(startNight(next, next.round, env));
+    }
+    case "end_speech": {
+      if (!allowed("day_discuss")) return reject("wrongPhase");
+      // A turn cannot be over before it had a fair length.
+      const minimum = Math.min(state.minSpeechMs, state.speechMs);
+      if (env.now < (state.turnStartedAt ?? 0) + minimum) return reject("tooEarly");
+      return accept(startTurn(state, state.speakIndex + 1, env));
     }
     case "day_vote": {
       if (!allowed("day_vote")) return reject("wrongPhase");
@@ -529,7 +579,7 @@ export function advanceWerewolf(state: WerewolfState, env: EngineEnv): WerewolfS
     case "hunter_shot":
       return resolveHunterShot(state, null, env);
     case "day_discuss":
-      return enterPhase(state, "day_vote", env);
+      return startTurn(state, state.speakIndex + 1, env);
     case "day_vote":
       return resolveDayVote(state, env);
     default:

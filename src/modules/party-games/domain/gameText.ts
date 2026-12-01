@@ -33,10 +33,19 @@ export function narrationFor(game: GameView): TextRef {
     const lastDawn = [...play.log]
       .reverse()
       .find((l) => l.key === "night_deaths" || l.key === "night_peaceful");
-    if (play.phase === "day_discuss" && lastDawn) {
-      return lastDawn.names.length > 0
-        ? { key: "games.narrate.werewolf.dawnDeaths", params: { names: lastDawn.names.join(", ") } }
-        : { key: "games.narrate.werewolf.dawnPeaceful" };
+    if (play.phase === "day_discuss") {
+      const speaker = play.players.find((p) => p.userId === play.speech?.currentUserId);
+      const name = speaker?.name ?? "";
+      const first = play.speech?.order[0] === play.speech?.currentUserId;
+      if (first && lastDawn) {
+        return lastDawn.names.length > 0
+          ? {
+              key: "games.narrate.werewolf.dawnDeathsSpeaker",
+              params: { names: lastDawn.names.join(", "), name },
+            }
+          : { key: "games.narrate.werewolf.dawnPeacefulSpeaker", params: { name } };
+      }
+      return { key: "games.narrate.werewolf.speaker", params: { name } };
     }
     if (play.phase === "day_vote" && play.voteRound === 2) {
       return { key: "games.narrate.runoff" };
@@ -87,6 +96,10 @@ export function guidanceFor(game: GameView, viewerId: string): TextRef | null {
   }
   if (play.players.some((p) => p.userId === viewerId && !p.alive)) {
     return { key: "games.guide.eliminated" };
+  }
+  if (play.kind === "werewolf" && play.phase === "day_discuss") {
+    const speaker = play.players.find((p) => p.userId === play.speech?.currentUserId);
+    return { key: "games.guide.listenTo", params: { name: speaker?.name ?? "" } };
   }
   if (play.kind === "werewolf" && play.phase.startsWith("night_")) {
     return { key: "games.guide.nightWait" };

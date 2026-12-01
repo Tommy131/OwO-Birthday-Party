@@ -34,7 +34,9 @@ const results = { count: 0 };
 
 /** Performs whatever the player's screen currently asks for. Returns false if nothing is open. */
 async function actIfAsked(player: Page): Promise<boolean> {
-  const panel = player.locator(".game-turn-card__actions");
+  // A phone shows the whole match on one screen (the table); a desktop shows the ordinary page.
+  const table = (await player.locator(".game-table").count()) > 0;
+  const panel = player.locator(table ? ".gt-actions" : ".game-turn-card__actions");
   const clickable = async (name: string) => {
     const button = panel.getByRole("button", { name, exact: true });
     if ((await button.count()) && (await button.isEnabled())) {
@@ -54,11 +56,22 @@ async function actIfAsked(player: Page): Promise<boolean> {
     "I have seen my role",
     "I have seen my word",
     "I said it out loud",
-    "I am ready to vote",
+    "I'm done",
     "Do nothing",
     "Do not shoot",
   ]) {
     if (await clickable(name)) return true;
+  }
+  if (table) {
+    // Seats are the buttons to press; the pack must pick the same one, so everybody takes the first.
+    const seats = player.locator(".gt-seat--target:not([disabled])");
+    if ((await seats.count()) && !(await player.locator(".gt-seat--selected").count())) {
+      await seats.first().click();
+      for (const name of ["Vote", "Attack", "Inspect", "Protect", "Shoot"]) {
+        if (await clickable(name)) return true;
+      }
+    }
+    return false;
   }
   const targets = panel.locator(".game-targets__list button");
   const alreadyChose = await panel.getByText(/^Your choice:/).count();
@@ -71,11 +84,27 @@ async function actIfAsked(player: Page): Promise<boolean> {
   return false;
 }
 
+/** The host moves a stuck phase along; on the table the control sits in the menu sheet. */
+async function skipPhase(host: Page): Promise<void> {
+  const menu = host.getByRole("button", { name: "Menu", exact: true });
+  const onTable = (await menu.count()) > 0;
+  if (onTable) await menu.click({ timeout: 2000 }).catch(() => {});
+  const skip = host.getByRole("button", { name: "Skip waiting / next phase" }).first();
+  await skip.click({ timeout: 2000 }).catch(() => {});
+  await host
+    .locator(".party-modal")
+    .getByRole("button", { name: "Skip waiting / next phase" })
+    .click({ timeout: 1000 })
+    .catch(() => {});
+  if (onTable) {
+    await host.locator(".gt-sheet").getByRole("button", { name: "Close", exact: true }).click({ timeout: 1000 }).catch(() => {});
+  }
+}
+
 async function playToTheEnd(host: Page, players: Page[]): Promise<void> {
-  const report = host.getByRole("heading", { name: "Match report" });
-  const skip = host.getByRole("button", { name: "Skip waiting / next phase" });
-  for (let turn = 0; turn < 200; turn += 1) {
-    if (await report.isVisible()) return;
+  const report = host.locator('h2:has-text("Match report"), .gt-bubble--report');
+  for (let turn = 0; turn < 300; turn += 1) {
+    if (await report.first().isVisible()) return;
     let acted = false;
     for (const player of players) {
       // The match can advance while we look; a vanished button is simply the next phase.
@@ -83,15 +112,7 @@ async function playToTheEnd(host: Page, players: Page[]): Promise<void> {
     }
     if (!acted) {
       await host.waitForTimeout(250);
-      if (!(await report.isVisible())) {
-        // Skipping a phase asks for a second tap.
-        await skip.click({ timeout: 2000 }).catch(() => {});
-        await host
-          .getByRole("dialog")
-          .getByRole("button", { name: "Skip waiting / next phase" })
-          .click({ timeout: 1000 })
-          .catch(() => {});
-      }
+      if (!(await report.first().isVisible())) await skipPhase(host);
     }
   }
   throw new Error("The match did not finish");
@@ -118,12 +139,14 @@ test.describe("Party games", () => {
     }
 
     await start.click();
-    await expect(players[0]!.getByRole("button", { name: "Hold to Peek Secret Card" })).toBeVisible();
+    await expect(
+      players[0]!.locator('[aria-label="Hold to Peek Secret Card"], .gt-peek')
+    ).toBeVisible();
     await playToTheEnd(host, players);
-    await host.getByRole("button", { name: "Create report for everyone" }).click();
-    await expect(players[1]!.locator(".party-card--highlight [role=status]")).toContainText(
-      "Game over"
-    );
+    // The report writes itself, in the language each player reads.
+    await expect(
+      players[1]!.locator(".party-card--highlight [role=status], .gt-bubble--report")
+    ).toContainText("Game over");
     expect(app.errors).toEqual([]);
   });
 
@@ -137,7 +160,7 @@ test.describe("Party games", () => {
     for (const player of players) {
       await expect(player.getByText("Read your role").first()).toBeVisible();
       // Every role has the same private drawer, so having one gives nothing away.
-      await expect(player.locator(".game-private")).toHaveCount(1);
+      await expect(player.locator(".game-private, .game-table")).toHaveCount(1);
     }
     for (const player of players.slice(0, 5)) {
       await player.getByRole("button", { name: "I have seen my role" }).click();
@@ -150,7 +173,7 @@ test.describe("Party games", () => {
     results.count = 0;
     await playToTheEnd(host, players);
     expect(results.count).toBeGreaterThan(0);
-    await expect(players[0]!.locator(".game-stage-hero h2")).toContainText(/win/i);
+    await expect(players[0]!.locator(".game-stage-hero h2, .gt-narration")).toContainText(/win/i);
     expect(app.errors).toEqual([]);
   });
 

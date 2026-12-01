@@ -12,9 +12,17 @@ interface Frame {
 describe("Party games: lobby, permissions, private actions", () => {
   let party: TestParty;
   let code: string;
+  let clockSkew = 0;
 
   beforeEach(async () => {
-    party = await createTestParty({ guests: 6 });
+    clockSkew = 0;
+    party = await createTestParty({
+      guests: 6,
+      deps: {
+        // Speakers must wait ten seconds before ending a turn; the test moves the clock instead.
+        gameEnv: () => ({ rng: Math.random, now: Date.now() + clockSkew }),
+      },
+    });
     code = await party.openRoom();
   });
 
@@ -199,6 +207,7 @@ describe("Party games: lobby, permissions, private actions", () => {
     await party.call(party.host, "POST", url("/start"));
 
     for (let guard = 0; guard < 80; guard += 1) {
+      clockSkew += 11_000;
       const current = (await view(party.host)).game!;
       if (current.stage === "finished") break;
       let acted = false;
@@ -285,5 +294,63 @@ describe("Party games: lobby, permissions, private actions", () => {
     expect((await view(party.host)).game!.seats.map((s) => s.userId)).toEqual([
       party.guests[0]!.userId,
     ]);
+  });
+
+  it("lets the host set the speaking time in the waiting room, within limits", async () => {
+    await openLobby(party.host, "werewolf");
+    const guest = party.guests[0]!;
+    await sit(guest);
+    const set = (user: TestUser, speechSeconds: number) =>
+      party.call(user, "POST", url("/options"), { speechSeconds });
+
+    expect((await view(guest)).game!.options.speechSeconds).toBe(60);
+    expect((await set(guest, 90)).statusCode).toBe(403);
+    expect((await set(party.host, 5)).statusCode).toBe(400);
+    expect((await set(party.host, 900)).statusCode).toBe(400);
+    const changed = await set(party.host, 90);
+    expect(changed.statusCode).toBe(200);
+    expect((await view(guest)).game!.options.speechSeconds).toBe(90);
+
+    // Once the game runs the setting is fixed.
+    for (const g of party.guests.slice(1)) await sit(g);
+    await party.call(party.host, "POST", url("/start"));
+    expect((await set(party.host, 30)).statusCode).toBe(409);
+  });
+
+  it("keeps the wolves waiting until they chose the same victim", async () => {
+    await openLobby(party.host, "werewolf");
+    for (const g of party.guests) await sit(g);
+    await party.call(party.host, "POST", url("/start"));
+    const reveal = (await view(party.host)).game!;
+    await party.call(party.host, "POST", url("/advance"), { seq: reveal.seq });
+
+    const roles = new Map<string, string>();
+    for (const g of party.guests) {
+      roles.set(g.userId, ((await view(g)).game!.play as WerewolfView).myRole!);
+    }
+    const wolves = party.guests.filter((g) => roles.get(g.userId) === "werewolf");
+    const prey = party.guests.filter((g) => roles.get(g.userId) !== "werewolf");
+    const vote = async (wolf: TestUser, target: TestUser) => {
+      const seq = (await view(wolf)).game!.seq;
+      return party.call(wolf, "POST", url("/actions"), {
+        seq,
+        action: { type: "wolf_vote", targetUserId: target.userId },
+      });
+    };
+    // The first night may start with a guard; let the host move past roles that are not the pack.
+    for (let guard = 0; guard < 4; guard += 1) {
+      const play = (await view(wolves[0]!)).game!.play as WerewolfView;
+      if (play.phase === "night_wolf") break;
+      await party.call(party.host, "POST", url("/advance"), { seq: (await view(wolves[0]!)).game!.seq });
+    }
+    await vote(wolves[0]!, prey[0]!);
+    await vote(wolves[1]!, prey[1]!);
+    const split = (await view(wolves[0]!)).game!.play as WerewolfView;
+    expect(split.phase).toBe("night_wolf");
+    expect(split.wolves!.disagree).toBe(true);
+
+    await vote(wolves[1]!, prey[0]!);
+    const agreed = (await view(wolves[0]!)).game!.play as WerewolfView;
+    expect(agreed.phase).not.toBe("night_wolf");
   });
 });

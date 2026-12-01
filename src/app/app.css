@@ -2778,7 +2778,7 @@ body {
   box-shadow: var(--shadow-lg);
 }
 
-.polaroid-toolbar__filters {
+.polaroid-toolbar__tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2822,19 +2822,6 @@ body {
 
   .polaroid-toolbar__head > div:first-child .party-muted {
     display: none;
-  }
-
-  /* One scrollable line instead of four wrapped rows. */
-  .polaroid-filter {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: 100%;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-
-  .polaroid-filter .party-chip {
-    flex: 0 0 auto;
   }
 
   .polaroid-tools-toggle {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { PolaroidPhotoItem, SupportedLocale, UserProfile } from "@domain/types";
-import { defaultLocalizer, SUPPORTED_LOCALES } from "@core/i18n/localizer";
+import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
 import type { ApiErrorBody } from "@app/apiClient";
@@ -49,7 +49,6 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [board, setBoard] = useState<HTMLDivElement | null>(null);
   const [flippedIds, setFlippedIds] = useState<Record<string, boolean>>({});
-  const [filterLocale, setFilterLocale] = useState<"all" | SupportedLocale>("all");
   const [composerOpen, setComposerOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PolaroidPhotoItem | null>(null);
@@ -314,12 +313,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
   };
 
   const isHost = user.role === "host";
-  const visiblePhotos =
-    filterLocale === "all"
-      ? wall.photos
-      : wall.photos.filter((p) => p.authorLocale === filterLocale);
   const shownError = actionError ?? wall.error;
-  const filteredOut = wall.photos.length > 0 && visiblePhotos.length === 0;
 
   const applyLayout = (kind: "scatter" | "grid") => {
     const layout =
@@ -378,31 +372,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
           </div>
         </div>
 
-        <div className="polaroid-toolbar__filters">
-          <div
-            className="party-row polaroid-filter"
-            role="group"
-            aria-label={t("photoWall.filterLabel")}
-          >
-            <button
-              type="button"
-              className={`party-chip ${filterLocale === "all" ? "party-chip--active" : ""}`}
-              onClick={() => setFilterLocale("all")}
-            >
-              {t("photoWall.filterAll")} ({wall.photos.length})
-            </button>
-            {SUPPORTED_LOCALES.map((loc) => (
-              <button
-                key={loc.code}
-                type="button"
-                className={`party-chip ${filterLocale === loc.code ? "party-chip--active" : ""}`}
-                onClick={() => setFilterLocale(loc.code)}
-              >
-                {loc.nativeLabel}
-              </button>
-            ))}
-          </div>
-
+        <div className="polaroid-toolbar__tools">
           {view === "wall" ? (
             <button
               type="button"
@@ -503,22 +473,15 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
         </div>
       ) : null}
 
-      {visiblePhotos.length === 0 ? (
+      {wall.photos.length === 0 ? (
         <section className="party-card polaroid-empty">
           <p className="party-muted" role="status">
-            {t(wall.loading ? "common.loading" : filteredOut ? "photoWall.emptyFilter" : "photoWall.empty")}
+            {t(wall.loading ? "common.loading" : "photoWall.empty")}
           </p>
-          {filteredOut ? (
-            <div className="party-row">
-              <button type="button" className="party-btn" onClick={() => setFilterLocale("all")}>
-                {t("photoWall.filterAll")}
-              </button>
-            </div>
-          ) : null}
         </section>
       ) : view === "list" ? (
         <div className="polaroid-feed">
-          {visiblePhotos.map((photo) => (
+          {wall.photos.map((photo) => (
             <PolaroidCard
               key={photo.id}
               locale={locale}
@@ -547,7 +510,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
             className="polaroid-canvas"
             style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
           >
-            {visiblePhotos.map((photo) => (
+            {wall.photos.map((photo) => (
               <PolaroidCard
                 key={photo.id}
                 locale={locale}

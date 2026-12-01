@@ -11,6 +11,8 @@ export interface EngineEnv {
   rng: () => number;
   /** Epoch milliseconds. */
   now: number;
+  /** Shortest speaking turn in ms; tests lower it, normally ten seconds. */
+  minSpeechMs?: number | undefined;
 }
 
 export type ActionError =
@@ -20,6 +22,7 @@ export type ActionError =
   | "alreadyDone"
   | "notYourTurn"
   | "potionUnavailable"
+  | "tooEarly"
   | "invalidAction";
 
 export type EngineResult<S> = { ok: true; state: S } | { ok: false; reason: ActionError };

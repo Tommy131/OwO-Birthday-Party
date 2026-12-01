@@ -157,6 +157,8 @@ export interface MissionCardItem {
   title: LocalizedTextMap;
   detail: LocalizedTextMap;
   points: number;
+  /** Shared goals are completed by the server once every participant submits. */
+  kind?: "team";
 }
 
 export interface TriviaQuestionItem {

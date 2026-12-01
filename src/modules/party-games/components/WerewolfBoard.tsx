@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { MIN_SPEECH_SECONDS } from "@domain/gameViews";
+import { useCountdown } from "@core/ui/useCountdown";
 import type { GameAction, WerewolfNote, WerewolfView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
@@ -25,6 +27,16 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
   const [poisonTurn, setPoisonTurn] = useState<string | null>(null);
   const witchPoisoning = poisonTurn === turnKey;
   const notes = play.myNotes ?? [];
+  // Ending a speaking turn only works after ten seconds.
+  const turnStart = play.speech?.turnStartedAt ?? null;
+  const minimumLeft =
+    useCountdown(
+      turnStart
+        ? new Date(
+            Date.parse(turnStart) + (play.speech?.minSeconds ?? MIN_SPEECH_SECONDS) * 1000
+          ).toISOString()
+        : null
+    ) ?? 0;
   /** How many notes existed when this player last acted; newer ones are the answer. */
   const [notesBeforeAct, setNotesBeforeAct] = useState<number | null>(null);
   const results = notesBeforeAct === null ? [] : notes.slice(notesBeforeAct);
@@ -76,11 +88,18 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
         );
       case "wolf_vote":
         return (
-          <TargetPicker
+          <>
+            {play.wolves?.disagree ? (
+              <p className="party-banner party-banner--error" role="alert">
+                {t("games.table.wolfDisagree")}
+              </p>
+            ) : null}
+            <TargetPicker
             {...picker}
             confirmLabel={t("games.action.attack")}
             onConfirm={(id) => submit({ type: "wolf_vote", targetUserId: id })}
           />
+          </>
         );
       case "seer_check":
         return (
@@ -147,6 +166,19 @@ export function WerewolfBoard({ locale, userId, play, busy, onAct, onPeek }: Wer
               onSkip: () => submit({ type: "hunter_shoot", targetUserId: null }),
             }}
           />
+        );
+      case "end_speech":
+        return (
+          <button
+            type="button"
+            className="party-btn party-btn--primary"
+            disabled={busy || minimumLeft > 0}
+            onClick={() => submit({ type: "end_speech" })}
+          >
+            {minimumLeft > 0
+              ? t("games.action.endSpeechWait", { seconds: minimumLeft })
+              : t("games.action.endSpeech")}
+          </button>
         );
       case "ready":
         return (

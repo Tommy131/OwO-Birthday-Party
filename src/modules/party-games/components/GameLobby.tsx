@@ -1,4 +1,4 @@
-import type { GameView } from "@domain/gameViews";
+import { MIN_SPEECH_SECONDS, SPEECH_SECONDS_RANGE, type GameView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 
@@ -13,6 +13,7 @@ interface GameLobbyProps {
   onLeave: () => void;
   onRemove: (userId: string) => void;
   onStart: () => void;
+  onSpeechSeconds: (seconds: number) => void;
 }
 
 /** The waiting room: nobody plays until enough seats are taken and the host starts. */
@@ -27,6 +28,7 @@ export function GameLobby({
   onLeave,
   onRemove,
   onStart,
+  onSpeechSeconds,
 }: GameLobbyProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
@@ -50,6 +52,44 @@ export function GameLobby({
       >
         {missing > 0 ? t("games.needMore", { count: missing }) : t("games.readyToStart")}
       </p>
+
+      {game.kind === "werewolf" || game.kind === "undercover" ? (
+        <div className="party-field">
+          <span className="party-label" id="speech-time-label">
+            {t("games.speechTime")}
+          </span>
+          {canControl ? (
+            <div className="party-row" role="group" aria-labelledby="speech-time-label">
+              <button
+                type="button"
+                className="party-btn"
+                aria-label={t("games.speechShorter")}
+                disabled={busy || game.options.speechSeconds <= SPEECH_SECONDS_RANGE.min}
+                onClick={() => onSpeechSeconds(game.options.speechSeconds - 15)}
+              >
+                −
+              </button>
+              <strong className="party-mono" role="status">
+                {t("games.speechSeconds", { seconds: game.options.speechSeconds })}
+              </strong>
+              <button
+                type="button"
+                className="party-btn"
+                aria-label={t("games.speechLonger")}
+                disabled={busy || game.options.speechSeconds >= SPEECH_SECONDS_RANGE.max}
+                onClick={() => onSpeechSeconds(game.options.speechSeconds + 15)}
+              >
+                +
+              </button>
+            </div>
+          ) : (
+            <strong className="party-mono">
+              {t("games.speechSeconds", { seconds: game.options.speechSeconds })}
+            </strong>
+          )}
+          <span className="party-muted">{t("games.speechTimeHint", { seconds: MIN_SPEECH_SECONDS })}</span>
+        </div>
+      ) : null}
 
       <progress
         className="game-lobby__meter"

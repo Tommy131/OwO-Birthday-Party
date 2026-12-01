@@ -18,6 +18,7 @@ const actionSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("hunter_shoot"), targetUserId: userId.nullable() }),
   z.object({ type: z.literal("ready") }),
+  z.object({ type: z.literal("end_speech") }),
   z.object({ type: z.literal("day_vote"), targetUserId: userId.nullable() }),
   z.object({ type: z.literal("peek_done") }),
   z.object({ type: z.literal("clue"), text: z.string().max(160) }),
@@ -27,6 +28,7 @@ const actionSchema = z.discriminatedUnion("type", [
 ]);
 
 const lobbySchema = z.object({ kind: z.enum(GAME_KINDS) });
+const optionsSchema = z.object({ speechSeconds: z.number().int().min(15).max(300) });
 const stepSchema = z.object({ seq: z.number().int().min(0) });
 const submitSchema = stepSchema.extend({ action: actionSchema });
 const reportSchema = z.object({ locale: z.enum(["de", "en", "zh-CN", "id"]) });
@@ -82,6 +84,15 @@ export function registerPartyGameRoutes(
       reply,
       games.openLobby(request.authUser!, code(request), body.kind, viewOptions(request)),
       201
+    );
+  });
+
+  app.post("/api/rooms/:code/game/options", guard, async (request, reply) => {
+    const body = parse(reply, optionsSchema, request.body);
+    if (!body) return reply;
+    return send(
+      reply,
+      games.updateOptions(request.authUser!, code(request), body.speechSeconds, viewOptions(request))
     );
   });
 

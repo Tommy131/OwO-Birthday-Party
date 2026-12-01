@@ -18,7 +18,7 @@ import {
 } from "./casual.js";
 import { playerLimits, type GameContent, type GameSession } from "./session.js";
 import { currentSpeakerId, undercoverCountFor, type UndercoverState } from "./undercover.js";
-import { actorsFor, canWitchSave, type WerewolfState } from "./werewolf.js";
+import { actorsFor, canWitchSave, unanimousTarget, type WerewolfState } from "./werewolf.js";
 
 export interface Viewer {
   /** `null` renders the audience view used by the TV stage. */
@@ -62,7 +62,7 @@ function werewolfPrompt(state: WerewolfState, userId: string): WerewolfPrompt | 
     case "hunter_shot":
       return make("hunter_shoot", others);
     case "day_discuss":
-      return make("ready", [], state.readyIds.includes(userId));
+      return make("end_speech", [], false);
     case "day_vote":
       return make(
         "day_vote",
@@ -109,6 +109,11 @@ export function projectWerewolf(state: WerewolfState, viewer: Viewer): WerewolfV
         ? {
             teammateIds: teammates,
             votes: state.phase === "night_wolf" ? { ...state.wolfVotes } : {},
+            // Everyone has voted, yet not for the same player: they have to talk it over.
+            disagree:
+              state.phase === "night_wolf" &&
+              actorsFor(state).every((p) => state.wolfVotes[p.userId]) &&
+              unanimousTarget(state.wolfVotes) === null,
           }
         : null,
     myNotes: viewer.godView
@@ -133,10 +138,19 @@ export function projectWerewolf(state: WerewolfState, viewer: Viewer): WerewolfV
             canPoison: !state.witch.poisonUsed,
           }
         : null,
+    speech:
+      state.phase === "day_discuss"
+        ? {
+            order: state.speakOrder,
+            currentUserId: state.speakOrder[state.speakIndex] ?? null,
+            turnStartedAt: state.turnStartedAt ? new Date(state.turnStartedAt).toISOString() : null,
+            minSeconds: Math.min(state.minSpeechMs, state.speechMs) / 1000,
+          }
+        : null,
     voteProgress:
       state.phase === "day_vote"
         ? { submitted: Object.keys(state.dayVotes).length, total: aliveCount }
-        : state.phase === "day_discuss" || state.phase === "role_reveal"
+        : state.phase === "role_reveal"
           ? { submitted: state.readyIds.length, total: aliveCount }
           : null,
     voteCandidateIds: state.voteCandidateIds,
@@ -201,6 +215,8 @@ export function projectUndercover(state: UndercoverState, viewer: Viewer): Under
     }),
     myWord: me ? wordFor(me.role) : null,
     currentSpeakerId: speaker,
+    turnStartedAt: state.turnStartedAt ? new Date(state.turnStartedAt).toISOString() : null,
+    minSpeechSeconds: Math.min(state.minSpeechMs, state.speechMs) / 1000,
     prompt,
     voteProgress:
       state.phase === "vote"
@@ -276,6 +292,7 @@ export function projectGame(session: GameSession, content: GameContent, viewer: 
     kind: session.kind,
     stage: session.stage,
     seq: engine?.step ?? 0,
+    options: session.options,
     seats: session.seats,
     limits: playerLimits(session.kind, content),
     seated: session.seats.some((s) => s.userId === viewer.userId),

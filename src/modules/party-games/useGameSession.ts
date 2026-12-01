@@ -16,6 +16,7 @@ export interface GameSessionApi {
   leaveSeat(slot: GameSlot): void;
   removeSeat(slot: GameSlot, userId: string): void;
   start(slot: GameSlot): void;
+  setSpeechSeconds(seconds: number): void;
   act(action: GameAction): void;
   advance(slot: GameSlot): void;
   end(slot: GameSlot): void;
@@ -104,6 +105,7 @@ export function useGameSession(
     removeSeat: (slot, userId) =>
       void send(`/seats/${encodeURIComponent(userId)}`, "DELETE", undefined, slot),
     start: (slot) => void send("/start", "POST", undefined, slot),
+    setSpeechSeconds: (speechSeconds) => void send("/options", "POST", { speechSeconds }),
     act: (action) => {
       const slot: GameSlot = action.type === "mission_toggle" ? "side" : "main";
       void send("/actions", "POST", { seq: seqOf(slot), action });

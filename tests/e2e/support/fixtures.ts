@@ -24,7 +24,11 @@ export interface App {
 
 export const test = base.extend<{ app: App }>({
   app: async ({ browser, viewport, isMobile, hasTouch, userAgent }, use) => {
-    const party = await createTestParty({ guests: 6 });
+    const party = await createTestParty({
+      guests: 6,
+      // Speakers normally wait ten seconds before ending a turn; the tests should not.
+      deps: { gameEnv: () => ({ rng: Math.random, now: Date.now(), minSpeechMs: 0 }) },
+    });
     const baseUrl = await party.built.fastify.listen({ port: 0, host: "127.0.0.1" });
     await party.call(party.host, "POST", "/api/setup/complete", {
       firstUserOnlyAdmin: true,
@@ -72,6 +76,11 @@ export const test = base.extend<{ app: App }>({
 export { expect };
 
 export async function openModule(page: Page, name: string): Promise<void> {
+  // The one-screen match covers the navigation; leave it first, as a player would.
+  const table = page.locator(".game-table");
+  if (await table.count()) {
+    await table.getByRole("button", { name: "Leave the table view" }).click();
+  }
   await page.locator("nav").getByRole("button", { name }).click();
 }
 

@@ -13,6 +13,7 @@ import type {
   UndercoverRole,
   VoteResult,
 } from "../../../../src/domain/gameViews.js";
+import { DEFAULT_SPEECH_SECONDS, MIN_SPEECH_SECONDS } from "../../../../src/domain/gameViews.js";
 import type { LocalizedTextMap } from "../../../../src/domain/types.js";
 import {
   accept,
@@ -55,11 +56,13 @@ export interface UndercoverState {
   lastEliminated: { userId: string; role: UndercoverRole } | null;
   winner: UndercoverRole | null;
   log: GameLogEntry[];
+  speechMs: number;
+  minSpeechMs: number;
+  turnStartedAt: number | null;
   autoAdvanceAt: number | null;
   timerEndsAt: number | null;
 }
 
-export const CLUE_MS = 60_000;
 export const MAX_CLUE_LENGTH = 160;
 
 export function undercoverCountFor(playerCount: number): number {
@@ -70,7 +73,8 @@ export function undercoverCountFor(playerCount: number): number {
 export function createUndercover(
   seats: readonly GameSeat[],
   wordPair: WordPair,
-  env: EngineEnv
+  env: EngineEnv,
+  speechSeconds: number = DEFAULT_SPEECH_SECONDS
 ): UndercoverState {
   const spies = new Set(
     shuffle(
@@ -100,17 +104,21 @@ export function createUndercover(
     lastEliminated: null,
     winner: null,
     log: [],
+    speechMs: speechSeconds * 1000,
+    minSpeechMs: env.minSpeechMs ?? MIN_SPEECH_SECONDS * 1000,
+    turnStartedAt: null,
     autoAdvanceAt: null,
     timerEndsAt: null,
   };
 }
 
 function enterPhase(state: UndercoverState, phase: UndercoverPhase, env: EngineEnv): UndercoverState {
-  const deadline = phase === "clue" ? env.now + CLUE_MS : null;
+  const deadline = phase === "clue" ? env.now + state.speechMs : null;
   return {
     ...state,
     phase,
     step: state.step + 1,
+    turnStartedAt: phase === "clue" ? env.now : null,
     timerEndsAt: deadline,
     autoAdvanceAt: deadline,
   };
@@ -218,6 +226,8 @@ export function applyUndercoverAction(
     case "clue": {
       if (state.phase !== "clue") return reject("wrongPhase");
       if (currentSpeakerId(state) !== actorId) return reject("notYourTurn");
+      const minimum = Math.min(state.minSpeechMs, state.speechMs);
+      if (env.now < (state.turnStartedAt ?? 0) + minimum) return reject("tooEarly");
       // An empty text means the clue was only spoken out loud.
       const text = action.text.trim().slice(0, MAX_CLUE_LENGTH);
       const players = state.players.map((p) =>

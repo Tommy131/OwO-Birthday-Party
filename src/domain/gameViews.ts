@@ -33,6 +33,17 @@ export type WerewolfPhase =
 export type UndercoverRole = "civilian" | "undercover";
 export type UndercoverPhase = "peek" | "clue" | "vote" | "game_over";
 
+/** A speaker may not end their turn before this much of it has passed. */
+export const MIN_SPEECH_SECONDS = 10;
+export const DEFAULT_SPEECH_SECONDS = 60;
+/** What the host may set before the game starts. */
+export const SPEECH_SECONDS_RANGE = { min: 15, max: 300 } as const;
+
+export interface GameOptions {
+  /** How long each player speaks, in seconds. */
+  speechSeconds: number;
+}
+
 export type GameAction =
   | { type: "guard_protect"; targetUserId: string | null }
   | { type: "wolf_vote"; targetUserId: string }
@@ -40,6 +51,7 @@ export type GameAction =
   | { type: "witch_act"; save: boolean; poisonTargetUserId: string | null }
   | { type: "hunter_shoot"; targetUserId: string | null }
   | { type: "ready" }
+  | { type: "end_speech" }
   | { type: "day_vote"; targetUserId: string | null }
   | { type: "peek_done" }
   | { type: "clue"; text: string }
@@ -87,7 +99,15 @@ export interface WerewolfPlayerView extends GameSeat {
 }
 
 export interface WerewolfPrompt {
-  action: "guard_protect" | "wolf_vote" | "seer_check" | "witch_act" | "hunter_shoot" | "ready" | "day_vote";
+  action:
+    | "guard_protect"
+    | "wolf_vote"
+    | "seer_check"
+    | "witch_act"
+    | "hunter_shoot"
+    | "ready"
+    | "end_speech"
+    | "day_vote";
   targetUserIds: string[];
   /** The viewer already acted in this phase (votes may still be changed). */
   submitted: boolean;
@@ -114,10 +134,18 @@ export interface WerewolfView {
   players: WerewolfPlayerView[];
   myRole: WerewolfRole | null;
   prompt: WerewolfPrompt | null;
-  wolves: { teammateIds: string[]; votes: Record<string, string> } | null;
+  wolves: { teammateIds: string[]; votes: Record<string, string>; disagree: boolean } | null;
   /** Every seated player has this list, so owning one reveals nothing; `null` for onlookers. */
   myNotes: WerewolfNote[] | null;
   witch: { victimUserId: string | null; canSave: boolean; canPoison: boolean } | null;
+  /** Who speaks in which order during the day; `null` outside the discussion. */
+  speech: {
+    order: string[];
+    currentUserId: string | null;
+    turnStartedAt: string | null;
+    /** How long into a turn the speaker may end it. */
+    minSeconds: number;
+  } | null;
   /** Day and role-confirmation progress only; night progress would reveal who is alive. */
   voteProgress: { submitted: number; total: number } | null;
   voteCandidateIds: string[] | null;
@@ -144,6 +172,9 @@ export interface UndercoverView {
   players: UndercoverPlayerView[];
   myWord: LocalizedTextMap | null;
   currentSpeakerId: string | null;
+  /** When the current speaker's turn began (ISO), for the minimum speaking time. */
+  turnStartedAt: string | null;
+  minSpeechSeconds: number;
   prompt: {
     action: "peek_done" | "clue" | "vote";
     targetUserIds: string[];
@@ -199,6 +230,7 @@ export interface GameView {
   stage: GameStage;
   /** Actions and forced advances must quote it; a stale number is rejected. */
   seq: number;
+  options: GameOptions;
   seats: GameSeat[];
   limits: PlayerLimits;
   seated: boolean;

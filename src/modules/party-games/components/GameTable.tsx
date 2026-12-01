@@ -1,0 +1,577 @@
+/**
+ * The whole match on one phone screen: seats down both sides, what is happening in the middle,
+ * the player's controls at the bottom. Nothing scrolls except the middle feed.
+ */
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import {
+  MIN_SPEECH_SECONDS,
+  type GameAction,
+  type GameView,
+  type UndercoverView,
+  type WerewolfNote,
+  type WerewolfView,
+} from "@domain/gameViews";
+import type { SupportedLocale } from "@domain/types";
+import { defaultLocalizer } from "@core/i18n/localizer";
+import { formatClock, useCountdown } from "@core/ui/useCountdown";
+import {
+  GAME_BACKGROUNDS,
+  GAME_CARD_BACK_URL,
+  resolveBackdropForState,
+  UNDERCOVER_ROLE_ASSETS,
+  WEREWOLF_ROLE_ASSETS,
+} from "@modules/party-games/domain/gameAssets";
+import { GAME_TITLE_KEYS, guidanceFor, narrationFor } from "@modules/party-games/domain/gameText";
+import "../gameTable.css";
+
+const ROLE_EMOJI: Record<string, string> = {
+  werewolf: "🐺",
+  seer: "🔮",
+  witch: "🧪",
+  guard: "🛡️",
+  hunter: "🏹",
+  villager: "🧑",
+  civilian: "🧑",
+  undercover: "🕵️",
+};
+
+const SEAT_COLORS = ["#c2185b", "#6a1b9a", "#1565c0", "#00796b", "#ef6c00", "#455a64", "#ad1457", "#2e7d32"];
+
+type Play = WerewolfView | UndercoverView;
+
+interface GameTableProps {
+  locale: SupportedLocale;
+  userId: string;
+  game: GameView;
+  play: Play;
+  busy: boolean;
+  onAct?: ((action: GameAction) => void) | undefined;
+  onPeek?: (() => void) | undefined;
+  /** Host controls, how to play, sound… shown in the sheet behind the menu button. */
+  menu: ReactNode;
+  /** Back to the ordinary page. */
+  onClose: () => void;
+}
+
+export function GameTable({ locale, userId, game, play, busy, onAct, onPeek, menu, onClose }: GameTableProps) {
+  const t = (key: string, params?: Record<string, string | number>) =>
+    defaultLocalizer.t(locale, key, params);
+  const werewolf = play.kind === "werewolf" ? play : null;
+  const undercover = play.kind === "undercover" ? play : null;
+  const prompt = play.prompt;
+  const remaining = useCountdown(game.timerEndsAt);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [peeking, setPeeking] = useState(false);
+
+  // A selection belongs to one moment of the match; the next phase starts clean.
+  const turnKey = `${play.phase}:${play.round}:${play.voteRound}`;
+  const [pick, setPick] = useState<{ key: string; id: string | null }>({ key: turnKey, id: null });
+  const picked = pick.key === turnKey ? pick.id : null;
+  const [poisonKey, setPoisonKey] = useState<string | null>(null);
+  const poisoning = poisonKey === turnKey;
+  const [draft, setDraft] = useState({ round: play.round, text: "" });
+  const clue = draft.round === play.round ? draft.text : "";
+
+  /** How many notes existed when this player last acted; newer ones are the answer. */
+  const notes = werewolf?.myNotes ?? [];
+  const [notesBeforeAct, setNotesBeforeAct] = useState<number | null>(null);
+  const results = notesBeforeAct === null ? [] : notes.slice(notesBeforeAct);
+
+  // The page behind must not scroll under a full-screen table.
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
+  // A seat that just went out falls once.
+  const aliveRef = useRef<Record<string, boolean>>({});
+  const [falling, setFalling] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const just = play.players.filter((p) => aliveRef.current[p.userId] === true && !p.alive);
+    aliveRef.current = Object.fromEntries(play.players.map((p) => [p.userId, p.alive]));
+    if (just.length === 0) return;
+    setFalling(new Set(just.map((p) => p.userId)));
+    const id = window.setTimeout(() => setFalling(new Set()), 1800);
+    return () => window.clearTimeout(id);
+  }, [play.players]);
+
+  const me = play.players.find((p) => p.userId === userId) ?? null;
+  const half = Math.ceil(play.players.length / 2);
+  const left = play.players.slice(0, half);
+  const right = play.players.slice(half);
+
+  const targetIds = new Set(
+    poisoning && werewolf?.witch?.canPoison
+      ? play.players.filter((p) => p.alive && p.userId !== userId).map((p) => p.userId)
+      : prompt && onAct
+        ? prompt.targetUserIds
+        : []
+  );
+  const selectedId = picked ?? (poisoning ? null : (prompt?.selectedUserId ?? null));
+  const speakerId =
+    werewolf?.speech?.currentUserId ?? (undercover ? undercover.currentSpeakerId : null);
+  const wolfVotes = werewolf?.wolves?.votes ?? {};
+  const voteCount = (id: string) => Object.values(wolfVotes).filter((target) => target === id).length;
+  const over = play.phase === "game_over";
+  const nameOf = (id: string) => play.players.find((p) => p.userId === id)?.name ?? "?";
+
+  const submit = (action: GameAction) => {
+    if (action.type !== "ready" && action.type !== "day_vote" && action.type !== "end_speech") {
+      setNotesBeforeAct(notes.length);
+    }
+    onAct?.(action);
+  };
+
+  // Ending a turn is possible after ten seconds (or the whole turn, if that is shorter).
+  const turnStartedAt = werewolf?.speech?.turnStartedAt ?? undercover?.turnStartedAt ?? null;
+  const minimumEndsAt = turnStartedAt
+    ? new Date(
+        Math.min(
+          Date.parse(turnStartedAt) +
+            (werewolf?.speech?.minSeconds ?? undercover?.minSpeechSeconds ?? MIN_SPEECH_SECONDS) * 1000,
+          game.timerEndsAt ? Date.parse(game.timerEndsAt) : Infinity
+        )
+      ).toISOString()
+    : null;
+  const minimumLeft = useCountdown(minimumEndsAt) ?? 0;
+
+  const noteText = (note: WerewolfNote) =>
+    `${note.ownerName ? `${note.ownerName}: ` : ""}${t(`games.note.${note.key}`, {
+      names: note.names.join(", "),
+    })}`;
+
+  const narration = narrationFor(game);
+  const guidance = guidanceFor(game, userId);
+
+  // ---- the player's controls ----
+  const confirmButton = (label: string, action: GameAction | null) => (
+    <button
+      type="button"
+      className="party-btn party-btn--primary"
+      disabled={busy || !action}
+      onClick={() => action && submit(action)}
+    >
+      {label}
+    </button>
+  );
+  const skipButton = (label: string, action: GameAction) => (
+    <button type="button" className="party-btn" disabled={busy} onClick={() => submit(action)}>
+      {label}
+    </button>
+  );
+
+  const renderControls = (): ReactNode => {
+    if (over || !prompt || !onAct) {
+      return <p className="gt-hint">{t(over ? "games.table.over" : "games.table.waiting")}</p>;
+    }
+    const target = picked ?? (poisoning ? null : prompt.selectedUserId);
+    const pickHint = <p className="gt-hint">{t("games.table.pickHint")}</p>;
+    switch (prompt.action) {
+      case "guard_protect":
+        return (
+          <>
+            {pickHint}
+            <div className="gt-row">
+              {confirmButton(t("games.action.protect"), target ? { type: "guard_protect", targetUserId: target } : null)}
+              {skipButton(t("games.action.skip"), { type: "guard_protect", targetUserId: null })}
+            </div>
+          </>
+        );
+      case "wolf_vote":
+        return (
+          <>
+            {werewolf?.wolves?.disagree ? (
+              <p className="gt-hint" role="alert">
+                {t("games.table.wolfDisagree")}
+              </p>
+            ) : (
+              pickHint
+            )}
+            {confirmButton(t("games.action.attack"), target ? { type: "wolf_vote", targetUserId: target } : null)}
+          </>
+        );
+      case "seer_check":
+        return (
+          <>
+            {pickHint}
+            {confirmButton(t("games.action.inspect"), target ? { type: "seer_check", targetUserId: target } : null)}
+          </>
+        );
+      case "hunter_shoot":
+        return (
+          <>
+            {pickHint}
+            <div className="gt-row">
+              {confirmButton(t("games.action.shoot"), target ? { type: "hunter_shoot", targetUserId: target } : null)}
+              {skipButton(t("games.action.holdFire"), { type: "hunter_shoot", targetUserId: null })}
+            </div>
+          </>
+        );
+      case "witch_act":
+        return poisoning ? (
+          <>
+            {pickHint}
+            <div className="gt-row">
+              {confirmButton(
+                t("games.action.poisonConfirm"),
+                picked ? { type: "witch_act", save: false, poisonTargetUserId: picked } : null
+              )}
+              <button type="button" className="party-btn" onClick={() => setPoisonKey(null)}>
+                {t("common.cancel")}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="gt-hint" role="status">
+              {werewolf?.witch?.victimUserId
+                ? t("games.witchVictim", { name: nameOf(werewolf.witch.victimUserId) })
+                : t("games.witchNoNews")}
+            </p>
+            <div className="gt-row">
+              <button
+                type="button"
+                className="party-btn party-btn--primary"
+                disabled={busy || !werewolf?.witch?.canSave}
+                onClick={() => submit({ type: "witch_act", save: true, poisonTargetUserId: null })}
+              >
+                {t("games.action.save")}
+              </button>
+              <button
+                type="button"
+                className="party-btn party-btn--danger"
+                disabled={busy || !werewolf?.witch?.canPoison}
+                onClick={() => setPoisonKey(turnKey)}
+              >
+                {t("games.action.poison")}
+              </button>
+              {skipButton(t("games.action.skip"), { type: "witch_act", save: false, poisonTargetUserId: null })}
+            </div>
+          </>
+        );
+      case "day_vote":
+        return (
+          <>
+            {pickHint}
+            <div className="gt-row">
+              {confirmButton(t("games.action.vote"), target ? { type: "day_vote", targetUserId: target } : null)}
+              {skipButton(t("games.abstain"), { type: "day_vote", targetUserId: null })}
+            </div>
+          </>
+        );
+      case "vote":
+        return (
+          <>
+            {pickHint}
+            {confirmButton(t("games.action.vote"), target ? { type: "vote", targetUserId: target } : null)}
+          </>
+        );
+      case "ready":
+        return (
+          <button
+            type="button"
+            className="party-btn party-btn--primary"
+            disabled={busy || prompt.submitted}
+            onClick={() => submit({ type: "ready" })}
+          >
+            {t(prompt.submitted ? "games.action.roleSeenDone" : "games.action.roleSeen")}
+          </button>
+        );
+      case "peek_done":
+        return (
+          <button
+            type="button"
+            className="party-btn party-btn--primary"
+            disabled={busy || prompt.submitted}
+            onClick={() => submit({ type: "peek_done" })}
+          >
+            {t(prompt.submitted ? "games.action.seenDone" : "games.action.seen")}
+          </button>
+        );
+      case "end_speech":
+        return (
+          <button
+            type="button"
+            className="party-btn party-btn--primary"
+            disabled={busy || minimumLeft > 0}
+            onClick={() => submit({ type: "end_speech" })}
+          >
+            {minimumLeft > 0 ? t("games.action.endSpeechWait", { seconds: minimumLeft }) : t("games.action.endSpeech")}
+          </button>
+        );
+      case "clue": {
+        const sendClue = (evt: FormEvent) => {
+          evt.preventDefault();
+          if (minimumLeft > 0) return;
+          submit({ type: "clue", text: clue });
+          setDraft({ round: play.round, text: "" });
+        };
+        return (
+          <form className="gt-clue" onSubmit={sendClue}>
+            <label htmlFor="gt-clue" className="party-visually-hidden">
+              {t("games.cluePlaceholder")}
+            </label>
+            <input
+              id="gt-clue"
+              type="text"
+              className="party-input"
+              maxLength={160}
+              placeholder={t("games.cluePlaceholder")}
+              value={clue}
+              onChange={(e) => setDraft({ round: play.round, text: e.target.value })}
+            />
+            <button type="submit" className="party-btn party-btn--primary" disabled={busy || minimumLeft > 0}>
+              {minimumLeft > 0
+                ? t("games.action.endSpeechWait", { seconds: minimumLeft })
+                : t(clue.trim() ? "games.submitClueBtn" : "games.action.saidAloud")}
+            </button>
+          </form>
+        );
+      }
+    }
+  };
+
+  // ---- what the middle shows ----
+  const feed = werewolf
+    ? [...werewolf.log].reverse().slice(0, 6).map((entry) => ({
+        id: entry.id,
+        who: t("games.table.judge"),
+        text: t(`games.log.${entry.key}`, { names: entry.names.join(", ") }),
+      }))
+    : undercover
+      ? undercover.players
+          .flatMap((p) =>
+            p.clues.map((c) => ({
+              id: `${p.userId}-${c.round}`,
+              round: c.round,
+              seat: p.seat,
+              who: `#${p.seat} ${p.name}`,
+              text: c.text || t("games.clueSpoken"),
+            }))
+          )
+          .sort((a, b) => b.round - a.round || b.seat - a.seat)
+          .slice(0, 6)
+      : [];
+
+  const myCard = werewolf?.myRole
+    ? {
+        image: WEREWOLF_ROLE_ASSETS[werewolf.myRole].imageUrl,
+        title: t(WEREWOLF_ROLE_ASSETS[werewolf.myRole].labelKey),
+        detail: t(WEREWOLF_ROLE_ASSETS[werewolf.myRole].abilityKey),
+      }
+    : undercover?.myWord
+      ? {
+          image: UNDERCOVER_ROLE_ASSETS.civilian.imageUrl,
+          title: defaultLocalizer.pick(undercover.myWord, locale),
+          detail: t("games.wordHint"),
+        }
+      : null;
+
+  const seat = (p: Play["players"][number]) => {
+    const targetable = targetIds.has(p.userId);
+    const selected = selectedId === p.userId;
+    const isSpeaker = speakerId === p.userId;
+    const role = p.role ? ROLE_EMOJI[p.role] : null;
+    const cls = [
+      "gt-seat",
+      p.alive ? "" : "gt-seat--out",
+      targetable ? "gt-seat--target" : "",
+      selected ? "gt-seat--selected" : "",
+      isSpeaker ? "gt-seat--speaking" : "",
+      p.userId === userId ? "gt-seat--me" : "",
+      falling.has(p.userId) ? "gt-seat--fall" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return (
+      <li key={p.userId}>
+        <button
+          type="button"
+          className={cls}
+          disabled={!targetable || busy}
+          aria-pressed={targetable ? selected : undefined}
+          aria-label={`#${p.seat} ${p.name}${p.alive ? "" : ` (${t("games.out")})`}`}
+          onClick={() => setPick({ key: turnKey, id: p.userId })}
+        >
+          <span className="gt-seat__no">{p.seat}</span>
+          <span className="gt-seat__avatar" style={{ background: SEAT_COLORS[(p.seat - 1) % SEAT_COLORS.length] }}>
+            {p.alive ? (p.name.trim().charAt(0).toUpperCase() || "?") : "💀"}
+          </span>
+          {role ? <span className="gt-seat__role" aria-hidden="true">{role}</span> : null}
+          {p.userId === userId ? <span className="gt-seat__me">{t("games.you")}</span> : null}
+          {voteCount(p.userId) > 0 ? <span className="gt-seat__votes">🗳{voteCount(p.userId)}</span> : null}
+          <span className="gt-seat__name">{p.name}</span>
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <div
+      className="game-table"
+      data-kind={play.kind}
+      data-phase={play.phase}
+      style={{ "--rows": half } as CSSProperties}
+    >
+      <img
+        className="gt-bg"
+        alt=""
+        src={GAME_BACKGROUNDS[resolveBackdropForState(game.kind, werewolf ? werewolf.phase : undefined)]}
+      />
+      <div className="gt-scrim" aria-hidden="true" />
+      <header className="gt-head">
+        <button type="button" className="gt-iconbtn" aria-label={t("games.table.back")} onClick={onClose}>
+          ←
+        </button>
+        <div className="gt-head__title">
+          <strong>
+            {t(GAME_TITLE_KEYS[game.kind])} · {t("games.roundBadge", { round: play.round })}
+          </strong>
+          <span>{t(`games.phase.${play.phase}`)}</span>
+        </div>
+        {remaining !== null ? (
+          <span className="gt-timer party-mono" role="timer">
+            ⏱ {formatClock(remaining)}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          className="gt-iconbtn"
+          aria-label={t("games.table.menu")}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(true)}
+        >
+          ☰
+        </button>
+      </header>
+
+      <div className="gt-body">
+        <ol className="gt-col" aria-label={t("games.playersTitle")}>
+          {left.map(seat)}
+        </ol>
+
+        <section className="gt-center">
+          <h2 className="gt-narration" aria-live="polite">
+            {t(narration.key, narration.params)}
+          </h2>
+          {guidance ? (
+            <p className="gt-guidance" role="status">
+              {t(guidance.key, guidance.params)}
+            </p>
+          ) : null}
+          {play.voteProgress ? (
+            <p className="gt-progress" role="status">
+              {t(play.phase === "role_reveal" ? "games.readyProgress" : "games.voteProgress", {
+                ...play.voteProgress,
+              })}
+            </p>
+          ) : null}
+          {myCard ? (
+            <button
+              type="button"
+              className="gt-peek"
+              onPointerDown={() => {
+                if (!peeking) onPeek?.();
+                setPeeking(true);
+              }}
+              onPointerUp={() => setPeeking(false)}
+              onPointerLeave={() => setPeeking(false)}
+              onPointerCancel={() => setPeeking(false)}
+              onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                if (e.key === " " || e.key === "Enter") {
+                  e.preventDefault();
+                  setPeeking(true);
+                }
+              }}
+              onKeyUp={() => setPeeking(false)}
+              onBlur={() => setPeeking(false)}
+              aria-pressed={peeking}
+            >
+              <img src={GAME_CARD_BACK_URL} alt="" draggable={false} />
+              <span>{t("games.table.holdPeek")}</span>
+            </button>
+          ) : null}
+          <ul className="gt-feed" aria-live="polite">
+            {game.reports[locale] && over ? (
+              <li className="gt-bubble gt-bubble--report">{game.reports[locale]}</li>
+            ) : null}
+            {feed.map((item) => (
+              <li key={item.id} className="gt-bubble">
+                <span className="gt-bubble__who">{item.who}</span>
+                {item.text}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <ol className="gt-col gt-col--right" aria-label={t("games.playersTitle")}>
+          {right.map(seat)}
+        </ol>
+      </div>
+
+      <footer className="gt-actions">
+        {results.length > 0 ? (
+          <div className="game-result" role="status">
+            <strong>{t("games.newNoteTitle")}</strong>
+            {results.map((note) => (
+              <p key={note.id} className="game-result__line">
+                {noteText(note)}
+              </p>
+            ))}
+            <button type="button" className="party-btn party-btn--primary" onClick={() => setNotesBeforeAct(null)}>
+              {t("games.noteDismiss")}
+            </button>
+          </div>
+        ) : (
+          renderControls()
+        )}
+      </footer>
+
+      {peeking && myCard ? (
+        <div className="gt-peek-card" aria-hidden="true">
+          <img src={myCard.image} alt="" />
+          <strong>{myCard.title}</strong>
+          <span>{myCard.detail}</span>
+        </div>
+      ) : null}
+
+      {menuOpen ? (
+        <div className="gt-sheet" role="dialog" aria-modal="true" aria-label={t("games.table.menu")}>
+          <div className="gt-sheet__panel">
+            <div className="party-row party-row--between">
+              <h2 className="party-h2">{t("games.table.menu")}</h2>
+              <button type="button" className="party-btn" onClick={() => setMenuOpen(false)}>
+                {t("tutorial.close")}
+              </button>
+            </div>
+            {werewolf || me ? (
+              <button type="button" className="party-btn" onClick={() => setNotesOpen((o) => !o)} aria-expanded={notesOpen}>
+                📓 {t("games.table.notes")}
+              </button>
+            ) : null}
+            {notesOpen ? (
+              notes.length > 0 ? (
+                <ul className="party-list">
+                  {notes.map((note) => (
+                    <li key={note.id} className="party-list__item">
+                      <span>{noteText(note)}</span>
+                      <span className="party-badge">{t("games.roundBadge", { round: note.round })}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="party-muted">{t("games.noNotes")}</p>
+              )
+            ) : null}
+            {menu}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -7,7 +7,9 @@ import type { RoomBus } from "@app/useLiveRoom";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import type { SharedPlayer } from "@modules/music-player/useSharedPlayer";
 import { MissionsBoard, TriviaBoard } from "@modules/party-games/components/CasualBoards";
+import { GameEffectLayer } from "@modules/party-games/components/GameEffectLayer";
 import { GameStage } from "@modules/party-games/components/GameStage";
+import { useGameEffects } from "@modules/party-games/components/useGameEffects";
 import { FlipCountdown } from "@core/ui/FlipCountdown";
 import { useCountdown } from "@core/ui/useCountdown";
 import { CakeTimeEditor } from "@modules/countdown/CakeTimeEditor";
@@ -58,6 +60,7 @@ export function TvStagePage({
   const { data } = useGameSession(roomCode, bus, { audience: true });
   const game = data?.game ?? null;
   const side = data?.side ?? null;
+  const effect = useGameEffects(game, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const narration = game ? narrationFor(game) : null;
   const narrationText = narration ? t(narration.key, narration.params) : null;
   const narrator = useNarrator(narrationText, locale);
@@ -150,6 +153,7 @@ export function TvStagePage({
       ref={stageRef}
       className={`party-container tv-stage ${presenting ? "tv-stage--presenting" : ""}`}
     >
+      <GameEffectLayer locale={locale} effect={effect} />
       {presenting ? (
         <TvPresentation
           locale={locale}

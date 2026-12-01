@@ -13,6 +13,7 @@ import { OidcHttpClient } from "./features/auth/infrastructure/oidcHttpClient.js
 import { SqliteAuthStore } from "./features/auth/infrastructure/sqliteAuthStore.js";
 import { createAuthMiddleware, registerAuthRoutes } from "./features/auth/interface/httpRoutes.js";
 import { injectShareHead, previewLocale, renderShareHead } from "./features/invitations/domain/shareCard.js";
+import type { EnvFactory } from "./features/party-games/application/partyGameService.js";
 import { AccessService } from "./features/access/application/accessService.js";
 import { registerAccessGuard, registerAccessRoutes } from "./features/access/interface/httpRoutes.js";
 import { InvitationService } from "./features/invitations/application/invitationService.js";
@@ -52,6 +53,8 @@ export interface AppDependencies {
   ttsPort?: LocalTtsPort | undefined;
   analystPort?: LocalAnalystPort | undefined;
   staticDir?: string | undefined;
+  /** Clock and dice of the games; tests use it to skip waiting. */
+  gameEnv?: EnvFactory | undefined;
 }
 
 export interface BuiltApp {
@@ -137,7 +140,8 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     settingsStore,
     realtimeHub,
     aiHostService,
-    () => loadGameContent()
+    () => loadGameContent(),
+    deps.gameEnv
   );
   const gameSweep = setInterval(() => partyGameService.sweep(), 1000);
   gameSweep.unref();
