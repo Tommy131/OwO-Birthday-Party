@@ -32,10 +32,12 @@ import {
   advanceUndercover,
   applyUndercoverAction,
   createUndercover,
+  currentSpeakerId,
   type UndercoverState,
   type WordPair,
 } from "./undercover.js";
 import {
+  actorsFor,
   advanceWerewolf,
   applyWerewolfAction,
   createWerewolf,
@@ -226,6 +228,53 @@ export function applyEngineAction(
       return applyMissionsAction(engine, actorId, action, env.now);
     case "trivia":
       return applyTriviaAction(engine, actorId, action);
+  }
+}
+
+/**
+ * The players the match is waiting for right now. A phase that waits on somebody who has left
+ * (closed the browser, lost the connection) would never end, so the server skips them.
+ * Missions never block: they have no phase that waits for a particular player.
+ */
+export function awaitedPlayers(engine: EngineState): string[] {
+  switch (engine.kind) {
+    case "werewolf": {
+      const actors = actorsFor(engine).map((p) => p.userId);
+      switch (engine.phase) {
+        case "role_reveal":
+          return actors.filter((id) => !engine.readyIds.includes(id));
+        case "night_wolf":
+          return actors.filter((id) => !(id in engine.wolfVotes));
+        case "day_vote":
+          return actors.filter((id) => !(id in engine.dayVotes));
+        default:
+          return actors;
+      }
+    }
+    case "undercover": {
+      const alive = engine.players.filter((p) => p.alive);
+      switch (engine.phase) {
+        case "peek":
+          return alive.filter((p) => !p.seen).map((p) => p.userId);
+        case "clue": {
+          const speaker = currentSpeakerId(engine);
+          return speaker ? [speaker] : [];
+        }
+        case "vote":
+          return alive.filter((p) => !engine.votes[p.userId]).map((p) => p.userId);
+        default:
+          return [];
+      }
+    }
+    case "trivia": {
+      const question = engine.questions[engine.index];
+      if (engine.phase !== "question" || !question) return [];
+      return engine.players
+        .filter((p) => engine.answers[p.userId]?.[question.id] === undefined)
+        .map((p) => p.userId);
+    }
+    case "missions":
+      return [];
   }
 }
 

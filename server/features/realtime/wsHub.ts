@@ -137,6 +137,13 @@ export class RealtimeHub {
     }
   }
 
+  /** The user signed out: no tab of theirs may stay connected (and count as present). */
+  disconnectEverywhere(userId: string): void {
+    for (const roomMap of this.rooms.values()) {
+      for (const ws of roomMap.get(userId) ?? []) ws.close(4001, "Signed out");
+    }
+  }
+
   private announcePresence(roomCode: string): void {
     this.broadcastPublic(roomCode, {
       type: "room.presence",

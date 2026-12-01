@@ -68,6 +68,7 @@ export interface BuiltApp {
   realtimeHub: RealtimeHub;
   lifecycle: LifecycleManager;
   aiHostService: AiHostService;
+  partyGameService: PartyGameService;
 }
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -232,7 +233,9 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   registerAccessRoutes(fastify, accessService, authMiddleware);
   registerSetupRoutes(fastify, setupService, authMiddleware);
   registerCountdownRoutes(fastify, settingsStore, authMiddleware, realtimeHub);
-  registerAuthRoutes(fastify, config, oidcService, authMiddleware);
+  registerAuthRoutes(fastify, config, oidcService, authMiddleware, (userId) =>
+    realtimeHub.disconnectEverywhere(userId)
+  );
   registerInvitationRoutes(fastify, invitationService, authMiddleware, geocodingPort);
   registerRoomRoutes(fastify, roomService, authMiddleware, realtimeHub, settingsStore, {
     onClosed: (room) => partyGameService.releaseRoom(room.id),
@@ -315,5 +318,6 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     realtimeHub,
     lifecycle,
     aiHostService,
+    partyGameService,
   };
 }

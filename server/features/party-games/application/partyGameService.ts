@@ -21,6 +21,7 @@ import type { ActionError, EngineEnv } from "../domain/common.js";
 import {
   advanceEngine,
   applyEngineAction,
+  awaitedPlayers,
   leaveSeat,
   openLobby,
   playerLimits,
@@ -61,6 +62,12 @@ export interface MissionEvidencePort {
   evidenceFor(roomId: string): MissionEvidence;
 }
 
+/**
+ * How long a player may be gone (no open connection in the room) before the match stops waiting
+ * for them. Long enough to survive a tunnel, a phone call or switching apps.
+ */
+export const ABSENT_GRACE_MS = 30_000;
+
 const RNG_RANGE = 2 ** 31;
 const MAX_ACTIVE_GAMES_PER_ROOM = 6;
 
@@ -88,6 +95,9 @@ function gameError(reason: string, status: 400 | 403 | 404 | 409) {
 }
 
 export class PartyGameService {
+  /** `roomId:userId` → when the player was first seen without a connection. */
+  private readonly offlineSince = new Map<string, number>();
+
   constructor(
     private readonly gameStore: SqliteGameStore,
     private readonly roomStore: SqliteRoomStore,
@@ -96,7 +106,8 @@ export class PartyGameService {
     private readonly aiHostService: AiHostService,
     private readonly loadContent: () => GameContent,
     private readonly createEnv: EnvFactory = systemEnv,
-    private readonly evidencePort: MissionEvidencePort | null = null
+    private readonly evidencePort: MissionEvidencePort | null = null,
+    private readonly absentGraceMs: number = ABSENT_GRACE_MS
   ) {}
 
   private controlPolicy(): GameControlPolicy {
@@ -501,10 +512,15 @@ export class PartyGameService {
     this.gameStore.deleteRoom(roomId);
   }
 
-  /** Advances phases whose time ran out: discussions, clues, and night roles nobody can play. */
+  /**
+   * Advances phases whose time ran out (discussions, clues, night roles nobody can play) and
+   * phases that only wait for players who have left the room.
+   */
   sweep(): void {
-    for (const { roomId, roomCode, session } of this.gameStore.listActive()) {
-      const env = this.createEnv();
+    const env = this.createEnv();
+    const active = this.gameStore.listActive();
+    this.trackPresence(active, env.now);
+    for (const { roomId, roomCode, session } of active) {
       const engine = session.engine;
       if (engine?.kind === "missions") {
         // Countdowns that ran out complete here; photo tags are also picked up on every tick.
@@ -514,8 +530,44 @@ export class PartyGameService {
       }
       if (engine?.autoAdvanceAt && engine.autoAdvanceAt <= env.now) {
         this.commitEngine(roomId, roomCode, session, withEngine(session, advanceEngine(engine, env)));
+        continue;
+      }
+      if (engine && this.onlyAbsentPlayersAreAwaited(roomId, engine, env.now)) {
+        // Skipping is what the host's "skip" button does: whoever has not acted simply does not.
+        this.commitEngine(roomId, roomCode, session, withEngine(session, advanceEngine(engine, env)));
       }
     }
+  }
+
+  /** Remembers since when each seated player has had no connection to their room. */
+  private trackPresence(
+    active: ReadonlyArray<{ roomId: string; roomCode: string; session: GameSession }>,
+    now: number
+  ): void {
+    const seen = new Set<string>();
+    for (const { roomId, roomCode, session } of active) {
+      const online = new Set(this.realtimeHub.onlineUsers(roomCode));
+      for (const seat of session.seats) {
+        const key = `${roomId}:${seat.userId}`;
+        seen.add(key);
+        if (online.has(seat.userId)) this.offlineSince.delete(key);
+        else if (!this.offlineSince.has(key)) this.offlineSince.set(key, now);
+      }
+    }
+    for (const key of this.offlineSince.keys()) {
+      if (!seen.has(key)) this.offlineSince.delete(key);
+    }
+  }
+
+  private onlyAbsentPlayersAreAwaited(roomId: string, engine: EngineState, now: number): boolean {
+    const awaited = awaitedPlayers(engine);
+    return (
+      awaited.length > 0 &&
+      awaited.every((userId) => {
+        const since = this.offlineSince.get(`${roomId}:${userId}`);
+        return since !== undefined && now - since >= this.absentGraceMs;
+      })
+    );
   }
 
   async generateReport(

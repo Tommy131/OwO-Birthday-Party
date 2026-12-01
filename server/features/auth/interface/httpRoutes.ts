@@ -67,7 +67,8 @@ export function registerAuthRoutes(
   app: FastifyInstance,
   config: AppConfig,
   oidcService: OidcService,
-  auth: AuthMiddleware
+  auth: AuthMiddleware,
+  onSignedOut: (userId: string) => void = () => undefined
 ): void {
   const isSecureCookie =
     config.nodeEnv === "production" || config.appBaseUrl.startsWith("https://");
@@ -162,7 +163,10 @@ export function registerAuthRoutes(
 
   app.post("/api/auth/logout", async (request, reply) => {
     const cookies = parseCookieHeader(request.headers.cookie);
+    const signedOut = auth.resolveUserFromCookieHeader(request.headers.cookie);
     const { postLogoutUrl } = await oidcService.logout(cookies[config.sessionCookieName]);
+    // Open tabs of this user must not keep counting as present in a game.
+    if (signedOut) onSignedOut(signedOut.id);
     reply.header(
       "Set-Cookie",
       serializeCookie(config.sessionCookieName, "", {
