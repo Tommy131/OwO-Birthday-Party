@@ -27,6 +27,8 @@ import { useOpenLobby } from "@app/useOpenLobby";
 import { useWakeCue } from "@app/useWakeCue";
 import { AccessNotice } from "@modules/access/AccessNotice";
 import { TvAccessPanel } from "@modules/access/TvAccessPanel";
+import { FeedbackPage } from "@modules/feedback/FeedbackPage";
+import { HostFeedbackPanel } from "@modules/feedback/HostFeedbackPanel";
 import { HostInvitationsPanel } from "@modules/invitations/HostInvitationsPanel";
 import { InvitationPage } from "@modules/invitations/InvitationPage";
 import { GlobalMusicDock } from "@modules/music-player/GlobalMusicDock";
@@ -268,6 +270,14 @@ export function App() {
           />
           <TvAccessPanel locale={locale} />
         </>
+      );
+    }
+
+    if (activeModule === "feedback" && user) {
+      return user.role === "host" ? (
+        <HostFeedbackPanel locale={locale} />
+      ) : (
+        <FeedbackPage locale={locale} />
       );
     }
 

@@ -6,7 +6,8 @@ export type ModuleId =
   | "settings"
   | "photo-wall"
   | "party-games"
-  | "tv-stage";
+  | "tv-stage"
+  | "feedback";
 
 export interface PartyModuleDescriptor {
   id: ModuleId;
@@ -46,6 +47,14 @@ const REGISTERED_MODULES: PartyModuleDescriptor[] = [
     id: "tv-stage",
     navLabelKey: "nav.tvStage",
     milestone: "M2",
+    status: "active",
+    allowedRoles: ["host", "guest"],
+    requiresAuth: true,
+  },
+  {
+    id: "feedback",
+    navLabelKey: "nav.feedback",
+    milestone: "M3",
     status: "active",
     allowedRoles: ["host", "guest"],
     requiresAuth: true,

@@ -25,6 +25,10 @@ import { PartyGameService } from "./features/party-games/application/partyGameSe
 import { loadGameContent } from "./features/party-games/infrastructure/gameContentLoader.js";
 import { SqliteGameStore } from "./features/party-games/infrastructure/sqliteGameStore.js";
 import { registerPartyGameRoutes } from "./features/party-games/interface/httpRoutes.js";
+import { FeedbackService } from "./features/feedback/application/feedbackService.js";
+import { loadFeedbackQuestions } from "./features/feedback/infrastructure/questionLoader.js";
+import { SqliteFeedbackStore } from "./features/feedback/infrastructure/sqliteFeedbackStore.js";
+import { registerFeedbackRoutes } from "./features/feedback/interface/httpRoutes.js";
 import { PhotoWallService } from "./features/photo-wall/application/photoWallService.js";
 import { SqlitePhotoStore } from "./features/photo-wall/infrastructure/sqlitePhotoStore.js";
 import { registerPhotoWallRoutes } from "./features/photo-wall/interface/httpRoutes.js";
@@ -225,6 +229,11 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     onClosed: (room) => partyGameService.releaseRoom(room.id),
     onMemberRemoved: (room, userId) => partyGameService.releaseMember(room.id, room.code, userId),
   });
+  registerFeedbackRoutes(
+    fastify,
+    new FeedbackService(new SqliteFeedbackStore(db), settingsStore, loadFeedbackQuestions()),
+    authMiddleware
+  );
   registerPhotoWallRoutes(fastify, photoWallService, authMiddleware);
   registerPartyGameRoutes(fastify, partyGameService, authMiddleware);
   registerPartyPlayerRoutes(fastify, config, partyPlayerService, authMiddleware);

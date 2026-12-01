@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "questions": [
+    { "id": "overall", "type": "rating", "required": true },
+    {
+      "id": "favorite",
+      "type": "single",
+      "required": true,
+      "options": ["dinner", "games", "photoWall", "music", "atmosphere", "other"]
+    },
+    {
+      "id": "food",
+      "type": "single",
+      "required": true,
+      "dinnerOnly": true,
+      "options": ["great", "okay", "notReally"]
+    },
+    { "id": "foodNote", "type": "text", "required": false, "dinnerOnly": true, "maxLength": 300 },
+    { "id": "games", "type": "rating", "required": false },
+    { "id": "again", "type": "single", "required": true, "options": ["definitely", "maybe", "unsure"] },
+    {
+      "id": "improve",
+      "type": "multi",
+      "required": false,
+      "options": ["schedule", "food", "gameRules", "venue", "sound", "other"]
+    },
+    { "id": "comment", "type": "text", "required": false, "maxLength": 1000 }
+  ]
+}

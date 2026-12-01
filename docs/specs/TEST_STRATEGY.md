@@ -19,6 +19,7 @@
 |---|---|---|---|
 | OIDC / Session | FR-1, NFR-3 | `tests/unit/auth/pkceAndSession.test.ts`、`tests/integration/auth/oidcAndRbac.test.ts` | PKCE、Cookie 签名、`state` 重放拒绝、RBAC |
 | 密钥卫生 | NFR-3 | `tests/unit/security/secretHygiene.test.ts` | 跟踪文件无真实凭据 |
+| 派对反馈 | FR-11 | `tests/unit/feedback/`、`tests/integration/feedback/` | 题目校验、games_only 跳过食物题、未开放/未出席 403、匿名不泄露姓名、汇总仅 Host |
 | 首次部署与开房策略 | FR-9, FR-4 | `tests/integration/setup/setupAndRoomPolicy.test.ts` | 向导锁定、权限切换 |
 | 房间与实时 | FR-4, NFR-2/3 | `tests/integration/rooms/currentRoom.test.ts`、`tests/integration/realtime/wsIsolation.test.ts` | 当前房间选择、成员校验、移除、在线名单、Origin、私有通道隔离 |
 | 照片墙 | FR-3, NFR-3 | `tests/integration/photo-wall/*.test.ts`、`tests/unit/photo-wall/*.test.ts` | 手机原图尺寸、魔数、删除权限、限流、翻译如实 |

@@ -58,6 +58,20 @@ export class SqliteSettingsStore {
       .run(cakeTimeUtc);
   }
 
+  /** Whether guests may send their feedback on the party. */
+  getFeedbackOpen(): boolean {
+    const row = this.db.prepare("SELECT feedback_open FROM system_settings WHERE id = 1").get() as
+      | { feedback_open: number | null }
+      | undefined;
+    return row?.feedback_open === 1;
+  }
+
+  setFeedbackOpen(open: boolean): void {
+    this.db
+      .prepare("UPDATE system_settings SET feedback_open = ? WHERE id = 1")
+      .run(open ? 1 : 0);
+  }
+
   /** Guests (besides the hosts) who may use the shared living-room screen. */
   getTvUserIds(): string[] {
     const row = this.db.prepare("SELECT tv_user_ids FROM system_settings WHERE id = 1").get() as

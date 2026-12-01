@@ -248,6 +248,18 @@ export function migrateDatabase(db: DatabaseSync): void {
       updated_at TEXT NOT NULL
     );
 
+    -- One answer sheet per guest and party; answers are validated against data/feedback.
+    CREATE TABLE IF NOT EXISTS feedback_responses (
+      id TEXT PRIMARY KEY,
+      invitation_id TEXT NOT NULL REFERENCES invitations(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      anonymous INTEGER NOT NULL DEFAULT 0,
+      answers_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE (invitation_id, user_id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_rsvps_invitation_id ON rsvps(invitation_id);
     CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
@@ -272,6 +284,8 @@ export function migrateDatabase(db: DatabaseSync): void {
   ensureColumn(db, "invitations", "location_i18n", "TEXT");
   // v11: who may use the living-room screen besides the hosts
   ensureColumn(db, "system_settings", "tv_user_ids", "TEXT");
+  // v12: the host opens the feedback form after the party
+  ensureColumn(db, "system_settings", "feedback_open", "INTEGER NOT NULL DEFAULT 0");
 
   removePlaceholderTranslations(db);
 

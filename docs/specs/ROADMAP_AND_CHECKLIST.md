@@ -50,6 +50,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | P2-1 | M4 | 已完成 | **大屏生日祝福弹幕与切蛋糕倒计时庆典** | FR-7 | `src/modules/tv-stage/`, `server/features/photo-wall/` | 倒计时归零或触发庆典展示生日横幅，支持实时弹幕持久化 |
 | P2-2 | M5 | 已完成 | **发布产物 SHA-256 校验与 SQLite 备份恢复演练** | NFR-2, NFR-3 | `scripts/release_verify.mjs` | 校验 `dist`/`dist-server` 清单并完成临时库 `VACUUM INTO` + `integrity_check` |
+| P2-4 | M5 | 已完成 | **派对反馈板块**：固定四语问答 + 最满意环节 / 吃得习惯吗 + 可选留言，可匿名，Host 手动开放并查看汇总 | FR-11 | `server/features/feedback/`, `src/modules/feedback/`, `data/feedback/` | 仅确认出席者可提交；匿名在服务端隐藏姓名；汇总仅 Host 可见 |
 | P2-3 | M5 | 已完成 | **生产部署就绪配置（反代 / Docker / 上线自检脚本）与外置任务词库** | NFR-1, NFR-4 | `deploy/`, `scripts/preflight_check.mjs`, `data/games/` | `npm run preflight` 脱敏校验环境与游戏 JSON，反代模板含 HTTPS 与 `/ws` 转发 |
 
 ### v0.2.0 — 现场可用性修订（见 [ADR-0006](../adr/0006-current-party-room-and-authoritative-games.md)）
