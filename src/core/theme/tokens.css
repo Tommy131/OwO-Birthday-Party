@@ -43,10 +43,13 @@
   --color-warning: #b45309;
   --color-danger: #dc2626;
   --color-caution: #d97706;
-  --color-status-ok: #047857;
+  --color-status-ok: #065f46;
   --color-status-caution: #b45309;
   --color-status-critical: #c62828;
   --color-status-neutral: #475569;
+  --color-spotify: #117a37;
+  --color-on-spotify: #ffffff;
+  --color-spotify-soft: rgb(22 163 74 / 0.14);
 
   /* —— Alpha helpers —— */
   --color-primary-a10: color-mix(in srgb, var(--color-primary) 12%, transparent);
@@ -146,6 +149,7 @@
   --easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --easing-entrance: cubic-bezier(0, 0, 0.2, 1);
   --easing-exit: cubic-bezier(0.4, 0, 1, 1);
+  --easing-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* —— Elevation —— */
   --shadow-sm: 0 2px 6px rgb(15 23 42 / 0.08);
@@ -216,6 +220,9 @@
   --color-status-caution: #f59e0b;
   --color-status-critical: #f87171;
   --color-status-neutral: #94a3b8;
+  --color-spotify: #1db954;
+  --color-on-spotify: #041b0f;
+  --color-spotify-soft: rgb(29 185 84 / 0.18);
 
   --color-on-surface-a04: rgb(255 255 255 / 0.05);
   --color-on-surface-a08: rgb(255 255 255 / 0.09);

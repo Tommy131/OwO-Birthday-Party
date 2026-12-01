@@ -7,7 +7,12 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import type { SupportedLocale } from "@domain/types";
+import type {
+  SpotifyQueueItem,
+  SpotifySessionConfig,
+  SupportedLocale,
+  UserRole,
+} from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import {
   BUILTIN_PARTY_TRACKS,
@@ -21,6 +26,7 @@ import {
   type MusicTrack,
   type PlayMode,
 } from "@modules/music-player/domain/playlistLogic";
+import { SpotifyJukeboxPanel } from "@modules/music-player/components/SpotifyJukeboxPanel";
 import {
   deleteUploadedAudioBlob,
   loadSavedUrlTracks,
@@ -33,12 +39,51 @@ interface GlobalMusicDockProps {
   locale: SupportedLocale;
   disabled?: boolean | undefined;
   onPlayingChange?: ((playing: boolean) => void) | undefined;
+  roomCode?: string | null | undefined;
+  demoMode?: boolean | undefined;
+  currentUserId?: string | undefined;
+  currentUserRole?: UserRole | undefined;
+  spotifyQueue?: SpotifyQueueItem[] | undefined;
+  spotifySession?: SpotifySessionConfig | null | undefined;
+  lanOriginCandidates?: string[] | undefined;
+  customWebOrigin?: string | undefined;
+  onCustomWebOriginChange?: ((origin: string) => void) | undefined;
+  onBindSpotifySession?:
+    | ((input: { url: string; label?: string }) => Promise<{ ok: boolean; error?: string }>)
+    | undefined;
+  onClearSpotifySession?: (() => void) | undefined;
+  onAddSpotifyTrack?:
+    | ((input: {
+        url: string;
+        title?: string;
+        artist?: string;
+        note?: string;
+      }) => Promise<{ ok: boolean; error?: string }>)
+    | undefined;
+  onVoteSpotifyTrack?: ((itemId: string) => void) | undefined;
+  onRemoveSpotifyTrack?: ((itemId: string) => void) | undefined;
+  autoOpenSpotifySignal?: number | undefined;
 }
 
 export function GlobalMusicDock({
   locale,
   disabled = false,
   onPlayingChange,
+  roomCode = null,
+  demoMode = false,
+  currentUserId,
+  currentUserRole,
+  spotifyQueue = [],
+  spotifySession = null,
+  lanOriginCandidates = [],
+  customWebOrigin = "",
+  onCustomWebOriginChange,
+  onBindSpotifySession,
+  onClearSpotifySession,
+  onAddSpotifyTrack,
+  onVoteSpotifyTrack,
+  onRemoveSpotifyTrack,
+  autoOpenSpotifySignal = 0,
 }: GlobalMusicDockProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -56,6 +101,16 @@ export function GlobalMusicDock({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"local" | "spotify">("local");
+
+  const prevAutoSpotifyRef = useRef(0);
+  useEffect(() => {
+    if (autoOpenSpotifySignal > prevAutoSpotifyRef.current && !disabled) {
+      prevAutoSpotifyRef.current = autoOpenSpotifySignal;
+      setActiveTab("spotify");
+      setDrawerOpen(true);
+    }
+  }, [autoOpenSpotifySignal, disabled]);
 
   // Add by URL form state
   const [customTitle, setCustomTitle] = useState("");
@@ -334,6 +389,7 @@ export function GlobalMusicDock({
 
       {drawerOpen && !disabled ? (
         <section className="music-dock__drawer" aria-label={defaultLocalizer.t(locale, "music.playlistBtn")}>
+          <div className="music-sheet-handle" aria-hidden="true" />
           <div className="party-row" style={{ justifyContent: "space-between" }}>
             <div>
               <strong className="party-label">{defaultLocalizer.t(locale, "music.dockTitle")}</strong>
@@ -350,130 +406,176 @@ export function GlobalMusicDock({
             </button>
           </div>
 
-          <div className="music-seek-row">
-            <span className="party-mono" style={{ fontSize: "var(--font-size-caption)" }}>
-              {formatTimeSeconds(currentTime)}
-            </span>
-            <input
-              type="range"
-              className="music-seek-slider"
-              min={0}
-              max={duration > 0 ? duration : 100}
-              step={1}
-              value={Math.min(currentTime, duration > 0 ? duration : 100)}
-              aria-label={defaultLocalizer.t(locale, "music.seek")}
-              onChange={(e) => {
-                const val = Number(e.target.value);
-                setCurrentTime(val);
-                if (audioRef.current) {
-                  audioRef.current.currentTime = val;
-                }
-              }}
-            />
-            <span className="party-mono" style={{ fontSize: "var(--font-size-caption)" }}>
-              {formatTimeSeconds(duration)}
-            </span>
-            <button type="button" className="party-chip" onClick={cyclePlayMode}>
-              {modeLabel}
-            </button>
-          </div>
-
-          {/* Local Audio File Upload */}
-          <div className="music-upload-zone">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac"
-              multiple
-              hidden
-              onChange={(e) => void handleUploadFiles(e)}
-            />
+          <div className="music-dock__tabs" role="tablist" aria-label={defaultLocalizer.t(locale, "music.dockTitle")}>
             <button
               type="button"
-              className="party-btn party-btn--accent"
-              onClick={() => fileInputRef.current?.click()}
+              role="tab"
+              aria-selected={activeTab === "local"}
+              className={`party-chip ${activeTab === "local" ? "party-chip--active" : ""}`}
+              onClick={() => setActiveTab("local")}
             >
-              + {defaultLocalizer.t(locale, "music.uploadLocalBtn")}
+              {defaultLocalizer.t(locale, "spotify.localTab")} ({tracks.length})
             </button>
-            <span className="party-muted" style={{ fontSize: "var(--font-size-caption)" }}>
-              {defaultLocalizer.t(locale, "music.uploadHint")}
-            </span>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "spotify"}
+              className={`party-chip ${activeTab === "spotify" ? "party-chip--spotify" : ""}`}
+              onClick={() => setActiveTab("spotify")}
+            >
+              {defaultLocalizer.t(locale, "spotify.tabLabel")} ({spotifyQueue.length})
+            </button>
           </div>
 
-          {/* Add Audio URL Form */}
-          <form className="music-url-form" onSubmit={handleAddUrlTrack}>
-            <span className="party-label">{defaultLocalizer.t(locale, "music.addUrlTitle")}</span>
-            <div className="party-row">
-              <input
-                type="text"
-                className="party-input"
-                style={{ flex: "1 1 130px", minHeight: "40px" }}
-                placeholder={defaultLocalizer.t(locale, "music.trackTitlePlaceholder")}
-                value={customTitle}
-                onChange={(e) => setCustomTitle(e.target.value)}
-              />
-              <input
-                type="text"
-                className="party-input"
-                style={{ flex: "2 1 180px", minHeight: "40px" }}
-                placeholder={defaultLocalizer.t(locale, "music.trackUrlPlaceholder")}
-                value={customUrl}
-                onChange={(e) => setCustomUrl(e.target.value)}
-              />
-              <button
-                type="submit"
-                className="party-btn party-btn--primary"
-                style={{ minHeight: "40px" }}
-              >
-                {defaultLocalizer.t(locale, "music.addUrlBtn")}
-              </button>
-            </div>
-            {urlError ? (
-              <p className="party-banner party-banner--error" role="alert" style={{ padding: "6px 10px" }}>
-                {urlError}
-              </p>
-            ) : null}
-            {notice ? (
-              <p className="party-banner party-banner--success" role="status" style={{ padding: "6px 10px" }}>
-                {notice}
-              </p>
-            ) : null}
-          </form>
+          {activeTab === "spotify" ? (
+            <SpotifyJukeboxPanel
+              locale={locale}
+              roomCode={roomCode}
+              demoMode={demoMode}
+              queue={spotifyQueue}
+              spotifySession={spotifySession}
+              lanOriginCandidates={lanOriginCandidates}
+              customWebOrigin={customWebOrigin}
+              onCustomWebOriginChange={onCustomWebOriginChange}
+              currentUserId={currentUserId}
+              currentUserRole={currentUserRole}
+              onBindSpotifySession={onBindSpotifySession}
+              onClearSpotifySession={onClearSpotifySession}
+              onAddTrack={
+                onAddSpotifyTrack ??
+                (async () => ({ ok: false, error: defaultLocalizer.t(locale, "spotify.invalidUrl") }))
+              }
+              onVoteTrack={(itemId) => onVoteSpotifyTrack?.(itemId)}
+              onRemoveTrack={(itemId) => onRemoveSpotifyTrack?.(itemId)}
+            />
+          ) : (
+            <>
+              <div className="music-seek-row">
+                <span className="party-mono" style={{ fontSize: "var(--font-size-caption)" }}>
+                  {formatTimeSeconds(currentTime)}
+                </span>
+                <input
+                  type="range"
+                  className="music-seek-slider"
+                  min={0}
+                  max={duration > 0 ? duration : 100}
+                  step={1}
+                  value={Math.min(currentTime, duration > 0 ? duration : 100)}
+                  aria-label={defaultLocalizer.t(locale, "music.seek")}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setCurrentTime(val);
+                    if (audioRef.current) {
+                      audioRef.current.currentTime = val;
+                    }
+                  }}
+                />
+                <span className="party-mono" style={{ fontSize: "var(--font-size-caption)" }}>
+                  {formatTimeSeconds(duration)}
+                </span>
+                <button type="button" className="party-chip" onClick={cyclePlayMode}>
+                  {modeLabel}
+                </button>
+              </div>
 
-          {/* Track List */}
-          <ul className="music-track-list">
-            {tracks.map((track, idx) => {
-              const active = track.id === activeTrack?.id;
-              return (
-                <li
-                  key={track.id}
-                  className={`music-track-row ${active ? "music-track-row--active" : ""}`}
+              {/* Local Audio File Upload */}
+              <div className="music-upload-zone">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac"
+                  multiple
+                  hidden
+                  onChange={(e) => void handleUploadFiles(e)}
+                />
+                <button
+                  type="button"
+                  className="party-btn party-btn--accent"
+                  onClick={() => fileInputRef.current?.click()}
                 >
+                  + {defaultLocalizer.t(locale, "music.uploadLocalBtn")}
+                </button>
+                <span className="party-muted" style={{ fontSize: "var(--font-size-caption)" }}>
+                  {defaultLocalizer.t(locale, "music.uploadHint")}
+                </span>
+              </div>
+
+              {/* Add Audio URL Form */}
+              <form className="music-url-form" onSubmit={handleAddUrlTrack}>
+                <span className="party-label">{defaultLocalizer.t(locale, "music.addUrlTitle")}</span>
+                <div className="party-row">
+                  <input
+                    type="text"
+                    className="party-input"
+                    style={{ flex: "1 1 130px", minHeight: "40px" }}
+                    placeholder={defaultLocalizer.t(locale, "music.trackTitlePlaceholder")}
+                    value={customTitle}
+                    onChange={(e) => setCustomTitle(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    className="party-input"
+                    style={{ flex: "2 1 180px", minHeight: "40px" }}
+                    placeholder={defaultLocalizer.t(locale, "music.trackUrlPlaceholder")}
+                    value={customUrl}
+                    onChange={(e) => setCustomUrl(e.target.value)}
+                  />
                   <button
-                    type="button"
-                    className="music-track-row__btn"
-                    onClick={() => selectTrack(track.id, true)}
+                    type="submit"
+                    className="party-btn party-btn--primary"
+                    style={{ minHeight: "40px" }}
                   >
-                    <span className="party-mono" style={{ opacity: 0.7 }}>
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span className="music-track-row__title">{track.title}</span>
-                    <span className="party-badge party-mono">{sourceLabel(track.source)}</span>
+                    {defaultLocalizer.t(locale, "music.addUrlBtn")}
                   </button>
-                  {track.source !== "builtin" ? (
-                    <button
-                      type="button"
-                      className="party-chip"
-                      aria-label={defaultLocalizer.t(locale, "music.removeTrack")}
-                      onClick={() => handleRemoveTrack(track)}
+                </div>
+                {urlError ? (
+                  <p className="party-banner party-banner--error" role="alert" style={{ padding: "6px 10px" }}>
+                    {urlError}
+                  </p>
+                ) : null}
+                {notice ? (
+                  <p className="party-banner party-banner--success" role="status" style={{ padding: "6px 10px" }}>
+                    {notice}
+                  </p>
+                ) : null}
+              </form>
+
+              {/* Track List */}
+              <ul className="music-track-list">
+                {tracks.map((track, idx) => {
+                  const active = track.id === activeTrack?.id;
+                  return (
+                    <li
+                      key={track.id}
+                      className={`music-track-row ${active ? "music-track-row--active" : ""}`}
                     >
-                      ×
-                    </button>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+                      <button
+                        type="button"
+                        className="music-track-row__btn"
+                        onClick={() => selectTrack(track.id, true)}
+                      >
+                        <span className="party-mono" style={{ opacity: 0.7 }}>
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="music-track-row__title">{track.title}</span>
+                        <span className="party-badge party-mono">{sourceLabel(track.source)}</span>
+                      </button>
+                      {track.source !== "builtin" ? (
+                        <button
+                          type="button"
+                          className="party-chip"
+                          aria-label={defaultLocalizer.t(locale, "music.removeTrack")}
+                          onClick={() => handleRemoveTrack(track)}
+                        >
+                          ×
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </section>
       ) : null}
 
@@ -531,7 +633,7 @@ export function GlobalMusicDock({
             </button>
             <input
               type="range"
-              className="game-audio-slider"
+              className="game-audio-slider music-dock__volume"
               style={{ width: "76px" }}
               min={0}
               max={1}
@@ -542,9 +644,31 @@ export function GlobalMusicDock({
             />
             <button
               type="button"
-              className={`party-chip ${drawerOpen ? "party-chip--active" : ""}`}
-              aria-expanded={drawerOpen}
-              onClick={() => setDrawerOpen((o) => !o)}
+              className={`party-chip party-chip--spotify ${drawerOpen && activeTab === "spotify" ? "party-chip--active" : ""}`}
+              aria-expanded={drawerOpen && activeTab === "spotify"}
+              onClick={() => {
+                if (drawerOpen && activeTab === "spotify") {
+                  setDrawerOpen(false);
+                } else {
+                  setActiveTab("spotify");
+                  setDrawerOpen(true);
+                }
+              }}
+            >
+              {defaultLocalizer.t(locale, "spotify.dockBtn")}
+            </button>
+            <button
+              type="button"
+              className={`party-chip ${drawerOpen && activeTab === "local" ? "party-chip--active" : ""}`}
+              aria-expanded={drawerOpen && activeTab === "local"}
+              onClick={() => {
+                if (drawerOpen && activeTab === "local") {
+                  setDrawerOpen(false);
+                } else {
+                  setActiveTab("local");
+                  setDrawerOpen(true);
+                }
+              }}
             >
               {defaultLocalizer.t(locale, "music.playlistBtn")} ({tracks.length})
             </button>

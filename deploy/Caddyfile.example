@@ -1,0 +1,15 @@
+# Production reverse proxy example using Caddy (automatic TLS + WebSocket upgrade)
+# Replace party.example.com with your real domain pointing to this server.
+
+party.example.com {
+	encode gzip zstd
+
+	request_body {
+		max_size 15MB
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+	}
+}

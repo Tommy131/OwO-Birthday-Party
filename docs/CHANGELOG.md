@@ -10,9 +10,13 @@
   - OwO SSO（OIDC PKCE + `/oidc/callback` + BFF Session Cookie）与首次部署向导权限隔离（仅首位管理员 / 仅 Host 或全员开房策略）。
   - 多语生日邀请函与 OpenStreetMap（Nominatim 搜索补全 / 地图选点 / GPS 当前定位）及 XSS 安全净化富文本宿主留言。
   - M2 拍立得照片墙全端实现：严格魔数校验、`/api/media/:filename` 安全分发、自由拖拽坐标持久化、单人单类点击切换回应、弹幕及独立离线 HTML 纪念相册导出。
-  - M3 互动游戏厅全端状态机与隐私隔离：单局独占锁（409 冲突防护）、10 人狼人杀 / 8 人谁是卧底权威推进、WebSocket 私有底牌定向推送，配套写实立绘/卡背/场景背景与多轨 BGM/阶段音效。
+  - M3 互动游戏厅全端状态机与隐私隔离：单局独占锁（409 冲突防护）、10 人狼人杀 / 8 人谁是卧底权威推进、WebSocket 私有底牌与夜间唤醒定向推送（含仅 Host 可用上帝视角 RBAC），配套写实立绘/卡背/场景背景、多轨 BGM/阶段音效，以及 CosyVoice `POST /api/ai-host/speak` 服务端合成播报与浏览器语音自动降级。
+  - 外置可编辑多语破冰任务与快问快答词库（[missions.json](file:///d:/Workspace/independent-project/owo-birthday-party/data/games/missions.json)、[trivia.json](file:///d:/Workspace/independent-project/owo-birthday-party/data/games/trivia.json) 及 `GET /api/rooms/:code/game/catalog`），房主改 JSON 即刻生效。
+  - 前端全局房间 WebSocket 保活与断线指数退避重连（[useRoomRealtime.ts](file:///d:/Workspace/independent-project/owo-birthday-party/src/core/realtime/useRoomRealtime.ts)），支撑大厅、照片墙、游戏厅与大屏弹幕跨页面实时同步。
   - M4 友情破冰任务卡、寿星快问快答、AI 赛后高光战报与客厅大屏切蛋糕倒计时庆典。
-  - M5 全站「毛玻璃 × 工业风」设计系统、跨页持久化全局后台音乐播放器（支持本地音频文件与自定义 URL 添加）、`scripts/release_verify.mjs` 产物 SHA-256 校验清单与 SQLite WAL 备份恢复演练，以及 Playwright E2E 回归脚本。
+  - 手机端专项体验与开场视觉升级：新增非阻塞工业风全息脉冲入场动画及模块 3D 级联切换动效（[PartyIntroStage.tsx](file:///d:/Workspace/independent-project/owo-birthday-party/src/app/PartyIntroStage.tsx)），移动端（`< 650px`）采用紧凑粘性毛玻璃顶栏、悬浮胶囊底部图标导航栏与上拉半屏点歌抽屉。
+  - 新增 **Spotify 扫码点歌台**（SQLite Schema v6 + 实时 WS `spotify.queue.updated` / `spotify.session.updated` + oEmbed 曲目信息抓取 + 双模式二维码：默认生成真实公开 Spotify 链接与官方 Spotify Code 波纹条码以供手机与 Spotify App 直接扫码，支持绑定房主 Spotify Jam / 协作歌单链接及局域网 LAN IP 探测 `/api/network/lan-info` + 本地 `127.0.0.1` 回环地址提醒 + Spotify 内嵌播放器与客厅大屏扫码墙）。
+  - M5 全站「毛玻璃 × 工业风」设计系统、跨页持久化全局后台音乐播放器（支持本地音频文件与自定义 URL 添加）、`scripts/release_verify.mjs` 产物 SHA-256 校验清单与 SQLite WAL 备份恢复演练、`HOST`/`TRUST_PROXY` 生产反代模板（`deploy/`）、`scripts/preflight_check.mjs` 上线前检查脚本，以及 Playwright 桌面/移动端无障碍（WCAG AA）E2E 回归用例。
 
 ### 调整
 - 修复 OSM 选址演示与真实模式下显示「地图选定聚会点」占位文案的问题，改为返回并展示详细街道地址。

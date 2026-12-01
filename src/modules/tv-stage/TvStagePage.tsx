@@ -3,15 +3,22 @@ import type {
   DanmuMessage,
   LocalizedTextMap,
   PolaroidPhotoItem,
+  SpotifyQueueItem,
   SupportedLocale,
 } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 
 interface TvStagePageProps {
   locale: SupportedLocale;
   photos: PolaroidPhotoItem[];
   danmuList: DanmuMessage[];
   onSendDanmu: (text: string) => void;
+  spotifyQrUrl: string;
+  spotifyCodeUrl?: string | null | undefined;
+  spotifyQrLabel?: string | undefined;
+  spotifyQueue: SpotifyQueueItem[];
+  onOpenSpotifyJukebox?: (() => void) | undefined;
 }
 
 const SPOTLIGHT_CUE: LocalizedTextMap = {
@@ -26,6 +33,11 @@ export function TvStagePage({
   photos,
   danmuList,
   onSendDanmu,
+  spotifyQrUrl,
+  spotifyCodeUrl = null,
+  spotifyQrLabel,
+  spotifyQueue,
+  onOpenSpotifyJukebox,
 }: TvStagePageProps) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -176,6 +188,46 @@ export function TvStagePage({
           </form>
         </section>
       </div>
+
+      <section className="party-card party-card--highlight">
+        <div className="party-row" style={{ justifyContent: "space-between" }}>
+          <h2 className="party-h2">{defaultLocalizer.t(locale, "spotify.tvSectionTitle")}</h2>
+          <span className="party-badge party-badge--spotify">
+            {defaultLocalizer.t(locale, "spotify.queueCount", { count: spotifyQueue.length })}
+          </span>
+        </div>
+        <div className="tv-stage-grid">
+          <QrCodeCard
+            locale={locale}
+            url={spotifyQrUrl}
+            spotifyCodeUrl={spotifyCodeUrl}
+            titleOverride={spotifyQrLabel}
+            subtitleOverride={defaultLocalizer.t(locale, "spotify.nativeQrSubtitle")}
+            openExternalHref={spotifyQrUrl}
+            onOpenDirect={onOpenSpotifyJukebox}
+          />
+          <div className="party-field">
+            <h3 className="party-label">{defaultLocalizer.t(locale, "spotify.upNextTitle")}</h3>
+            {spotifyQueue.length === 0 ? (
+              <p className="party-muted">{defaultLocalizer.t(locale, "spotify.emptyQueue")}</p>
+            ) : (
+              <ul className="party-list">
+                {spotifyQueue.slice(0, 3).map((track, idx) => (
+                  <li key={track.id} className="party-list__item">
+                    <span>
+                      <strong className="party-mono">#{idx + 1}</strong> {track.title} —{" "}
+                      <span className="party-muted">{track.artist}</span>
+                    </span>
+                    <span className="party-badge party-badge--spotify">
+                      ▲ {track.voterIds.length}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

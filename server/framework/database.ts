@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -164,11 +164,39 @@ export function migrateDatabase(db: DatabaseSync): void {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS spotify_queue_items (
+      id TEXT PRIMARY KEY,
+      room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      spotify_type TEXT NOT NULL CHECK (spotify_type IN ('track', 'album', 'playlist')),
+      spotify_id TEXT NOT NULL,
+      spotify_url TEXT NOT NULL,
+      embed_url TEXT NOT NULL,
+      title TEXT NOT NULL,
+      artist TEXT NOT NULL,
+      thumbnail_url TEXT,
+      note TEXT NOT NULL DEFAULT '',
+      added_by_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      added_by_name TEXT NOT NULL,
+      votes_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS spotify_room_sessions (
+      room_id TEXT PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE,
+      session_url TEXT NOT NULL,
+      session_kind TEXT NOT NULL CHECK (session_kind IN ('jam', 'playlist', 'album', 'track')),
+      spotify_uri TEXT,
+      label TEXT NOT NULL DEFAULT '',
+      updated_by_name TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_rsvps_invitation_id ON rsvps(invitation_id);
     CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
     CREATE INDEX IF NOT EXISTS idx_photos_room_id ON photos(room_id);
     CREATE INDEX IF NOT EXISTS idx_danmu_room_id ON danmu_messages(room_id);
+    CREATE INDEX IF NOT EXISTS idx_spotify_queue_room_id ON spotify_queue_items(room_id);
   `);
 
   // Idempotent expand migration for existing invitations table

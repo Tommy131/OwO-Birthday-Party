@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "missions": [
+    {
+      "id": "mis-1",
+      "title": {
+        "en": "Four-Language Cheers",
+        "zh-CN": "跨语干杯挑战",
+        "de": "Vier-Sprachen-Prost",
+        "id": "Tantangan Bersulang 4 Bahasa"
+      },
+      "detail": {
+        "en": "Learn how to say 'Cheers!' from a friend whose native language differs from yours and snap a Polaroid together.",
+        "zh-CN": "找一位母语不同的朋友教你用他的语言说“干杯”，并一起拍一张拍立得！",
+        "de": "Lerne 'Prost!' in einer anderen Muttersprache eines Freundes und macht ein Polaroid.",
+        "id": "Pelajari kata 'Bersulang!' dalam bahasa teman lain dan foto Polaroid bareng."
+      },
+      "points": 20
+    },
+    {
+      "id": "mis-2",
+      "title": {
+        "en": "Secret Compliment Relay",
+        "zh-CN": "悄悄夸夸接力",
+        "de": "Geheime Kompliment-Kette",
+        "id": "Estafet Pujian Rahasia"
+      },
+      "detail": {
+        "en": "Write a birthday wish on someone else's Polaroid card in a language you just learned tonight.",
+        "zh-CN": "在某张拍立得背面，用今晚刚学会的一句外语写下生日祝福！",
+        "de": "Schreibe einen Geburtstagswunsch auf eine Polaroid-Rückseite in einer neuen Sprache.",
+        "id": "Tulis ucapan ulang tahun di balik kartu Polaroid dengan bahasa yang baru kamu pelajari."
+      },
+      "points": 25
+    },
+    {
+      "id": "mis-3",
+      "title": {
+        "en": "Birthday Host Fact Finder",
+        "zh-CN": "寿星小侦探",
+        "de": "Geburtstags-Detektiv",
+        "id": "Detektif Tuan Rumah"
+      },
+      "detail": {
+        "en": "Find out which city the birthday host wants to visit next and team up for Trivia!",
+        "zh-CN": "打听寿星今年最想去旅行的城市，组队冲刺快问快答冠军！",
+        "de": "Finde heraus, welche Stadt das Geburtstagskind als Nächstes besuchen möchte!",
+        "id": "Cari tahu kota mana yang paling ingin dikunjungi tuan rumah tahun ini!"
+      },
+      "points": 15
+    },
+    {
+      "id": "mis-4",
+      "title": {
+        "en": "Birthday Toast Snapshot",
+        "zh-CN": "生日举杯合影定格",
+        "de": "Geburtstags-Anstoß-Schnappschuss",
+        "id": "Foto Momen Bersulang Ulang Tahun"
+      },
+      "detail": {
+        "en": "Team up with at least two friends holding drinks, take a fun rooftop or living-room toast photo, and pin it to the Polaroid Wall.",
+        "zh-CN": "拉上至少两位端着饮品的朋友拍一张搞笑碰杯照，并上传钉到拍立得记忆墙！",
+        "de": "Stoßt mindestens zu dritt an, macht ein lustiges Gruppenfoto und pinnt es an die Polaroid-Wand.",
+        "id": "Ajak minimal dua teman untuk foto bersulang seru dan tempelkan ke Dinding Polaroid."
+      },
+      "points": 20
+    }
+  ]
+}

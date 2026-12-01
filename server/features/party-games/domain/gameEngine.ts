@@ -81,6 +81,21 @@ export interface ServerTriviaState {
   answersByUser: Record<string, Record<string, number>>;
 }
 
+export interface MissionCardRecord {
+  id: string;
+  title: Record<SupportedLocale, string>;
+  detail: Record<SupportedLocale, string>;
+  points: number;
+}
+
+export interface TriviaQuestionRecord {
+  id: string;
+  question: Record<SupportedLocale, string>;
+  options: Record<SupportedLocale, string[]>;
+  correctIndex: number;
+  funFact: Record<SupportedLocale, string>;
+}
+
 export type ServerGameState =
   | ServerWerewolfState
   | ServerUndercoverState
@@ -457,7 +472,8 @@ export function sanitizeGameStateForViewer(
   activeGame: GameKind | null,
   startedAt: string | null,
   rawState: ServerGameState | null,
-  viewerUserId: string
+  viewerUserId: string,
+  allowGodView = false
 ): SanitizedGameResponse {
   if (!activeGame || !rawState) {
     return {
@@ -471,7 +487,7 @@ export function sanitizeGameStateForViewer(
 
   if (rawState.kind === "werewolf") {
     const me = rawState.players.find((p) => p.userId === viewerUserId) ?? null;
-    const revealedAll = rawState.phase === "game_over";
+    const revealedAll = allowGodView || rawState.phase === "game_over";
     const maskedPlayers = rawState.players.map((p) => {
       const canSee = revealedAll || !p.alive || p.userId === viewerUserId;
       return canSee ? p : { ...p, role: "villager" as WerewolfRole };
@@ -484,9 +500,9 @@ export function sanitizeGameStateForViewer(
       state: {
         ...rawState,
         players: maskedPlayers,
-        currentGuardId: null,
-        currentWolfTargetId: null,
-        currentWitchPoisonTargetId: null,
+        currentGuardId: allowGodView ? rawState.currentGuardId : null,
+        currentWolfTargetId: allowGodView ? rawState.currentWolfTargetId : null,
+        currentWitchPoisonTargetId: allowGodView ? rawState.currentWitchPoisonTargetId : null,
         logs: rawState.logs.filter((l) => revealedAll || l.visibility === "public"),
       },
     };
@@ -494,22 +510,31 @@ export function sanitizeGameStateForViewer(
 
   if (rawState.kind === "undercover") {
     const me = rawState.players.find((p) => p.userId === viewerUserId) ?? null;
-    const revealedAll = rawState.phase === "game_over";
+    const revealedAll = allowGodView || rawState.phase === "game_over";
     const maskedPlayers = rawState.players.map((p) => {
       const canSee = revealedAll || !p.alive || p.userId === viewerUserId;
       return canSee ? p : { ...p, role: "civilian" as const };
     });
+    const myWord = me
+      ? me.role === "undercover"
+        ? rawState.wordPair.undercover
+        : rawState.wordPair.civilian
+      : null;
+    const redactedWord = { en: "•••", "zh-CN": "•••", de: "•••", id: "•••" };
     return {
       activeGame,
       startedAt,
       myPrivateRole: me?.role ?? null,
-      myPrivateWord: me
-        ? me.role === "undercover"
-          ? rawState.wordPair.undercover
-          : rawState.wordPair.civilian
-        : null,
+      myPrivateWord: myWord,
       state: {
         ...rawState,
+        wordPair: revealedAll
+          ? rawState.wordPair
+          : {
+              ...rawState.wordPair,
+              civilian: me?.role === "undercover" ? redactedWord : rawState.wordPair.civilian,
+              undercover: me?.role === "undercover" ? rawState.wordPair.undercover : redactedWord,
+            },
         players: maskedPlayers,
       },
     };

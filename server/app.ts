@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import Fastify, { type FastifyInstance } from "fastify";
@@ -30,6 +31,11 @@ import { registerRoomRoutes } from "./features/rooms/interface/httpRoutes.js";
 import { SetupService } from "./features/setup/application/setupService.js";
 import { SqliteSettingsStore } from "./features/setup/infrastructure/sqliteSettingsStore.js";
 import { registerSetupRoutes } from "./features/setup/interface/httpRoutes.js";
+import { SpotifyJukeboxService } from "./features/spotify-jukebox/application/spotifyJukeboxService.js";
+import type { SpotifyMetadataPort } from "./features/spotify-jukebox/domain/spotifyParser.js";
+import { SpotifyOembedClient } from "./features/spotify-jukebox/infrastructure/spotifyOembedClient.js";
+import { SqliteSpotifyStore } from "./features/spotify-jukebox/infrastructure/sqliteSpotifyStore.js";
+import { registerSpotifyJukeboxRoutes } from "./features/spotify-jukebox/interface/httpRoutes.js";
 import { loadConfig, type AppConfig } from "./framework/config.js";
 import { CURRENT_SCHEMA_VERSION, openDatabase } from "./framework/database.js";
 import { LifecycleManager } from "./framework/lifecycle.js";
@@ -43,6 +49,7 @@ export interface AppDependencies {
   geocodingPort?: GeocodingPort | undefined;
   ttsPort?: LocalTtsPort | undefined;
   analystPort?: LocalAnalystPort | undefined;
+  spotifyMetadataPort?: SpotifyMetadataPort | undefined;
   staticDir?: string | undefined;
 }
 
@@ -112,9 +119,18 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const photoWallService = new PhotoWallService(config, photoStore, roomStore, realtimeHub);
   const gameStore = new SqliteGameStore(db);
   const partyGameService = new PartyGameService(gameStore, roomStore, realtimeHub, aiHostService);
+  const spotifyStore = new SqliteSpotifyStore(db);
+  const spotifyMetadataPort = deps.spotifyMetadataPort ?? new SpotifyOembedClient(logger);
+  const spotifyJukeboxService = new SpotifyJukeboxService(
+    spotifyStore,
+    roomStore,
+    spotifyMetadataPort,
+    realtimeHub
+  );
 
   const fastify = Fastify({
     logger: false,
+    trustProxy: config.trustProxy,
     bodyLimit: Math.max(2 * 1024 * 1024, config.maxPhotoSizeMb * 1024 * 1024 * 2),
   });
   lifecycle.register({
@@ -150,12 +166,34 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     },
   }));
 
+  fastify.get("/api/network/lan-info", { preHandler: authMiddleware.requireAuth }, async () => {
+    const ifaces = os.networkInterfaces();
+    const portPart = config.port && config.port !== 80 && config.port !== 443 ? `:${config.port}` : "";
+    const lanOrigins: string[] = [];
+    for (const entries of Object.values(ifaces)) {
+      if (!entries) continue;
+      for (const info of entries) {
+        if (info.family === "IPv4" && !info.internal) {
+          lanOrigins.push(`http://${info.address}${portPart}`);
+        }
+      }
+    }
+    return {
+      ok: true,
+      data: {
+        lanOrigins,
+        publicServerUrl: config.publicServerUrl,
+      },
+    };
+  });
+
   registerSetupRoutes(fastify, setupService, authMiddleware);
   registerAuthRoutes(fastify, config, oidcService, authMiddleware);
   registerInvitationRoutes(fastify, invitationService, authMiddleware, geocodingPort);
   registerRoomRoutes(fastify, roomService, authMiddleware, realtimeHub, settingsStore);
   registerPhotoWallRoutes(fastify, photoWallService, authMiddleware);
   registerPartyGameRoutes(fastify, partyGameService, authMiddleware);
+  registerSpotifyJukeboxRoutes(fastify, spotifyJukeboxService, authMiddleware);
   registerAiHostRoutes(fastify, aiHostService, authMiddleware);
 
   realtimeHub.attachToServer(fastify.server, authMiddleware, roomService);

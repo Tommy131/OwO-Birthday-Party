@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type {
   AiServiceStatus,
   RoomCreationPolicy,
@@ -8,6 +8,7 @@ import type {
   UserProfile,
 } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import type { RoomWsState } from "@core/realtime/useRoomRealtime";
 import { apiFetch } from "@app/apiClient";
 
 interface PartyLobbyPageProps {
@@ -18,11 +19,12 @@ interface PartyLobbyPageProps {
   demoMode?: boolean | undefined;
   demoRoom?: RoomInfo | undefined;
   demoMembers?: RoomMember[] | undefined;
+  liveRoom?: RoomInfo | null | undefined;
+  liveMembers?: RoomMember[] | undefined;
+  liveWsState?: RoomWsState | undefined;
   onEnterDemoMode?: (() => void) | undefined;
   onRoomJoined?: ((room: RoomInfo, members: RoomMember[]) => void) | undefined;
 }
-
-type WsState = "disconnected" | "connecting" | "connected";
 
 export function PartyLobbyPage({
   locale,
@@ -32,13 +34,20 @@ export function PartyLobbyPage({
   demoMode = false,
   demoRoom,
   demoMembers,
+  liveRoom,
+  liveMembers,
+  liveWsState = "disconnected",
   onEnterDemoMode,
   onRoomJoined,
 }: PartyLobbyPageProps) {
   const [roomName, setRoomName] = useState("");
-  const [joinCode, setJoinCode] = useState(demoRoom?.code ?? "");
-  const [activeRoom, setActiveRoom] = useState<RoomInfo | null>(demoMode ? (demoRoom ?? null) : null);
-  const [members, setMembers] = useState<RoomMember[]>(demoMode ? (demoMembers ?? []) : []);
+  const [joinCode, setJoinCode] = useState((demoMode ? demoRoom?.code : liveRoom?.code) ?? "");
+  const [demoLocalRoom, setDemoLocalRoom] = useState<RoomInfo | null>(
+    demoMode ? (demoRoom ?? null) : null
+  );
+  const [demoLocalMembers, setDemoLocalMembers] = useState<RoomMember[]>(
+    demoMode ? (demoMembers ?? []) : []
+  );
   const [aiStatus, setAiStatus] = useState<AiServiceStatus | null>(
     demoMode
       ? {
@@ -47,9 +56,11 @@ export function PartyLobbyPage({
         }
       : null
   );
-  const [wsState, setWsState] = useState<WsState>(demoMode ? "connected" : "disconnected");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const wsRef = useRef<WebSocket | null>(null);
+
+  const activeRoom = demoMode ? demoLocalRoom : (liveRoom ?? null);
+  const members = demoMode ? demoLocalMembers : (liveMembers ?? []);
+  const wsState: RoomWsState = demoMode ? "connected" : liveWsState;
 
   useEffect(() => {
     if (!user || demoMode) {
@@ -62,56 +73,13 @@ export function PartyLobbyPage({
     });
   }, [user, demoMode]);
 
-  const connectRoomWs = useCallback((roomCode: string) => {
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
-    }
-    setWsState("connecting");
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(
-      `${proto}//${window.location.host}/ws?room=${encodeURIComponent(roomCode)}`
-    );
-    wsRef.current = ws;
-
-    ws.onopen = () => setWsState("connected");
-    ws.onclose = () => setWsState("disconnected");
-    ws.onerror = () => setWsState("disconnected");
-    ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(String(event.data)) as {
-          channel: "public" | "private";
-          type: string;
-          payload: { room?: RoomInfo; members?: RoomMember[] };
-        };
-        if (msg.channel === "public") {
-          if (msg.type === "room.snapshot" && msg.payload.room && msg.payload.members) {
-            setActiveRoom(msg.payload.room);
-            setMembers(msg.payload.members);
-            onRoomJoined?.(msg.payload.room, msg.payload.members);
-          } else if (msg.type === "room.members.updated" && msg.payload.members) {
-            setMembers(msg.payload.members);
-          }
-        }
-      } catch {
-        // ignore invalid frames
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      wsRef.current?.close();
-    };
-  }, []);
-
   const handleCreateRoom = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     const name = roomName.trim() || defaultLocalizer.t(locale, "lobby.roomNamePlaceholder");
     if (demoMode) {
       const code = "PARTY9";
-      setActiveRoom({
+      setDemoLocalRoom({
         id: `demo-room-${Date.now()}`,
         code,
         name,
@@ -120,7 +88,6 @@ export function PartyLobbyPage({
         createdAt: new Date().toISOString(),
       });
       setJoinCode(code);
-      setWsState("connected");
       return;
     }
     const res = await apiFetch<{ room: RoomInfo }>("/api/rooms", {
@@ -131,10 +98,8 @@ export function PartyLobbyPage({
       setErrorMsg(res.error.message);
       return;
     }
-    setActiveRoom(res.data.room);
     setJoinCode(res.data.room.code);
     onRoomJoined?.(res.data.room, []);
-    connectRoomWs(res.data.room.code);
   };
 
   const handleJoinRoom = async (e: FormEvent) => {
@@ -145,7 +110,7 @@ export function PartyLobbyPage({
       return;
     }
     if (demoMode) {
-      setActiveRoom({
+      setDemoLocalRoom({
         id: "demo-room-join",
         code,
         name: demoRoom?.name ?? `Room ${code}`,
@@ -153,8 +118,7 @@ export function PartyLobbyPage({
         status: "open",
         createdAt: new Date().toISOString(),
       });
-      setMembers(demoMembers ?? []);
-      setWsState("connected");
+      setDemoLocalMembers(demoMembers ?? []);
       return;
     }
     const res = await apiFetch<{ room: RoomInfo; members: RoomMember[] }>(
@@ -165,10 +129,7 @@ export function PartyLobbyPage({
       setErrorMsg(res.error.message);
       return;
     }
-    setActiveRoom(res.data.room);
-    setMembers(res.data.members);
     onRoomJoined?.(res.data.room, res.data.members);
-    connectRoomWs(res.data.room.code);
   };
 
   if (!user) {

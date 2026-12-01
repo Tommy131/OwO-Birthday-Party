@@ -5,11 +5,13 @@ import type { PartyGameService } from "../application/partyGameService.js";
 
 const startSchema = z.object({
   game: z.enum(["werewolf", "undercover", "missions", "trivia"]),
+  godView: z.boolean().optional(),
 });
 
 const stepSchema = z.object({
   targetUserId: z.string().optional(),
   clue: z.string().max(160).optional(),
+  godView: z.boolean().optional(),
 });
 
 const triviaSchema = z.object({
@@ -25,9 +27,18 @@ export function registerPartyGameRoutes(
   partyGameService: PartyGameService,
   auth: AuthMiddleware
 ): void {
+  app.get("/api/rooms/:code/game/catalog", { preHandler: auth.requireAuth }, async (request, reply) => {
+    const { code } = request.params as { code: string };
+    const res = partyGameService.getCatalog(request.authUser!, code);
+    if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
+    return reply.code(200).send({ ok: true, data: res.data });
+  });
+
   app.get("/api/rooms/:code/game", { preHandler: auth.requireAuth }, async (request, reply) => {
     const { code } = request.params as { code: string };
-    const res = partyGameService.getGameView(request.authUser!, code);
+    const query = (request.query ?? {}) as { godView?: string };
+    const godView = query.godView === "1" || query.godView === "true";
+    const res = partyGameService.getGameView(request.authUser!, code, godView);
     if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
     return reply.code(200).send({ ok: true, data: res.data });
   });
@@ -41,7 +52,12 @@ export function registerPartyGameRoutes(
         error: { code: "VALIDATION_ERROR", messageKey: "common.errorGeneric", message: "Invalid game selection" },
       });
     }
-    const res = partyGameService.startGame(request.authUser!, code, parsed.data.game);
+    const res = partyGameService.startGame(
+      request.authUser!,
+      code,
+      parsed.data.game,
+      parsed.data.godView ?? false
+    );
     if (!res.ok) return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
     return reply.code(201).send({ ok: true, data: res.data });
   });

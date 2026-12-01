@@ -17,9 +17,9 @@ async function main(): Promise<void> {
   process.once("SIGINT", () => handleSignal("SIGINT"));
   process.once("SIGTERM", () => handleSignal("SIGTERM"));
 
-  await built.fastify.listen({ port: config.port, host: "127.0.0.1" });
+  await built.fastify.listen({ port: config.port, host: config.host });
   logger.info("OwO-Birthday-Party server listening", {
-    url: `http://127.0.0.1:${config.port}`,
+    url: `http://${config.host}:${config.port}`,
     nodeEnv: config.nodeEnv,
   });
 }

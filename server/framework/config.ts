@@ -5,7 +5,9 @@ import { z } from "zod";
 import type { Logger } from "./logger.js";
 
 export interface AppConfig {
+  host: string;
   port: number;
+  trustProxy: boolean;
   appBaseUrl: string;
   publicServerUrl: string;
   nodeEnv: "development" | "test" | "production";
@@ -33,7 +35,9 @@ export interface AppConfig {
 }
 
 const envSchema = z.object({
+  HOST: z.string().trim().min(1).default("127.0.0.1"),
   PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+  TRUST_PROXY: z.string().default("false"),
   APP_BASE_URL: z.string().url().default("http://127.0.0.1:3000"),
   PUBLIC_SERVER_URL: z.string().url().default("http://127.0.0.1:3000"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -119,7 +123,9 @@ export function loadConfig(
   }
 
   const base: AppConfig = {
+    host: parsed.HOST,
     port: parsed.PORT,
+    trustProxy: parseBool(parsed.TRUST_PROXY),
     appBaseUrl: parsed.APP_BASE_URL.replace(/\/+$/, ""),
     publicServerUrl: parsed.PUBLIC_SERVER_URL.replace(/\/+$/, ""),
     nodeEnv: parsed.NODE_ENV,

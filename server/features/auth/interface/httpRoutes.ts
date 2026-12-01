@@ -69,7 +69,8 @@ export function registerAuthRoutes(
   oidcService: OidcService,
   auth: AuthMiddleware
 ): void {
-  const isProd = config.nodeEnv === "production";
+  const isSecureCookie =
+    config.nodeEnv === "production" || config.appBaseUrl.startsWith("https://");
 
   app.get("/api/auth/login", async (request, reply) => {
     const query = request.query as {
@@ -110,7 +111,7 @@ export function registerAuthRoutes(
         maxAgeSeconds: config.sessionTtlSeconds,
         httpOnly: true,
         sameSite: "Lax",
-        secure: isProd,
+        secure: isSecureCookie,
         path: "/",
       })
     );
@@ -162,7 +163,7 @@ export function registerAuthRoutes(
         maxAgeSeconds: 0,
         httpOnly: true,
         sameSite: "Lax",
-        secure: isProd,
+        secure: isSecureCookie,
         path: "/",
       })
     );

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RoomMember, SupportedLocale, UserProfile } from "@domain/types";
+import type {
+  MissionCardItem,
+  RoomMember,
+  SupportedLocale,
+  TriviaQuestionItem,
+  UserProfile,
+} from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
 import { apiFetch } from "@app/apiClient";
@@ -42,8 +48,24 @@ interface PartyGamesArenaPageProps {
   locale: SupportedLocale;
   user: UserProfile;
   members: RoomMember[];
+  demoMode?: boolean | undefined;
   externalMusicPlaying?: boolean | undefined;
   liveRoomCode?: string | null | undefined;
+  liveGameRevision?: number | undefined;
+  liveWakeSignal?: number | undefined;
+}
+
+interface ServerSanitizedGameData {
+  activeGame: GameKind | null;
+  startedAt: string | null;
+  myPrivateRole: string | null;
+  myPrivateWord: Record<SupportedLocale, string> | null;
+  state:
+    | (WerewolfGameState & { kind: "werewolf" })
+    | (UndercoverGameState & { kind: "undercover" })
+    | { kind: "missions"; claimedByUser: Record<string, string[]> }
+    | { kind: "trivia"; answersByUser: Record<string, Record<string, number>> }
+    | null;
 }
 
 function playGentleChime(): void {
@@ -78,23 +100,31 @@ export function PartyGamesArenaPage({
   locale,
   user,
   members,
+  demoMode = true,
   externalMusicPlaying = false,
   liveRoomCode,
+  liveGameRevision = 0,
+  liveWakeSignal = 0,
 }: PartyGamesArenaPageProps) {
+  const isLiveMode = !demoMode && Boolean(liveRoomCode);
+  const canUseGodView = demoMode || user.role === "host";
+
   const [session, setSession] = useState<ArenaSessionState>(() => createArenaSession());
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
 
-  // Autonomous engines
+  // Autonomous engines & live server sync
   const [wolfState, setWolfState] = useState<WerewolfGameState | null>(null);
   const [ucState, setUcState] = useState<UndercoverGameState | null>(null);
-  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [autoAdvance, setAutoAdvance] = useState(() => !(!demoMode && Boolean(liveRoomCode)));
   const [refereeGodView, setRefereeGodView] = useState(false);
   const [peeking, setPeeking] = useState(false);
   const [cuePulse, setCuePulse] = useState(false);
   const [cueBanner, setCueBanner] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
 
   // Audio BGM & SFX engine
   const audioEngineRef = useRef<GameAudioEngine | null>(null);
+  const narratorAudioRef = useRef<HTMLAudioElement | null>(null);
   const prevPhaseRef = useRef<string | null>(null);
   const [bgmPlaying, setBgmPlaying] = useState(false);
   const [bgmMuted, setBgmMuted] = useState(false);
@@ -107,6 +137,8 @@ export function PartyGamesArenaPage({
   const [battleReport, setBattleReport] = useState<string | null>(null);
 
   // Missions & Trivia
+  const [missionsCatalog, setMissionsCatalog] = useState<MissionCardItem[]>(DEMO_MISSIONS);
+  const [triviaCatalog, setTriviaCatalog] = useState<TriviaQuestionItem[]>(DEMO_TRIVIA);
   const [claimedMissions, setClaimedMissions] = useState<Record<string, boolean>>({});
   const [triviaAnswers, setTriviaAnswers] = useState<Record<string, number>>({});
 
@@ -152,6 +184,106 @@ export function PartyGamesArenaPage({
     }
   }, [externalMusicPlaying, bgmPlaying]);
 
+  const applyServerSnapshot = useCallback(
+    (data: ServerSanitizedGameData) => {
+      setSession({
+        activeGame: data.activeGame,
+        startedAt: data.startedAt,
+      });
+      if (!data.activeGame || !data.state) {
+        setWolfState(null);
+        setUcState(null);
+        return;
+      }
+      if (data.state.kind === "werewolf") {
+        const mappedPlayers = data.state.players.map((p) => ({
+          ...p,
+          isHuman: p.userId === user.id,
+          role:
+            p.userId === user.id && data.myPrivateRole
+              ? (data.myPrivateRole as WerewolfGameState["players"][number]["role"])
+              : p.role,
+        }));
+        setWolfState({ ...data.state, players: mappedPlayers });
+        setUcState(null);
+      } else if (data.state.kind === "undercover") {
+        const mappedPlayers = data.state.players.map((p) => ({
+          ...p,
+          isHuman: p.userId === user.id,
+          role:
+            p.userId === user.id && (data.myPrivateRole === "undercover" || data.myPrivateRole === "civilian")
+              ? data.myPrivateRole
+              : p.role,
+        }));
+        setUcState({ ...data.state, players: mappedPlayers });
+        setWolfState(null);
+      } else if (data.state.kind === "missions") {
+        const mine = data.state.claimedByUser[user.id] ?? [];
+        const nextMap: Record<string, boolean> = {};
+        for (const mId of mine) {
+          nextMap[mId] = true;
+        }
+        setClaimedMissions(nextMap);
+        setWolfState(null);
+        setUcState(null);
+      } else if (data.state.kind === "trivia") {
+        setTriviaAnswers(data.state.answersByUser[user.id] ?? {});
+        setWolfState(null);
+        setUcState(null);
+      }
+    },
+    [user.id]
+  );
+
+  // Load editable Missions & Trivia catalog from server in Live Room mode
+  useEffect(() => {
+    if (!isLiveMode || !liveRoomCode) {
+      setMissionsCatalog(DEMO_MISSIONS);
+      setTriviaCatalog(DEMO_TRIVIA);
+      return;
+    }
+    void apiFetch<{
+      missions: MissionCardItem[];
+      trivia: TriviaQuestionItem[];
+      undercoverWordCount: number;
+    }>(`/api/rooms/${encodeURIComponent(liveRoomCode)}/game/catalog`).then((res) => {
+      if (res.ok) {
+        if (res.data.missions.length > 0) setMissionsCatalog(res.data.missions);
+        if (res.data.trivia.length > 0) setTriviaCatalog(res.data.trivia);
+      }
+    });
+  }, [isLiveMode, liveRoomCode]);
+
+  // Sync authoritative game state from backend when in Live Room mode
+  useEffect(() => {
+    if (!isLiveMode || !liveRoomCode) {
+      return;
+    }
+    const godParam = refereeGodView && user.role === "host" ? "1" : "0";
+    void apiFetch<ServerSanitizedGameData>(
+      `/api/rooms/${encodeURIComponent(liveRoomCode)}/game?godView=${godParam}`
+    ).then((res) => {
+      if (res.ok) {
+        applyServerSnapshot(res.data);
+      }
+    });
+  }, [isLiveMode, liveRoomCode, liveGameRevision, refereeGodView, user.role, applyServerSnapshot]);
+
+  // Trigger haptic/audio wake cue automatically when server sends private wake event
+  const prevWakeSignalRef = useRef(liveWakeSignal);
+  useEffect(() => {
+    if (liveWakeSignal > prevWakeSignalRef.current) {
+      prevWakeSignalRef.current = liveWakeSignal;
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate([120, 60, 120]);
+      }
+      playGentleChime();
+      setCuePulse(true);
+      setCueBanner(true);
+      window.setTimeout(() => setCuePulse(false), 1200);
+    }
+  }, [liveWakeSignal]);
+
   // Trigger phase-transition SFX cleanly on real state advances
   useEffect(() => {
     const prev = prevPhaseRef.current;
@@ -163,6 +295,33 @@ export function PartyGamesArenaPage({
   }, [session.activeGame, activePhaseKey]);
 
   const handleLaunchGame = (game: GameKind) => {
+    setLiveError(null);
+    if (isLiveMode && liveRoomCode) {
+      if (!bgmMuted && !externalMusicPlaying) {
+        setBgmPlaying(true);
+        audioEngineRef.current?.unlockOnGesture();
+      }
+      void apiFetch<ServerSanitizedGameData>(
+        `/api/rooms/${encodeURIComponent(liveRoomCode)}/game/start`,
+        {
+          method: "POST",
+          body: JSON.stringify({ game, godView: refereeGodView && user.role === "host" }),
+        }
+      ).then((res) => {
+        if (!res.ok) {
+          setLiveError(res.error.message);
+          return;
+        }
+        setAutoAdvance(false);
+        setPeeking(false);
+        setSelectedVoteId("");
+        setBattleReport(null);
+        prevPhaseRef.current = null;
+        applyServerSnapshot(res.data);
+      });
+      return;
+    }
+
     const res = startArenaGame(session, game);
     if (!res.ok) {
       return;
@@ -198,6 +357,18 @@ export function PartyGamesArenaPage({
   };
 
   const handleConfirmEndGame = () => {
+    if (isLiveMode && liveRoomCode) {
+      void apiFetch<ServerSanitizedGameData>(
+        `/api/rooms/${encodeURIComponent(liveRoomCode)}/game/end`,
+        { method: "POST" }
+      ).then((res) => {
+        if (res.ok) {
+          applyServerSnapshot(res.data);
+        }
+        setConfirmEndOpen(false);
+      });
+      return;
+    }
     setSession(endArenaGame());
     setWolfState(null);
     setUcState(null);
@@ -215,6 +386,32 @@ export function PartyGamesArenaPage({
 
   const advanceActiveGame = useCallback(
     (overrideTargetId?: string) => {
+      if (isLiveMode && liveRoomCode) {
+        const target = overrideTargetId ?? (selectedVoteId || undefined);
+        const payload: { targetUserId?: string; clue?: string; godView?: boolean } = {
+          godView: refereeGodView && user.role === "host",
+        };
+        if (target) {
+          payload.targetUserId = target;
+        }
+        if (humanClue) {
+          payload.clue = humanClue;
+        }
+        void apiFetch<ServerSanitizedGameData>(
+          `/api/rooms/${encodeURIComponent(liveRoomCode)}/game/step`,
+          {
+            method: "POST",
+            body: JSON.stringify(payload),
+          }
+        ).then((res) => {
+          if (res.ok) {
+            applyServerSnapshot(res.data);
+            setSelectedVoteId("");
+          }
+        });
+        return;
+      }
+
       if (session.activeGame === "werewolf") {
         setWolfState((prev) =>
           prev && prev.phase !== "game_over"
@@ -237,7 +434,16 @@ export function PartyGamesArenaPage({
         setSelectedVoteId("");
       }
     },
-    [session.activeGame, humanClue, selectedVoteId]
+    [
+      isLiveMode,
+      liveRoomCode,
+      refereeGodView,
+      user.role,
+      applyServerSnapshot,
+      session.activeGame,
+      humanClue,
+      selectedVoteId,
+    ]
   );
 
   // Automatic progression loop when autoAdvance is enabled
@@ -270,18 +476,71 @@ export function PartyGamesArenaPage({
     window.setTimeout(() => setCuePulse(false), 1200);
   };
 
-  const speakLine = (text: string) => {
+  useEffect(() => {
+    return () => {
+      if (narratorAudioRef.current) {
+        narratorAudioRef.current.pause();
+        narratorAudioRef.current.src = "";
+        narratorAudioRef.current = null;
+      }
+    };
+  }, []);
+
+  const speakWithBrowserSpeech = (text: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       return;
     }
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = locale;
+      const speechLocaleMap: Record<SupportedLocale, string> = {
+        "zh-CN": "zh-CN",
+        de: "de-DE",
+        id: "id-ID",
+        en: "en-US",
+      };
+      utter.lang = speechLocaleMap[locale];
       window.speechSynthesis.speak(utter);
     } catch {
       // ignore speech errors
     }
+  };
+
+  const speakLine = async (text: string) => {
+    if (!text.trim()) {
+      return;
+    }
+    if (!isLiveMode) {
+      speakWithBrowserSpeech(text);
+      return;
+    }
+    const res = await apiFetch<{
+      mode: "cosyvoice-audio" | "browser-speech-fallback";
+      mimeType?: string;
+      audioBase64?: string;
+      fallbackText: string;
+      locale: SupportedLocale;
+    }>("/api/ai-host/speak", {
+      method: "POST",
+      body: JSON.stringify({ text, locale }),
+    });
+    if (res.ok && res.data.mode === "cosyvoice-audio" && res.data.audioBase64) {
+      try {
+        if (narratorAudioRef.current) {
+          narratorAudioRef.current.pause();
+          narratorAudioRef.current.src = "";
+        }
+        const audio = new Audio(
+          `data:${res.data.mimeType ?? "audio/wav"};base64,${res.data.audioBase64}`
+        );
+        narratorAudioRef.current = audio;
+        await audio.play();
+        return;
+      } catch {
+        // Auto-fallback to Web Speech API if browser blocks or fails base64 WAV playback
+      }
+    }
+    speakWithBrowserSpeech(text);
   };
 
   const handleGenerateBattleReport = async () => {
@@ -317,7 +576,7 @@ export function PartyGamesArenaPage({
     }
   };
 
-  const triviaScore = DEMO_TRIVIA.reduce((sum, q) => {
+  const triviaScore = triviaCatalog.reduce((sum, q) => {
     return sum + (triviaAnswers[q.id] === q.correctIndex ? 10 : 0);
   }, 0);
 
@@ -414,6 +673,11 @@ export function PartyGamesArenaPage({
         <section className="party-card party-card--highlight">
           <h1 className="party-h1">{defaultLocalizer.t(locale, "games.title")}</h1>
           <p className="party-muted">{defaultLocalizer.t(locale, "games.singleGameRule")}</p>
+          {liveError ? (
+            <p className="party-banner party-banner--error" role="alert">
+              {liveError}
+            </p>
+          ) : null}
         </section>
 
         {audioBar}
@@ -480,15 +744,17 @@ export function PartyGamesArenaPage({
                     ? defaultLocalizer.t(locale, "games.autoStepOn")
                     : defaultLocalizer.t(locale, "games.autoStepOff")}
                 </button>
-                <button
-                  type="button"
-                  className={`party-chip ${refereeGodView ? "party-chip--active" : ""}`}
-                  onClick={() => setRefereeGodView((g) => !g)}
-                >
-                  {refereeGodView
-                    ? defaultLocalizer.t(locale, "games.godViewOn")
-                    : defaultLocalizer.t(locale, "games.godViewOff")}
-                </button>
+                {canUseGodView ? (
+                  <button
+                    type="button"
+                    className={`party-chip ${refereeGodView ? "party-chip--active" : ""}`}
+                    onClick={() => setRefereeGodView((g) => !g)}
+                  >
+                    {refereeGodView
+                      ? defaultLocalizer.t(locale, "games.godViewOn")
+                      : defaultLocalizer.t(locale, "games.godViewOff")}
+                  </button>
+                ) : null}
               </>
             ) : null}
 
@@ -561,7 +827,7 @@ export function PartyGamesArenaPage({
                 <button
                   type="button"
                   className="party-btn"
-                  onClick={() => speakLine(defaultLocalizer.pick(wolfState.narratorLine, locale))}
+                  onClick={() => void speakLine(defaultLocalizer.pick(wolfState.narratorLine, locale))}
                 >
                   {defaultLocalizer.t(locale, "games.speakCue")}
                 </button>
@@ -915,7 +1181,7 @@ export function PartyGamesArenaPage({
             </div>
           </section>
           <div className="party-grid">
-            {DEMO_MISSIONS.map((mis) => {
+            {missionsCatalog.map((mis) => {
               const done = Boolean(claimedMissions[mis.id]);
               return (
                 <section key={mis.id} className="party-card">
@@ -925,9 +1191,18 @@ export function PartyGamesArenaPage({
                     <button
                       type="button"
                       className={`party-btn ${done ? "party-btn--accent" : "party-btn--primary"}`}
-                      onClick={() =>
-                        setClaimedMissions((prev) => ({ ...prev, [mis.id]: !prev[mis.id] }))
-                      }
+                      onClick={() => {
+                        if (isLiveMode && liveRoomCode) {
+                          void apiFetch<ServerSanitizedGameData>(
+                            `/api/rooms/${encodeURIComponent(liveRoomCode)}/game/missions/${encodeURIComponent(mis.id)}/toggle`,
+                            { method: "POST" }
+                          ).then((res) => {
+                            if (res.ok) applyServerSnapshot(res.data);
+                          });
+                          return;
+                        }
+                        setClaimedMissions((prev) => ({ ...prev, [mis.id]: !prev[mis.id] }));
+                      }}
                     >
                       {done
                         ? defaultLocalizer.t(locale, "games.missionDone")
@@ -957,7 +1232,7 @@ export function PartyGamesArenaPage({
               </p>
             </div>
           </section>
-          {DEMO_TRIVIA.map((q) => {
+          {triviaCatalog.map((q) => {
             const chosen = triviaAnswers[q.id];
             const options = q.options[locale] ?? q.options.en;
             return (
@@ -969,7 +1244,21 @@ export function PartyGamesArenaPage({
                       key={opt}
                       type="button"
                       className={`party-btn ${chosen === idx ? "party-btn--primary" : ""}`}
-                      onClick={() => setTriviaAnswers((prev) => ({ ...prev, [q.id]: idx }))}
+                      onClick={() => {
+                        if (isLiveMode && liveRoomCode) {
+                          void apiFetch<ServerSanitizedGameData>(
+                            `/api/rooms/${encodeURIComponent(liveRoomCode)}/game/trivia/${encodeURIComponent(q.id)}/answer`,
+                            {
+                              method: "POST",
+                              body: JSON.stringify({ optionIndex: idx }),
+                            }
+                          ).then((res) => {
+                            if (res.ok) applyServerSnapshot(res.data);
+                          });
+                          return;
+                        }
+                        setTriviaAnswers((prev) => ({ ...prev, [q.id]: idx }));
+                      }}
                     >
                       {opt}
                     </button>

@@ -1,0 +1,17 @@
+services:
+  owo-birthday-party:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: owo-birthday-party
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      HOST: "0.0.0.0"
+      TRUST_PROXY: "true"
+      NODE_ENV: "production"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ../data/runtime:/app/data/runtime

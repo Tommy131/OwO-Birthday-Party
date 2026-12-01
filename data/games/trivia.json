@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "questions": [
+    {
+      "id": "triv-1",
+      "question": {
+        "en": "Which late-night snack does the birthday host never say no to?",
+        "zh-CN": "寿星无论几点都绝对不会拒绝的夜宵是什么？",
+        "de": "Zu welchem Mitternachtssnack sagt das Geburtstagskind niemals Nein?",
+        "id": "Camilan tengah malam apa yang tidak pernah ditolak tuan rumah?"
+      },
+      "options": {
+        "en": ["Bubble Tea & Fries", "Cold Salad", "Plain Oatmeal", "Celery Juice"],
+        "zh-CN": ["珍珠奶茶配炸鸡", "冰镇纯沙拉", "白水燕麦片", "西芹汁"],
+        "de": ["Bubble Tea & Pommes", "Kalter Salat", "Haferbrei", "Selleriesaft"],
+        "id": ["Boba & Kentang Goreng", "Salad Dingin", "Oatmeal Tawar", "Jus Seledri"]
+      },
+      "correctIndex": 0,
+      "funFact": {
+        "en": "100% accurate — especially after a 40-minute Werewolf round!",
+        "zh-CN": "完全正确！尤其在玩完一局 40 分钟狼人杀之后！",
+        "de": "Volltreffer — besonders nach einer langen Werwolf-Runde!",
+        "id": "Benar sekali — apalagi setelah satu ronde panjang Werewolf!"
+      }
+    },
+    {
+      "id": "triv-2",
+      "question": {
+        "en": "How many native languages are spoken at tonight's party table?",
+        "zh-CN": "今晚聚会现场朋友们一共覆盖了几种主要语言？",
+        "de": "Wie viele Sprachen sind heute Abend am Partytisch vertreten?",
+        "id": "Ada berapa bahasa utama yang digunakan teman-teman di pesta malam ini?"
+      },
+      "options": {
+        "en": ["2 languages", "3 languages", "4 languages (DE/EN/ZH/ID)", "1 language"],
+        "zh-CN": ["2 种语言", "3 种语言", "4 种语言（德/英/中/印尼）", "1 种语言"],
+        "de": ["2 Sprachen", "3 Sprachen", "4 Sprachen (DE/EN/ZH/ID)", "1 Sprache"],
+        "id": ["2 bahasa", "3 bahasa", "4 bahasa (DE/EN/ZH/ID)", "1 bahasa"]
+      },
+      "correctIndex": 2,
+      "funFact": {
+        "en": "German, English, Chinese, and Indonesian — all live-synced in this app!",
+        "zh-CN": "德语、英语、中文和印尼语——全部已在派对系统里实时打通！",
+        "de": "Deutsch, Englisch, Chinesisch und Indonesisch — alle live synchronisiert!",
+        "id": "Jerman, Inggris, Mandarin, dan Indonesia — semuanya tersinkronisasi!"
+      }
+    },
+    {
+      "id": "triv-3",
+      "question": {
+        "en": "Which party game almost always turns friendships into hilarious courtroom debates?",
+        "zh-CN": "每次聚会最容易让朋友现场开启“辩论法庭”模式的是哪个游戏？",
+        "de": "Welches Partyspiel verwandelt Freundschaften sofort in ein lustiges Gericht?",
+        "id": "Permainan pesta apa yang selalu mengubah tongkrongan jadi debat seru?"
+      },
+      "options": {
+        "en": ["Werewolf Night Debate", "Solo Sudoku", "Silent Reading", "Crossword Alone"],
+        "zh-CN": ["狼人杀白天公投甩锅环节", "安静独自数独", "图书馆默读", "一个人填字游戏"],
+        "de": ["Werwolf-Tagesdebatte", "Solo-Sudoku", "Stilles Lesen", "Kreuzworträtsel allein"],
+        "id": ["Debat Siang Werewolf", "Sudoku Sendirian", "Membaca Hening", "Teka-Teki Silang"]
+      },
+      "correctIndex": 0,
+      "funFact": {
+        "en": "Everyone swears they are a Villager until the Seer drops receipts!",
+        "zh-CN": "每次发言大家都自称“好村民”，直到预言家甩出查杀金水！",
+        "de": "Alle schwören auf Dorfbewohner — bis die Seherin Beweise vorlegt!",
+        "id": "Semua mengaku warga baik sampai Peramal membuka hasil penerawangannya!"
+      }
+    },
+    {
+      "id": "triv-4",
+      "question": {
+        "en": "What happens right after the TV Stage countdown hits 00:00?",
+        "zh-CN": "客厅大屏生日倒计时归零的瞬间会发生什么？",
+        "de": "Was passiert, sobald der Countdown auf dem TV-Screen 00:00 erreicht?",
+        "id": "Apa yang terjadi saat hitungan mundur di Layar TV mencapai 00:00?"
+      },
+      "options": {
+        "en": ["Lights off & sleep", "Cake time banner & group celebration", "Database reset", "Homework quiz"],
+        "zh-CN": ["全员熄灯散场", "切蛋糕横幅与四语弹幕狂欢", "清空所有照片", "现场做高数题"],
+        "de": ["Licht aus", "Torten-Banner & gemeinsame Feier", "Reset", "Mathe-Test"],
+        "id": ["Lampu dimatikan", "Spanduk potong kue & perayaan bersama", "Hapus foto", "Ujian dadakan"]
+      },
+      "correctIndex": 1,
+      "funFact": {
+        "en": "You can also hit 'Cake Time!' early whenever candles are lit!",
+        "zh-CN": "点燃蜡烛时，房主还可以随时提前按下「切蛋糕时刻！」触发庆典！",
+        "de": "Mit einem Klick auf „Tortenzeit!“ startet ihr die Feier jederzeit!",
+        "id": "Kapan pun lilin menyala, tombol 'Waktunya Kue!' bisa langsung ditekan!"
+      }
+    }
+  ]
+}

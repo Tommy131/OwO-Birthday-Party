@@ -7,10 +7,13 @@ import type {
   PublicSetupStatus,
   RoomInfo,
   RoomMember,
+  SpotifyQueueItem,
   TriviaQuestionItem,
   UndercoverWordPair,
   UserProfile,
 } from "@domain/types";
+import missionsData from "../../../data/games/missions.json";
+import triviaData from "../../../data/games/trivia.json";
 import { MOCK_POLAROID_ART } from "./mockAssets";
 
 export const DEMO_HOST_USER: UserProfile = {
@@ -389,107 +392,61 @@ export const DEMO_UNDERCOVER_PAIRS: UndercoverWordPair[] = [
   },
 ];
 
-export const DEMO_MISSIONS: MissionCardItem[] = [
-  {
-    id: "mis-1",
-    title: {
-      en: "Four-Language Cheers",
-      "zh-CN": "跨语干杯挑战",
-      de: "Vier-Sprachen-Prost",
-      id: "Tantangan Bersulang 4 Bahasa",
-    },
-    detail: {
-      en: "Learn how to say 'Cheers!' from a friend whose native language differs from yours and snap a Polaroid together.",
-      "zh-CN": "找一位母语不同的朋友教你用他的语言说“干杯”，并一起拍一张拍立得！",
-      de: "Lerne 'Prost!' in einer anderen Muttersprache eines Freundes und macht ein Polaroid.",
-      id: "Pelajari kata 'Bersulang!' dalam bahasa teman lain dan foto Polaroid bareng.",
-    },
-    points: 20,
-  },
-  {
-    id: "mis-2",
-    title: {
-      en: "Secret Compliment Relay",
-      "zh-CN": "悄悄夸夸接力",
-      de: "Geheime Kompliment-Kette",
-      id: "Estafet Pujian Rahasia",
-    },
-    detail: {
-      en: "Write a birthday wish on someone else's Polaroid card in a language you just learned tonight.",
-      "zh-CN": "在某张拍立得背面，用今晚刚学会的一句外语写下生日祝福！",
-      de: "Schreibe einen Geburtstagswunsch auf eine Polaroid-Rückseite in einer neuen Sprache.",
-      id: "Tulis ucapan ulang tahun di balik kartu Polaroid dengan bahasa yang baru kamu pelajari.",
-    },
-    points: 25,
-  },
-  {
-    id: "mis-3",
-    title: {
-      en: "Birthday Host Fact Finder",
-      "zh-CN": "寿星小侦探",
-      de: "Geburtstags-Detektiv",
-      id: "Detektif Tuan Rumah",
-    },
-    detail: {
-      en: "Find out which city the birthday host wants to visit next and team up for Trivia!",
-      "zh-CN": "打听寿星今年最想去旅行的城市，组队冲刺快问快答冠军！",
-      de: "Finde heraus, welche Stadt das Geburtstagskind als Nächstes besuchen möchte!",
-      id: "Cari tahu kota mana yang paling ingin dikunjungi tuan rumah tahun ini!",
-    },
-    points: 15,
-  },
-];
+export const DEMO_MISSIONS: MissionCardItem[] = missionsData.missions as MissionCardItem[];
 
-export const DEMO_TRIVIA: TriviaQuestionItem[] = [
-  {
-    id: "triv-1",
-    question: {
-      en: "Which late-night snack does the birthday host never say no to?",
-      "zh-CN": "寿星无论几点都绝对不会拒绝的夜宵是什么？",
-      de: "Zu welchem Mitternachtssnack sagt das Geburtstagskind niemals Nein?",
-      id: "Camilan tengah malam apa yang tidak pernah ditolak tuan rumah?",
-    },
-    options: {
-      en: ["Bubble Tea & Fries", "Cold Salad", "Plain Oatmeal", "Celery Juice"],
-      "zh-CN": ["珍珠奶茶配炸鸡", "冰镇纯沙拉", "白水燕麦片", "西芹汁"],
-      de: ["Bubble Tea & Pommes", "Kalter Salat", "Haferbrei", "Selleriesaft"],
-      id: ["Boba & Kentang Goreng", "Salad Dingin", "Oatmeal Tawar", "Jus Seledri"],
-    },
-    correctIndex: 0,
-    funFact: {
-      en: "100% accurate — especially after a 40-minute Werewolf round!",
-      "zh-CN": "完全正确！尤其在玩完一局 40 分钟狼人杀之后！",
-      de: "Volltreffer — besonders nach einer langen Werwolf-Runde!",
-      id: "Benar sekali — apalagi setelah satu ronde panjang Werewolf!",
-    },
-  },
-  {
-    id: "triv-2",
-    question: {
-      en: "How many native languages are spoken at tonight's party table?",
-      "zh-CN": "今晚聚会现场朋友们一共覆盖了几种主要语言？",
-      de: "Wie viele Sprachen sind heute Abend am Partytisch vertreten?",
-      id: "Ada berapa bahasa utama yang digunakan teman-teman di pesta malam ini?",
-    },
-    options: {
-      en: ["2 languages", "3 languages", "4 languages (DE/EN/ZH/ID)", "1 language"],
-      "zh-CN": ["2 种语言", "3 种语言", "4 种语言（德/英/中/印尼）", "1 种语言"],
-      de: ["2 Sprachen", "3 Sprachen", "4 Sprachen (DE/EN/ZH/ID)", "1 Sprache"],
-      id: ["2 bahasa", "3 bahasa", "4 bahasa (DE/EN/ZH/ID)", "1 bahasa"],
-    },
-    correctIndex: 2,
-    funFact: {
-      en: "German, English, Chinese, and Indonesian — all live-synced in this app!",
-      "zh-CN": "德语、英语、中文和印尼语——全部已在派对系统里实时打通！",
-      de: "Deutsch, Englisch, Chinesisch und Indonesisch — alle live synchronisiert!",
-      id: "Jerman, Inggris, Mandarin, dan Indonesia — semuanya tersinkronisasi!",
-    },
-  },
-];
+export const DEMO_TRIVIA: TriviaQuestionItem[] = triviaData.questions as TriviaQuestionItem[];
 
 export const DEMO_DANMU_INITIAL: DanmuMessage[] = [
   { id: "dm-1", author: "Lina", locale: "de", text: "Alles Gute zum Geburtstag! 🎉" },
   { id: "dm-2", author: "Budi", locale: "id", text: "Selamat ulang tahun Tommy! 🎂" },
   { id: "dm-3", author: "Mia", locale: "zh-CN", text: "祝寿星永远 18 岁，快乐加倍！✨" },
   { id: "dm-4", author: "Alex", locale: "en", text: "Best multilingual party ever! 🥳" },
+];
+
+export const DEMO_SPOTIFY_QUEUE: SpotifyQueueItem[] = [
+  {
+    id: "sp-demo-1",
+    spotifyType: "track",
+    spotifyId: "32OlwWuMpZ6b0aN2RZOeMS",
+    spotifyUrl: "https://open.spotify.com/track/32OlwWuMpZ6b0aN2RZOeMS",
+    embedUrl: "https://open.spotify.com/embed/track/32OlwWuMpZ6b0aN2RZOeMS?utm_source=generator&theme=0",
+    title: "Uptown Funk",
+    artist: "Mark Ronson ft. Bruno Mars",
+    thumbnailUrl: null,
+    note: "Birthday entrance anthem!",
+    addedByUserId: "demo-host-1",
+    addedByName: "Tommy (Host)",
+    voterIds: ["demo-host-1", "demo-guest-2", "demo-guest-3"],
+    createdAt: "2026-12-01T00:00:00.000Z",
+  },
+  {
+    id: "sp-demo-2",
+    spotifyType: "track",
+    spotifyId: "0VjIjW4GlUZAMYd2vXMi3b",
+    spotifyUrl: "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b",
+    embedUrl: "https://open.spotify.com/embed/track/0VjIjW4GlUZAMYd2vXMi3b?utm_source=generator&theme=0",
+    title: "Blinding Lights",
+    artist: "The Weeknd",
+    thumbnailUrl: null,
+    note: "Neon skyline vibes",
+    addedByUserId: "demo-guest-2",
+    addedByName: "Lina (Guest)",
+    voterIds: ["demo-guest-2", "demo-guest-3"],
+    createdAt: "2026-12-01T00:02:00.000Z",
+  },
+  {
+    id: "sp-demo-3",
+    spotifyType: "track",
+    spotifyId: "7qiZfU4dY1lWllzX7mPBI3",
+    spotifyUrl: "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3",
+    embedUrl: "https://open.spotify.com/embed/track/7qiZfU4dY1lWllzX7mPBI3?utm_source=generator&theme=0",
+    title: "Shape of You",
+    artist: "Ed Sheeran",
+    thumbnailUrl: null,
+    note: "Rooftop sing-along",
+    addedByUserId: "demo-guest-3",
+    addedByName: "Budi",
+    voterIds: ["demo-guest-3"],
+    createdAt: "2026-12-01T00:04:00.000Z",
+  },
 ];
