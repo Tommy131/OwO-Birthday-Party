@@ -4,7 +4,9 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
+  type CSSProperties,
   type InputHTMLAttributes,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
@@ -26,6 +28,23 @@ interface GlobalMusicDockProps {
   /** True while this device is audibly playing, so games can mute their own music. */
   onPlayingChange?: ((playing: boolean) => void) | undefined;
   openJamSignal?: number | undefined;
+}
+
+const DOCK_Y_KEY = "owo.musicDock.bottom";
+const DOCK_MIN_BOTTOM = 12;
+const DOCK_DEFAULT_BOTTOM = 90;
+/** Below this many px of travel a press counts as a tap, not a drag. */
+const DRAG_THRESHOLD = 6;
+/** Swiping the sheet handle down further than this closes the drawer. */
+const SHEET_CLOSE_DISTANCE = 70;
+
+function readStoredBottom(): number | null {
+  try {
+    const raw = Number(window.localStorage.getItem(DOCK_Y_KEY));
+    return Number.isFinite(raw) && raw > 0 ? raw : null;
+  } catch {
+    return null;
+  }
 }
 
 const MODES: PlayMode[] = ["sequence", "loop_one", "shuffle"];
@@ -117,6 +136,13 @@ export function GlobalMusicDock({
   const [uploading, setUploading] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<{ id: string; title: string } | null>(null);
   const [, setTick] = useState(0);
+  // Phones: the collapsed player rests half-hidden at the screen edge until tapped.
+  const [docked, setDocked] = useState(true);
+  const [dockBottom, setDockBottom] = useState<number | null>(readStoredBottom);
+  const [sheetDrag, setSheetDrag] = useState(0);
+  const dockRef = useRef<HTMLElement | null>(null);
+  const dragRef = useRef<{ startY: number; startBottom: number; moved: boolean } | null>(null);
+  const sheetRef = useRef<{ startY: number } | null>(null);
 
   const hidden = disabled || !state;
   // Collapsed by default so the floating player stays clear of page content.
@@ -147,6 +173,83 @@ export function GlobalMusicDock({
       setDrawerOpen(true);
     }
   }, [openJamSignal, disabled]);
+
+  // A tap anywhere outside the floating player tucks it back to the edge.
+  useEffect(() => {
+    if (docked || drawerOpen) {
+      return;
+    }
+    const onOutside = (event: PointerEvent) => {
+      if (dockRef.current && !dockRef.current.contains(event.target as Node)) {
+        setDocked(true);
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [docked, drawerOpen]);
+
+  const currentBottom = () => {
+    const rect = dockRef.current?.getBoundingClientRect();
+    return dockBottom ?? (rect ? window.innerHeight - rect.bottom : DOCK_DEFAULT_BOTTOM);
+  };
+
+  /** Vertical drag on the edge tab or the grip; a short press is a tap. */
+  const beginDockDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    dragRef.current = { startY: event.clientY, startBottom: currentBottom(), moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveDockDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag) {
+      return;
+    }
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.abs(dy) < DRAG_THRESHOLD) {
+      return;
+    }
+    drag.moved = true;
+    const max = window.innerHeight - 80;
+    setDockBottom(Math.min(max, Math.max(DOCK_MIN_BOTTOM, drag.startBottom - dy)));
+  };
+  /** Returns true when the gesture was a tap rather than a drag. */
+  const endDockDrag = (event: ReactPointerEvent<HTMLElement>): boolean => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (drag?.moved) {
+      try {
+        if (dockBottom !== null) {
+          window.localStorage.setItem(DOCK_Y_KEY, String(Math.round(dockBottom)));
+        }
+      } catch {
+        /* position just isn't remembered */
+      }
+      return false;
+    }
+    return true;
+  };
+
+  const beginSheetDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    sheetRef.current = { startY: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveSheetDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    if (sheetRef.current) {
+      setSheetDrag(Math.max(0, event.clientY - sheetRef.current.startY));
+    }
+  };
+  const endSheetDrag = () => {
+    if (!sheetRef.current) {
+      return;
+    }
+    sheetRef.current = null;
+    if (sheetDrag > SHEET_CLOSE_DISTANCE) {
+      setDrawerOpen(false);
+    }
+    setSheetDrag(0);
+  };
 
   const run = async (action: Promise<PlayerActionResult>, success?: string) => {
     const result = await action;
@@ -230,15 +333,38 @@ export function GlobalMusicDock({
 
   return (
     <aside
-      className={`music-dock ${expanded ? "music-dock--expanded" : ""} ${hidden ? "music-dock--hidden" : ""}`}
+      ref={dockRef}
+      className={`music-dock ${expanded ? "music-dock--expanded" : ""} ${hidden ? "music-dock--hidden" : ""} ${docked && !expanded ? "music-dock--docked" : ""}`}
+      style={
+        dockBottom !== null ? ({ "--dock-bottom": `${dockBottom}px` } as CSSProperties) : undefined
+      }
       aria-label={t("music.dockTitle")}
       aria-hidden={hidden ? "true" : undefined}
     >
       <audio ref={audioRef} {...audioProps} />
 
       {expanded ? (
-        <section className="music-dock__drawer" aria-label={t("music.playlistBtn")}>
-          <div className="music-sheet-handle" aria-hidden="true" />
+        <section
+          className="music-dock__drawer"
+          aria-label={t("music.playlistBtn")}
+          style={
+            sheetDrag > 0
+              ? {
+                  transform: `translateY(${sheetDrag}px)`,
+                  transition: "none",
+                  opacity: Math.max(0.4, 1 - sheetDrag / 260),
+                }
+              : undefined
+          }
+        >
+          <div
+            className="music-sheet-handle"
+            aria-hidden="true"
+            onPointerDown={beginSheetDrag}
+            onPointerMove={moveSheetDrag}
+            onPointerUp={endSheetDrag}
+            onPointerCancel={endSheetDrag}
+          />
           <div className="party-row party-row--between">
             <div>
               <strong className="party-label">{t("music.dockTitle")}</strong>
@@ -442,8 +568,46 @@ export function GlobalMusicDock({
         </section>
       ) : null}
 
+      {!hidden && !expanded ? (
+        <button
+          type="button"
+          className="music-dock__peek"
+          aria-label={t("music.dockTitle")}
+          onPointerDown={beginDockDrag}
+          onPointerMove={moveDockDrag}
+          onPointerUp={(e) => {
+            if (endDockDrag(e)) setDocked(false);
+          }}
+          onPointerCancel={endDockDrag}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setDocked(false);
+            }
+          }}
+        >
+          <DockIcon path="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
+          <span
+            className={`music-eq music-eq--mini ${isPlaying ? "music-eq--running" : ""}`}
+            aria-hidden="true"
+          >
+            <span />
+            <span />
+            <span />
+          </span>
+        </button>
+      ) : null}
+
       {!hidden ? (
         <div className="music-dock__bar">
+          <div
+            className="music-dock__grip"
+            aria-hidden="true"
+            onPointerDown={beginDockDrag}
+            onPointerMove={moveDockDrag}
+            onPointerUp={endDockDrag}
+            onPointerCancel={endDockDrag}
+          />
           <div className="music-dock__info">
             <div
               className={`music-eq ${isPlaying ? "music-eq--running" : ""}`}

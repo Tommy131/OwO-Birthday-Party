@@ -1324,11 +1324,30 @@ body {
 
 .music-sheet-handle {
   display: none;
+  position: relative;
+  width: 100%;
+  height: 22px;
+  margin: -12px 0 -6px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.music-sheet-handle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 9px;
   width: 44px;
   height: 4px;
-  margin: -4px auto 2px;
+  transform: translateX(-50%);
   border-radius: var(--radius-pill);
   background: var(--color-border-strong);
+}
+
+/* Edge tab and drag grip only exist on phones. */
+.music-dock__peek,
+.music-dock__grip {
+  display: none;
 }
 
 .music-dock__tabs {
@@ -2125,6 +2144,79 @@ body {
     right: 10px;
     bottom: calc(82px + env(safe-area-inset-bottom));
     width: auto;
+  }
+
+  .music-dock:not(.music-dock--expanded) {
+    bottom: var(--dock-bottom, calc(82px + env(safe-area-inset-bottom)));
+  }
+
+  .music-dock__peek {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 26px;
+    height: 56px;
+    padding: 0;
+    border: 1px solid var(--color-border-strong);
+    border-right: 0;
+    border-radius: 16px 0 0 16px;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: var(--shadow-lg);
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .music-dock__peek .music-dock__btn-icon {
+    display: block;
+  }
+
+  .music-dock__peek .music-eq--mini {
+    transform: scale(0.6);
+  }
+
+  .music-dock--docked {
+    left: auto;
+    right: 0;
+    width: 26px;
+    height: 56px;
+  }
+
+  .music-dock--docked .music-dock__bar {
+    display: none;
+  }
+
+  .music-dock:not(.music-dock--docked) .music-dock__peek {
+    display: none;
+  }
+
+  .music-dock:not(.music-dock--expanded):not(.music-dock--docked) .music-dock__grip {
+    display: block;
+    flex: 0 0 100%;
+    height: 14px;
+    margin: -6px 0 -4px;
+    position: relative;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .music-dock__grip::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 5px;
+    width: 32px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: var(--radius-pill);
+    background: var(--color-border-strong);
   }
 
   .music-dock__bar {
