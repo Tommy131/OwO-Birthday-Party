@@ -20,7 +20,7 @@
 
   /* —— Surfaces (Brushed Aluminum Glass Light) —— */
   --color-background: #e5e8ee;
-  --color-surface: rgb(255 255 255 / 0.62);
+  --color-surface: rgb(255 255 255 / 0.82);
   --color-surface-solid: #f3f5f8;
   --color-surface-container-highest: rgb(241 245 249 / 0.78);
   --color-nav: rgb(255 255 255 / 0.56);
@@ -28,7 +28,7 @@
   /* —— Text / border (Light) —— */
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
-  --color-text-tertiary: #64748b;
+  --color-text-tertiary: #526074;
   --color-border: rgb(30 41 59 / 0.14);
   --color-border-strong: rgb(30 41 59 / 0.24);
   --color-outline: color-mix(in srgb, var(--color-primary) 32%, transparent);
@@ -114,9 +114,9 @@
   --font-size-headline: 20px;
   --font-size-title: 14px;
   --font-size-body-lg: 16px;
-  --font-size-body: 14px;
-  --font-size-label: 12px;
-  --font-size-caption: 11px;
+  --font-size-body: 16px;
+  --font-size-label: 13px;
+  --font-size-caption: 12px;
 
   --line-height-display: 1.2;
   --line-height-heading: 1.3;
@@ -232,14 +232,14 @@
   --color-on-accent-soft: #fde68a;
 
   --color-background: #0c0e14;
-  --color-surface: rgb(20 25 36 / 0.60);
+  --color-surface: rgb(20 25 36 / 0.80);
   --color-surface-solid: #151a26;
   --color-surface-container-highest: rgb(30 37 52 / 0.74);
   --color-nav: rgb(16 20 30 / 0.64);
 
   --color-text-primary: #f1f5f9;
   --color-text-secondary: #94a3b8;
-  --color-text-tertiary: #64748b;
+  --color-text-tertiary: #8493a8;
   --color-border: rgb(226 232 240 / 0.14);
   --color-border-strong: rgb(226 232 240 / 0.24);
   --color-outline: color-mix(in srgb, var(--color-primary) 42%, transparent);

@@ -14,6 +14,7 @@ import type { LiveRoom } from "@app/useLiveRoom";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
+import { PartyIcon } from "@core/ui/icons";
 
 interface PartyLobbyPageProps {
   locale: SupportedLocale;
@@ -24,6 +25,8 @@ interface PartyLobbyPageProps {
   wall: PhotoWall;
   canUseDanmu: boolean;
 }
+
+const DANMU_MAX = 200;
 
 type PendingConfirm = { kind: "close" } | { kind: "remove"; member: RoomMember };
 
@@ -44,6 +47,7 @@ export function PartyLobbyPage({
   const [danmuText, setDanmuText] = useState("");
   const [sendingDanmu, setSendingDanmu] = useState(false);
   const [danmuError, setDanmuError] = useState<ApiErrorBody | null>(null);
+  const [codeCopied, setCodeCopied] = useState(false);
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
 
@@ -95,6 +99,16 @@ export function PartyLobbyPage({
     }
   };
 
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCodeCopied(true);
+      window.setTimeout(() => setCodeCopied(false), 1800);
+    } catch {
+      // Clipboard can be blocked; the code stays visible to read out.
+    }
+  };
+
   const handleSubmitDanmu = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = danmuText.trim();
@@ -128,7 +142,13 @@ export function PartyLobbyPage({
             {errorText(locale, error)}
           </p>
         ) : null}
-        {live.status === "loading" ? <p role="status">{t("common.loading")}</p> : null}
+        {live.status === "loading" ? (
+          <div className="party-skeleton" role="status" aria-busy="true" aria-label={t("lobby.loadingRoom")}>
+            <span className="party-skeleton__line party-skeleton__line--wide" />
+            <span className="party-skeleton__line" />
+            <span className="party-skeleton__line party-skeleton__line--short" />
+          </div>
+        ) : null}
       </section>
 
       {room ? (
@@ -137,7 +157,13 @@ export function PartyLobbyPage({
             <div className="party-row party-row--between">
               <div>
                 <h2 className="party-h2">{room.name}</h2>
-                <p className="party-muted party-mono">{room.code}</p>
+                <div className="party-row">
+                  <p className="party-muted party-mono">{room.code}</p>
+                  <button type="button" className="party-chip" onClick={() => void handleCopyCode(room.code)}>
+                    <PartyIcon name="copy" size={16} />{" "}
+                    {codeCopied ? t("hostInvite.copied") : t("lobby.copyCode")}
+                  </button>
+                </div>
               </div>
               <span
                 className={`party-badge ${
@@ -217,6 +243,16 @@ export function PartyLobbyPage({
             </div>
           </section>
 
+          <section className="party-card">
+            <QrCodeCard
+              locale={locale}
+              url={`${window.location.origin}/join/${room.code}`}
+              title={t("lobby.joinQrTitle")}
+              subtitle={t("lobby.joinQrSubtitle", { code: room.code })}
+              openLabel={t("lobby.openJoinLink")}
+            />
+          </section>
+
           <section className="party-card" aria-labelledby="lobby-danmu-heading">
             <h2 id="lobby-danmu-heading" className="party-h2">
               {t("tv.danmuTitle")}
@@ -236,7 +272,7 @@ export function PartyLobbyPage({
                   <input
                     type="text"
                     className="party-input lobby-danmu-input"
-                    maxLength={200}
+                    maxLength={DANMU_MAX}
                     aria-label={t("tv.danmuPlaceholder")}
                     placeholder={t("tv.danmuPlaceholder")}
                     value={danmuText}
@@ -248,13 +284,16 @@ export function PartyLobbyPage({
                     className="party-btn party-btn--primary"
                     disabled={sendingDanmu}
                   >
-                    {t("tv.sendDanmu")}
+                    {sendingDanmu ? t("common.sending") : t("tv.sendDanmu")}
                   </button>
                 </form>
+                <p className="party-muted party-caption" aria-live="off">
+                  {t("common.charCount", { used: danmuText.length, max: DANMU_MAX })}
+                </p>
                 {wall.danmu.length === 0 ? (
                   <p className="party-muted">{t("tv.danmuEmpty")}</p>
                 ) : (
-                  <ul className="party-list" aria-live="polite">
+                  <ul className="party-list">
                     {wall.danmu.slice(0, 8).map((item) => (
                       <li key={item.id} className="party-list__item">
                         <span className="lobby-danmu-text">
@@ -269,7 +308,7 @@ export function PartyLobbyPage({
                               aria-label={t("tv.deleteDanmu", { author: item.author })}
                               onClick={() => handleRemoveDanmu(item.id)}
                             >
-                              ✕
+                              <PartyIcon name="close" size={16} />
                             </button>
                           ) : null}
                         </span>
@@ -281,15 +320,6 @@ export function PartyLobbyPage({
             )}
           </section>
 
-          <section className="party-card">
-            <QrCodeCard
-              locale={locale}
-              url={`${window.location.origin}/join/${room.code}`}
-              title={t("lobby.joinQrTitle")}
-              subtitle={t("lobby.joinQrSubtitle", { code: room.code })}
-              openLabel={t("lobby.openJoinLink")}
-            />
-          </section>
         </>
       ) : null}
 
@@ -324,7 +354,7 @@ export function PartyLobbyPage({
 
           <div className="party-grid">
             {canCreate ? (
-              <form className="party-card" onSubmit={handleCreate}>
+              <form className="party-subcard" onSubmit={handleCreate}>
                 <h2 className="party-h2">{t("lobby.createRoom")}</h2>
                 <div className="party-field">
                   <label htmlFor="create-room-name" className="party-label">
@@ -346,7 +376,7 @@ export function PartyLobbyPage({
               </form>
             ) : null}
 
-            <form className="party-card" onSubmit={handleJoin}>
+            <form className="party-subcard" onSubmit={handleJoin}>
               <h2 className="party-h2">{t("lobby.joinTitle")}</h2>
               <div className="party-field">
                 <label htmlFor="join-room-code" className="party-label">
@@ -358,10 +388,18 @@ export function PartyLobbyPage({
                   className="party-input party-mono"
                   maxLength={8}
                   required
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-describedby="join-room-hint"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 />
               </div>
+              <p id="join-room-hint" className="party-muted party-caption">
+                {t("lobby.joinCodeHint")}
+              </p>
               <button type="submit" className="party-btn party-btn--accent">
                 {t("lobby.joinBtn")}
               </button>

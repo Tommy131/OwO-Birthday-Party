@@ -914,5 +914,19 @@
   "games.peekKeyboardHint": "Tastatur oder Screenreader: Eingabetaste drücken, um 5 Sekunden lang anzuzeigen.",
   "nav.more": "Mehr",
   "nav.moreLabel": "Weitere Seiten",
-  "topbar.menu": "Sprache, Design & Konto"
+  "topbar.menu": "Sprache, Design & Konto",
+  "games.drawGuess.color.1F2937": "Anthrazit",
+  "games.drawGuess.color.C2185B": "Beerenrot",
+  "games.drawGuess.color.E11D48": "Rosenrot",
+  "games.drawGuess.color.D97706": "Champagnergold",
+  "games.drawGuess.color.15803D": "Waldgrün",
+  "games.drawGuess.color.0284C7": "Himmelblau",
+  "games.drawGuess.color.7C3AED": "Violett",
+  "games.drawGuess.color.92400E": "Kakaobraun",
+  "games.drawGuess.colorSelected": "Ausgewählt",
+  "lobby.copyCode": "Raumcode kopieren",
+  "common.sending": "Wird gesendet…",
+  "common.charCount": "{{used}} von {{max}} Zeichen verwendet",
+  "lobby.loadingRoom": "Partyraum wird geladen…",
+  "lobby.joinCodeHint": "Frag den Gastgeber nach dem 6-stelligen Code oder scanne den QR-Code."
 }

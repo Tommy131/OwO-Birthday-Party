@@ -101,7 +101,7 @@ body {
 }
 
 /* Shown on phones only, where it opens the language / theme / account popover. */
-.party-topbar__menu-btn {
+.party-topbar .party-topbar__menu-btn {
   display: none;
 }
 
@@ -2020,6 +2020,59 @@ body {
   }
 }
 
+/* Compact top bar: controls fold into a popover instead of wrapping onto a second row. */
+@media (max-width: 1100px) {
+  .party-topbar {
+    flex-wrap: nowrap;
+  }
+
+  .party-topbar__brand {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .party-topbar .party-topbar__menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 10px;
+  }
+
+  .party-topbar__controls {
+    display: none;
+  }
+
+  .party-topbar__controls--open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 6px;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: var(--space-lg);
+    width: min(360px, calc(100vw - 24px));
+    z-index: 35;
+    padding: 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-solid);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .party-topbar__controls .party-select {
+    width: 100% !important;
+  }
+
+  .party-topbar__controls .party-select,
+  .party-topbar__controls .party-btn {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 649px) {
   .party-shell {
     grid-template-columns: minmax(0, 1fr);
@@ -2052,47 +2105,12 @@ body {
     text-overflow: ellipsis;
   }
 
-  .party-topbar__menu-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 4px 10px;
-  }
-
-  /* Language, theme and account live in a popover under the bar. */
-  .party-topbar__controls {
-    display: none;
-  }
-
   .party-topbar__controls--open {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    flex-wrap: nowrap;
-    gap: 6px;
-    position: absolute;
-    top: calc(100% + 6px);
     left: 12px;
     right: 12px;
-    z-index: 35;
-    padding: 12px;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-solid);
-    box-shadow: var(--shadow-lg);
+    width: auto;
   }
 
-  .party-topbar__controls .party-select {
-    width: 100% !important;
-  }
-
-  .party-topbar__controls .party-select,
-  .party-topbar__controls .party-btn {
-    min-height: 44px;
-  }
 
   .party-sidebar {
     position: fixed;
@@ -2924,7 +2942,7 @@ body {
 }
 
 .app-alert--warn {
-  border-color: var(--color-status-warn);
+  border-color: var(--color-status-caution);
 }
 
 .app-alert--turn {
@@ -2932,8 +2950,8 @@ body {
 }
 
 .party-led--off {
-  background: var(--color-status-warn);
-  box-shadow: 0 0 8px var(--color-status-warn);
+  background: var(--color-status-caution);
+  box-shadow: 0 0 8px var(--color-status-caution);
 }
 
 /* Two slow pulses: bright enough for a locked-down phone, far from a strobe. */
@@ -3372,10 +3390,12 @@ body {
   }
 
   .party-topbar__brand .party-badge {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-width: 0;
     white-space: nowrap;
     max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -3941,7 +3961,7 @@ body {
   border-radius: var(--radius-pill);
   background: var(--color-surface-solid);
   border: 1px solid var(--color-border-strong);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 14px;
 }
 
@@ -4028,3 +4048,76 @@ body {
 }
 
 
+
+/* —— Shared line icons —— */
+.party-icon {
+  flex-shrink: 0;
+  vertical-align: -0.2em;
+}
+
+.app-alert__text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.app-alerts__polite {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+/* A tick on the chosen colour: white with a dark edge reads on every swatch. */
+.drawing-swatch:not(.drawing-swatch--eraser) .party-icon {
+  color: #fff;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+}
+
+/* A form inside a card: separated by a line, not a second raised card. */
+.party-subcard {
+  display: grid;
+  gap: var(--space-sm);
+  align-content: start;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-on-surface-a04);
+}
+
+/* Placeholder lines while the room loads. */
+.party-skeleton {
+  display: grid;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.party-skeleton__line {
+  display: block;
+  height: 14px;
+  width: 70%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    var(--color-on-surface-a08),
+    var(--color-on-surface-a04),
+    var(--color-on-surface-a08)
+  );
+  background-size: 200% 100%;
+  animation: partySkeleton 1.4s ease-in-out infinite;
+}
+
+.party-skeleton__line--wide {
+  width: 100%;
+}
+
+.party-skeleton__line--short {
+  width: 40%;
+}
+
+@keyframes partySkeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}

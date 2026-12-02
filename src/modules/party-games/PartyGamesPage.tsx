@@ -23,6 +23,7 @@ import {
 import { HowToPlayDialog } from "./tutorial/HowToPlayDialog";
 import { hasSeenTutorial, markTutorialSeen } from "./tutorial/tutorialScripts";
 import { useGameSession } from "./useGameSession";
+import { PartyIcon } from "@core/ui/icons";
 
 /** Where each room's games page was left, surviving the page unmounting on a tab switch. */
 const navMemory = new Map<string, { selectedGameId: string | null; dismissedKeys: string[] }>();
@@ -462,7 +463,7 @@ export function PartyGamesPage({
       {activeHubCards}
       {newLobbies.map((g) => (
         <div key={g.gameId} className="party-banner party-row party-row--between" role="status">
-          <span>🎲 {t("app.lobbyOpen", { game: t(GAME_TITLE_KEYS[g.kind]) })}</span>
+          <span className="app-alert__text"><PartyIcon name="dice" /> {t("app.lobbyOpen", { game: t(GAME_TITLE_KEYS[g.kind]) })}</span>
           <button
             type="button"
             className="party-btn party-btn--accent"

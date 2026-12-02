@@ -12,6 +12,7 @@ import {
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
+import { PartyIcon } from "@core/ui/icons";
 
 const STREAM_INTERVAL_MS = 120;
 const BRUSH_WIDTHS = [
@@ -250,6 +251,15 @@ export function DrawingCanvas({
 
   const activeBrush = BRUSH_WIDTHS[brushIndex] ?? BRUSH_WIDTHS[1];
 
+  /** A colour is named, never read out as a hex code; the chosen one says so as well. */
+  const swatchLabel = (swatch: string, selected: boolean): string => {
+    const name =
+      swatch === "#FFFFFF"
+        ? t("games.drawGuess.eraser")
+        : t(`games.drawGuess.color.${swatch.slice(1).toUpperCase()}`);
+    return selected ? `${name}, ${t("games.drawGuess.colorSelected")}` : name;
+  };
+
   return (
     <div
       className={`drawing-canvas-wrap ${compact ? "drawing-canvas-wrap--compact" : ""} ${
@@ -284,11 +294,11 @@ export function DrawingCanvas({
                   selected ? "drawing-swatch--active" : ""
                 } ${isEraser ? "drawing-swatch--eraser" : ""}`}
                 style={{ backgroundColor: swatch }}
-                aria-label={isEraser ? t("games.drawGuess.eraser") : swatch}
+                aria-label={swatchLabel(swatch, selected)}
                 aria-pressed={selected}
                 onClick={() => setColor(swatch)}
               >
-                {isEraser ? "⌫" : ""}
+                {isEraser ? <PartyIcon name="eraser" size={16} /> : selected ? <PartyIcon name="check" size={16} /> : null}
               </button>
             );
           })}
@@ -311,7 +321,7 @@ export function DrawingCanvas({
             disabled={strokes.length === 0}
             onClick={() => onOp?.({ op: "undo" })}
           >
-            ↩
+            <PartyIcon name="undo" />
           </button>
           <button
             type="button"
@@ -320,7 +330,7 @@ export function DrawingCanvas({
             disabled={strokes.length === 0}
             onClick={() => setConfirmClear(true)}
           >
-            🗑
+            <PartyIcon name="trash" />
           </button>
         </div>
       ) : editable ? (
@@ -335,11 +345,11 @@ export function DrawingCanvas({
                   type="button"
                   className={`drawing-swatch ${selected ? "drawing-swatch--active" : ""} ${isEraser ? "drawing-swatch--eraser" : ""}`}
                   style={{ backgroundColor: swatch }}
-                  aria-label={isEraser ? t("games.drawGuess.eraser") : swatch}
+                  aria-label={swatchLabel(swatch, selected)}
                   aria-pressed={selected}
                   onClick={() => setColor(swatch)}
                 >
-                  {isEraser ? "⌫" : ""}
+                  {isEraser ? <PartyIcon name="eraser" size={16} /> : selected ? <PartyIcon name="check" size={16} /> : null}
                 </button>
               );
             })}

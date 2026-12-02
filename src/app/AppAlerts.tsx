@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { PartyIcon } from "@core/ui/icons";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import type { OpenLobby } from "./useOpenLobby";
 import type { WakeCue } from "./useWakeCue";
@@ -52,33 +53,47 @@ export function AppAlerts({
   return (
     <>
       {wake.flashing ? <div className="wake-flash" aria-hidden="true" /> : null}
-      <div className="app-alerts" role="status">
-        {offline ? (
-          <div className="app-alert app-alert--warn">
-            <span>📡 {t("app.reconnecting")}</span>
-          </div>
-        ) : null}
+      {/* A turn is time-critical, so it is announced at once; the rest waits politely. */}
+      <div className="app-alerts">
         {pending && !onGamesPage ? (
-          <div className="app-alert app-alert--turn">
-            <strong>🔔 {t("app.wakeTitle")}</strong>
-            <button type="button" className="party-btn party-btn--primary" onClick={onOpenGames}>
-              {t("app.openGames")}
-            </button>
-          </div>
-        ) : null}
-        {lobby && !onGamesPage ? (
-          <div className="app-alert">
-            <span>
-              🎲 {t("app.lobbyOpen", { game: t(GAME_TITLE_KEYS[lobby.kind]) })}
+          <div className="app-alert app-alert--turn" role="alert">
+            <strong className="app-alert__text">
+              <PartyIcon name="bell" /> {t("app.wakeTitle")}
+            </strong>
+            <span className="party-row">
+              <button type="button" className="party-btn party-btn--primary" onClick={onOpenGames}>
+                {t("app.openGames")}
+              </button>
+              <button type="button" className="party-btn" onClick={acknowledge}>
+                {t("app.later")}
+              </button>
             </span>
-            <button type="button" className="party-btn party-btn--primary" onClick={onOpenGames}>
-              {t("app.joinNow")}
-            </button>
-            <button type="button" className="party-btn" onClick={onDismissLobby}>
-              {t("app.later")}
-            </button>
           </div>
         ) : null}
+        <div role="status" className="app-alerts__polite">
+          {offline ? (
+            <div className="app-alert app-alert--warn">
+              <span className="app-alert__text">
+                <PartyIcon name="signal-off" /> {t("app.reconnecting")}
+              </span>
+            </div>
+          ) : null}
+          {lobby && !onGamesPage ? (
+            <div className="app-alert">
+              <span className="app-alert__text">
+                <PartyIcon name="dice" /> {t("app.lobbyOpen", { game: t(GAME_TITLE_KEYS[lobby.kind]) })}
+              </span>
+              <span className="party-row">
+                <button type="button" className="party-btn party-btn--primary" onClick={onOpenGames}>
+                  {t("app.joinNow")}
+                </button>
+                <button type="button" className="party-btn" onClick={onDismissLobby}>
+                  {t("app.later")}
+                </button>
+              </span>
+            </div>
+          ) : null}
+        </div>
       </div>
     </>
   );

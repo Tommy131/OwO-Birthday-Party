@@ -74,16 +74,20 @@ const MOBILE_QUERY = "(max-width: 649px)";
 /** More pages than this on a phone: the rest move behind a "More" button. */
 const MOBILE_NAV_MAX = 5;
 
-function subscribeMobile(onChange: () => void): () => void {
-  const mql = window.matchMedia(MOBILE_QUERY);
-  mql.addEventListener("change", onChange);
-  return () => mql.removeEventListener("change", onChange);
-}
+/**
+ * Below this width the language / theme / account controls no longer fit beside the brand
+ * (German and Indonesian labels are long), so they move into the menu. Keep in step with app.css.
+ */
+const COMPACT_TOPBAR_QUERY = "(max-width: 1100px)";
 
-function useIsMobile(): boolean {
+function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
-    subscribeMobile,
-    () => window.matchMedia(MOBILE_QUERY).matches,
+    (onChange) => {
+      const mql = window.matchMedia(query);
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(query).matches,
     () => false
   );
 }
@@ -147,7 +151,8 @@ export function AppShell({
   const modules = getRegisteredModules(user?.role ?? null).filter(
     (mod) => !hiddenModules.includes(mod.id)
   );
-  const isMobile = useIsMobile();
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const compactTopbar = useMediaQuery(COMPACT_TOPBAR_QUERY);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const topbarRef = useRef<HTMLElement | null>(null);
@@ -159,7 +164,7 @@ export function AppShell({
   const primaryModules = collapseNav ? modules.slice(0, MOBILE_NAV_MAX - 1) : modules;
   const overflowModules = collapseNav ? modules.slice(MOBILE_NAV_MAX - 1) : [];
   const overflowActive = overflowModules.some((mod) => mod.id === activeModule);
-  const menuVisible = isMobile && menuOpen;
+  const menuVisible = compactTopbar && menuOpen;
   const moreVisible = collapseNav && moreOpen && !sidebarLocked;
 
   // Popovers close on Escape (focus returns to their button) and on a press outside them.

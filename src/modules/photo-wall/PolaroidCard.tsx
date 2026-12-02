@@ -6,6 +6,7 @@ import type {
   UserProfile,
 } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { PartyIcon } from "@core/ui/icons";
 import { computePolaroidFrameSize, hasUserReacted } from "./domain/polaroidWallLogic";
 
 const REACTION_META: ReadonlyArray<{ type: PolaroidReactionType; icon: string }> = [
@@ -151,7 +152,7 @@ export function PolaroidCard({
                     onDelete();
                   }}
                 >
-                  <span aria-hidden="true">🗑️</span>
+                  <PartyIcon name="trash" />
                 </button>
               ) : null}
             </div>

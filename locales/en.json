@@ -914,5 +914,19 @@
   "games.peekKeyboardHint": "Keyboard or screen reader: press Enter to show for 5 seconds.",
   "nav.more": "More",
   "nav.moreLabel": "More pages",
-  "topbar.menu": "Language, theme & account"
+  "topbar.menu": "Language, theme & account",
+  "games.drawGuess.color.1F2937": "Charcoal ink",
+  "games.drawGuess.color.C2185B": "Warm berry",
+  "games.drawGuess.color.E11D48": "Rose red",
+  "games.drawGuess.color.D97706": "Champagne amber",
+  "games.drawGuess.color.15803D": "Forest green",
+  "games.drawGuess.color.0284C7": "Sky blue",
+  "games.drawGuess.color.7C3AED": "Violet",
+  "games.drawGuess.color.92400E": "Cocoa brown",
+  "games.drawGuess.colorSelected": "Selected",
+  "lobby.copyCode": "Copy room code",
+  "common.sending": "Sending…",
+  "common.charCount": "{{used}} of {{max}} characters used",
+  "lobby.loadingRoom": "Loading the party room…",
+  "lobby.joinCodeHint": "Ask the host for the 6-character code, or scan the QR code."
 }

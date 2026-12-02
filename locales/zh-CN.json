@@ -914,5 +914,19 @@
   "games.peekKeyboardHint": "键盘或读屏用户：按回车键显示 5 秒。",
   "nav.more": "更多",
   "nav.moreLabel": "更多页面",
-  "topbar.menu": "语言、主题与账号"
+  "topbar.menu": "语言、主题与账号",
+  "games.drawGuess.color.1F2937": "炭黑",
+  "games.drawGuess.color.C2185B": "莓果红",
+  "games.drawGuess.color.E11D48": "玫瑰红",
+  "games.drawGuess.color.D97706": "香槟金",
+  "games.drawGuess.color.15803D": "森林绿",
+  "games.drawGuess.color.0284C7": "天空蓝",
+  "games.drawGuess.color.7C3AED": "紫罗兰",
+  "games.drawGuess.color.92400E": "可可棕",
+  "games.drawGuess.colorSelected": "已选中",
+  "lobby.copyCode": "复制房间码",
+  "common.sending": "发送中…",
+  "common.charCount": "已用 {{used}} / {{max}} 字",
+  "lobby.loadingRoom": "正在加载派对房间…",
+  "lobby.joinCodeHint": "向房主要 6 位房间码，或扫描二维码加入。"
 }

@@ -914,5 +914,19 @@
   "games.peekKeyboardHint": "Papan ketik atau pembaca layar: tekan Enter untuk menampilkan selama 5 detik.",
   "nav.more": "Lainnya",
   "nav.moreLabel": "Halaman lainnya",
-  "topbar.menu": "Bahasa, tema & akun"
+  "topbar.menu": "Bahasa, tema & akun",
+  "games.drawGuess.color.1F2937": "Hitam arang",
+  "games.drawGuess.color.C2185B": "Beri hangat",
+  "games.drawGuess.color.E11D48": "Merah mawar",
+  "games.drawGuess.color.D97706": "Emas sampanye",
+  "games.drawGuess.color.15803D": "Hijau hutan",
+  "games.drawGuess.color.0284C7": "Biru langit",
+  "games.drawGuess.color.7C3AED": "Ungu",
+  "games.drawGuess.color.92400E": "Cokelat kakao",
+  "games.drawGuess.colorSelected": "Dipilih",
+  "lobby.copyCode": "Salin kode ruang",
+  "common.sending": "Mengirim…",
+  "common.charCount": "{{used}} dari {{max}} karakter terpakai",
+  "lobby.loadingRoom": "Memuat ruang pesta…",
+  "lobby.joinCodeHint": "Minta kode 6 karakter dari tuan rumah, atau pindai kode QR."
 }

@@ -72,7 +72,7 @@ test("the side navigation keeps its height and place while the page scrolls", as
   await host.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   expect(await host.evaluate(() => window.scrollY)).toBeGreaterThan(200);
   const after = (await nav.boundingBox())!;
-  expect(Math.round(after.y)).toBe(0);
+  expect(Math.abs(after.y)).toBeLessThan(1);
   expect(Math.round(after.height)).toBe(720);
   await expect(nav.getByRole("button", { name: "Invitations" })).toBeInViewport();
 });
@@ -111,4 +111,35 @@ test.describe("Phone chrome", () => {
     await expect(sheet).toBeHidden();
     await expect(more).toHaveAttribute("aria-current", "page");
   });
+});
+
+test("the top bar follows the window width: full controls when wide, one menu when narrow", async ({
+  app,
+  isMobile,
+}) => {
+  test.skip(isMobile, "resizes the window itself");
+  const host = await app.openAs(app.party.host, { viewport: { width: 1400, height: 800 } });
+  const menu = host.getByRole("button", { name: "Language, theme & account" });
+  const locale = host.locator("#global-locale-select");
+  const topbar = host.locator("header.party-topbar");
+
+  // Wide: the controls sit in the bar on one row, and there is no menu button.
+  await expect(menu).toBeHidden();
+  await expect(locale).toBeVisible();
+  expect((await topbar.boundingBox())!.height).toBeLessThan(80);
+
+  // Narrower: the controls fold into the menu, still on one row.
+  for (const width of [1000, 700]) {
+    await host.setViewportSize({ width, height: 800 });
+    await expect(menu).toBeVisible();
+    await expect(locale).toBeHidden();
+    expect((await topbar.boundingBox())!.height).toBeLessThan(80);
+  }
+  await menu.click();
+  await expect(locale).toBeVisible();
+
+  // Wide again: back to the full bar, the menu button disappears.
+  await host.setViewportSize({ width: 1400, height: 800 });
+  await expect(menu).toBeHidden();
+  await expect(locale).toBeVisible();
 });

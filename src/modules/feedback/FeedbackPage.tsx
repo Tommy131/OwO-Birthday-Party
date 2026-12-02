@@ -15,6 +15,17 @@ interface FeedbackPageProps {
 }
 
 const RATINGS = [1, 2, 3, 4, 5] as const;
+/** Unsent answers survive a trip to another page (the page remounts on every switch). */
+const DRAFT_KEY = "owo.feedback.draft";
+
+function readDraft(): { answers: FeedbackAnswerMap; anonymous: boolean } | null {
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as { answers: FeedbackAnswerMap; anonymous: boolean }) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function FeedbackPage({ locale }: FeedbackPageProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
@@ -24,6 +35,7 @@ export function FeedbackPage({ locale }: FeedbackPageProps) {
   const [anonymous, setAnonymous] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -33,11 +45,26 @@ export function FeedbackPage({ locale }: FeedbackPageProps) {
       return;
     }
     setForm(res.data);
-    if (res.data.mine) {
+    const draft = readDraft();
+    if (draft) {
+      setAnswers(draft.answers);
+      setAnonymous(draft.anonymous);
+    } else if (res.data.mine) {
       setAnswers(res.data.mine.answers);
       setAnonymous(res.data.mine.anonymous);
     }
+    setHydrated(true);
   }, [locale]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      if (saved) window.sessionStorage.removeItem(DRAFT_KEY);
+      else window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ answers, anonymous }));
+    } catch {
+      // Storage can be blocked; the form still works, it just forgets on navigation.
+    }
+  }, [answers, anonymous, saved, hydrated]);
 
   useEffect(() => {
     void load();
