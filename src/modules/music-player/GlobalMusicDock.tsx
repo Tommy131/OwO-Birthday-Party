@@ -8,6 +8,7 @@ import {
   type InputHTMLAttributes,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
@@ -178,6 +179,15 @@ export function GlobalMusicDock({
     }
   }, [openJamSignal, disabled]);
 
+  // Lets the stylesheet tuck the bottom navigation away while the drawer is open.
+  useEffect(() => {
+    if (!expanded) {
+      return;
+    }
+    document.body.classList.add("music-sheet-open");
+    return () => document.body.classList.remove("music-sheet-open");
+  }, [expanded]);
+
   // A tap anywhere outside the floating player tucks it back to the edge.
   useEffect(() => {
     if (docked || drawerOpen) {
@@ -347,13 +357,16 @@ export function GlobalMusicDock({
     >
       <audio ref={audioRef} {...audioProps} />
 
-      {expanded ? (
-        <div
-          className="music-dock__backdrop"
-          aria-hidden="true"
-          onPointerDown={() => setDrawerOpen(false)}
-        />
-      ) : null}
+      {expanded
+        ? createPortal(
+            <div
+              className="music-dock__backdrop"
+              aria-hidden="true"
+              onPointerDown={() => setDrawerOpen(false)}
+            />,
+            document.body
+          )
+        : null}
 
       {expanded ? (
         <section
