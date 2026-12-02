@@ -1,22 +1,43 @@
 /** What a finished drawing match leaves behind: scores, the vote and what happened. */
+import { useCallback, useState } from "react";
 import type { DrawChainView, DrawGuessView, LeaderboardEntry } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { AwardsCeremony } from "./AwardsCeremony";
 import { Leaderboard } from "./CasualBoards";
 import { ChainPages } from "./DrawShared";
 import { DrawingCanvas } from "./DrawingCanvas";
 
+/** The show runs once per match and device; a reload goes straight to the summary. */
+function useFirstViewing(gameId: string): [boolean, (open: boolean) => void] {
+  const key = `awards-seen:${gameId}`;
+  const [open, setOpen] = useState(() => window.sessionStorage.getItem(key) === null);
+  const change = useCallback(
+    (next: boolean) => {
+      if (!next) window.sessionStorage.setItem(key, "1");
+      setOpen(next);
+    },
+    [key]
+  );
+  return [open, change];
+}
+
 export function DrawSummary({
   locale,
+  gameId,
   play,
   onOpenArtworks,
 }: {
   locale: SupportedLocale;
+  gameId: string;
   play: DrawGuessView | DrawChainView;
   onOpenArtworks?: (() => void) | undefined;
 }) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
+  const [ceremony, setCeremony] = useFirstViewing(gameId);
+  const closeCeremony = useCallback(() => setCeremony(false), [setCeremony]);
+  const awards = play.awards;
   const ranked: LeaderboardEntry[] =
     play.kind === "draw_guess"
       ? play.players
@@ -36,12 +57,44 @@ export function DrawSummary({
             : "games.drawChain.gameOverTitle"
         )}
       </h3>
-      {onOpenArtworks ? (
-        <div className="party-row">
+      <div className="party-row">
+        {awards ? (
+          <button type="button" className="party-btn party-btn--accent" onClick={() => setCeremony(true)}>
+            {t("games.awards.replay")}
+          </button>
+        ) : null}
+        {onOpenArtworks ? (
           <button type="button" className="party-btn party-btn--primary" onClick={onOpenArtworks}>
             {t("games.drawGuess.openArtworksBtn")}
           </button>
-        </div>
+        ) : null}
+      </div>
+      {awards && ceremony ? (
+        <AwardsCeremony locale={locale} play={play} onClose={closeCeremony} />
+      ) : null}
+
+      {awards ? (
+        <section className="party-card">
+          <h3 className="party-h2">{t("games.awards.label")}</h3>
+          <ul className="party-list">
+            {awards.headline.map((award) => (
+              <li key={award.id} className="party-list__item">
+                <span>{t(`games.awards.headline.${award.id}`)}</span>
+                <strong>{award.names.join(" · ")}</strong>
+              </li>
+            ))}
+            {awards.titles.map((winner) => (
+              <li key={winner.userId} className="party-list__item">
+                <span>
+                  <strong>{winner.name}</strong> · {t(`games.awards.title.${winner.title}`)}
+                </span>
+                <span className="party-badge party-mono">
+                  {t("games.awards.value.guess_king", { count: awards.correct[winner.userId] ?? 0 })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {ranked.length > 0 ? <Leaderboard locale={locale} entries={ranked} /> : null}

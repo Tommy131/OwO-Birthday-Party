@@ -364,10 +364,10 @@ export function DrawGameTable({
             ) : null}
 
             {drawGuess?.phase === "game_over" ? (
-              <DrawSummary locale={locale} play={drawGuess} />
+              <DrawSummary locale={locale} gameId={game.gameId} play={drawGuess} />
             ) : null}
             {drawChain?.phase === "game_over" ? (
-              <DrawSummary locale={locale} play={drawChain} />
+              <DrawSummary locale={locale} gameId={game.gameId} play={drawChain} />
             ) : null}
 
             {drawChain &&

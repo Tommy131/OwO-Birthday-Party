@@ -327,6 +327,37 @@ export interface GalleryVoteView {
   progress: { submitted: number; total: number };
 }
 
+export type HeadlineAward = "champion" | "guess_king" | "best_art";
+
+/** Suffix of the `games.awards.title.*` and `games.awards.note.*` locale keys. */
+export type AwardTitle =
+  | "mind_reader"
+  | "louvre_calling"
+  | "rumour_source"
+  | "fast_mouth"
+  | "abstract_pioneer"
+  | "human_manual"
+  | "buzzer_beater"
+  | "never_right"
+  | "so_close"
+  | "eraser_shareholder"
+  | "paint_wholesaler"
+  | "minimalist"
+  | "golden_silence"
+  | "participation"
+  | "cake_guard"
+  | "hype_captain";
+
+export interface DrawAwards {
+  /** Ties share an award. */
+  headline: Array<{ id: HeadlineAward; userIds: string[]; names: string[]; value: number }>;
+  /** Exactly one per player. */
+  titles: Array<{ userId: string; name: string; title: AwardTitle }>;
+  /** Correct guesses per player. */
+  correct: Record<string, number>;
+  bestEntryIds: string[];
+}
+
 export interface DrawGuessView {
   kind: "draw_guess";
   phase: DrawGuessPhase;
@@ -354,6 +385,8 @@ export interface DrawGuessView {
   players: GameSeat[];
   /** From the vote on. */
   gallery: GalleryVoteView | null;
+  /** Only once the match is over. */
+  awards: DrawAwards | null;
 }
 
 export interface DrawChainTextEntry {
@@ -411,6 +444,7 @@ export interface DrawChainView {
   /** The page on show is a guess, and this viewer may judge it. */
   canJudge: boolean;
   gallery: GalleryVoteView | null;
+  awards: DrawAwards | null;
   players: GameSeat[];
 }
 

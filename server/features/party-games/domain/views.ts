@@ -15,6 +15,7 @@ import type {
   WerewolfPrompt,
   WerewolfView,
 } from "../../../../src/domain/gameViews.js";
+import { drawChainAwards, drawGuessAwards } from "./awards.js";
 import { coDrawContributors, type CoDrawState } from "./coDraw.js";
 import { bookIndexForPlayer, pageToJudge, type DrawChainState } from "./drawChain.js";
 import { galleryVoters, votesPerEntry, type GalleryEntry, type GalleryVotes } from "./gallery.js";
@@ -401,6 +402,7 @@ export function projectDrawGuess(state: DrawGuessState, viewer: Viewer): DrawGue
     history: state.history,
     players: state.players,
     gallery: projectGallery(state.gallery, state.votes, state, viewer),
+    awards: state.phase === "game_over" ? drawGuessAwards(state) : null,
   };
 }
 
@@ -474,6 +476,7 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
       page !== null && (viewer.userId === page.bookOwnerId || Boolean(viewer.isHost)),
     players: state.players,
     gallery: projectGallery(state.gallery, state.votes, state, viewer),
+    awards: state.phase === "game_over" ? drawChainAwards(state) : null,
   };
 }
 

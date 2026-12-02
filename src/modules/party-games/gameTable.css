@@ -1,3 +1,119 @@
+/* —— Award show after a drawing match —— */
+.awards {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  padding: max(var(--space-md), env(safe-area-inset-top)) var(--space-md)
+    max(var(--space-md), env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  text-align: center;
+}
+
+.awards__confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.awards__confetti i {
+  position: absolute;
+  left: var(--x);
+  top: -20px;
+  width: var(--s);
+  height: calc(var(--s) * 0.6);
+  background: var(--color-primary);
+  animation: awardsFall var(--t) linear var(--d) infinite both;
+}
+
+.awards__confetti i:nth-child(3n) {
+  background: var(--color-accent);
+}
+
+.awards__confetti i:nth-child(3n + 1) {
+  background: var(--color-secondary);
+}
+
+.awards__slide {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+  width: min(100%, 640px);
+  margin-block: auto;
+  animation: awardsPop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.awards__icon {
+  font-size: clamp(64px, 18vw, 140px);
+  line-height: 1;
+}
+
+.awards__name {
+  margin: 0;
+  font-size: clamp(24px, 6vw, 44px);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.awards__headline {
+  margin: 0;
+  font-family: var(--font-family-title);
+  font-size: clamp(28px, 8vw, 56px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.awards__note {
+  margin: 0;
+  font-size: clamp(16px, 4vw, 24px);
+  color: var(--color-text-secondary);
+}
+
+.awards__art {
+  width: min(100%, 360px, 48vh);
+}
+
+.awards__controls {
+  position: relative;
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.awards__controls .party-btn {
+  min-height: 48px;
+}
+
+@keyframes awardsFall {
+  to {
+    transform: translateY(105vh) rotate(540deg);
+  }
+}
+
+@keyframes awardsPop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .awards__confetti {
+    display: none;
+  }
+
+  .awards__slide {
+    animation: none;
+  }
+}
+
 /* —— Full-screen effects for public happenings —— */
 .gfx {
   position: fixed;

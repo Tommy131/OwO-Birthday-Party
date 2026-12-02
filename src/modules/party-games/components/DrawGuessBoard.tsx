@@ -56,7 +56,7 @@ export function DrawGuessBoard({
   };
 
   if (play.phase === "game_over") {
-    return <DrawSummary locale={locale} play={play} onOpenArtworks={onOpenArtworks} />;
+    return <DrawSummary locale={locale} gameId={gameId} play={play} onOpenArtworks={onOpenArtworks} />;
   }
   if (play.phase === "gallery_vote" && play.gallery) {
     return (
