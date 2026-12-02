@@ -5,6 +5,7 @@ export const MODULE_PATHS: Record<ModuleId, string> = {
   lobby: "/",
   "photo-wall": "/photos",
   "party-games": "/games",
+  artworks: "/artworks",
   "tv-stage": "/tv",
   feedback: "/feedback",
   invitations: "/invitations",

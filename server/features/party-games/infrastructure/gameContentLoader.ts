@@ -74,6 +74,31 @@ const triviaFile = z.object({
     .min(1),
 });
 
+const drawGuessFile = z.object({
+  words: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        category: localized,
+        word: localized,
+        aliases: z.array(z.string().min(1)).optional(),
+      })
+    )
+    .min(1),
+});
+
+const coDrawFile = z.object({
+  themes: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        title: localized,
+        detail: localized,
+      })
+    )
+    .min(1),
+});
+
 function readJson<T>(dir: string, file: string, schema: z.ZodType<T>): T {
   const raw = fs.readFileSync(path.join(dir, file), "utf8");
   return schema.parse(JSON.parse(raw));
@@ -90,5 +115,7 @@ export function loadGameContent(dir = path.resolve(process.cwd(), "data/games"))
     wordPairs: readJson(dir, "undercover-words.json", wordsFile).pairs,
     missions: readJson(dir, "missions.json", missionsFile).missions,
     trivia: readJson(dir, "trivia.json", triviaFile).questions,
+    drawGuessWords: readJson(dir, "draw-guess-words.json", drawGuessFile).words,
+    coDrawThemes: readJson(dir, "co-draw-themes.json", coDrawFile).themes,
   };
 }

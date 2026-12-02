@@ -6,9 +6,14 @@ import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
 import type { WakeCue } from "@app/useWakeCue";
+import type { RoomBus } from "@app/useLiveRoom";
 import { GAME_TITLE_KEYS, guidanceFor } from "@modules/party-games/domain/gameText";
 import type { GameSessionApi } from "@modules/party-games/useGameSession";
 import { MissionsBoard, TriviaBoard } from "./CasualBoards";
+import { CoDrawBoard } from "./CoDrawBoard";
+import { DrawChainBoard } from "./DrawChainBoard";
+import { DrawGameTable } from "./DrawGameTable";
+import { DrawGuessBoard } from "./DrawGuessBoard";
 import { GameEffectLayer } from "./GameEffectLayer";
 import { GameLobby } from "./GameLobby";
 import { GameStage } from "./GameStage";
@@ -21,6 +26,8 @@ import { WerewolfBoard } from "./WerewolfBoard";
 interface MatchPanelProps {
   locale: SupportedLocale;
   userId: string;
+  roomCode: string;
+  bus: RoomBus;
   game: GameView;
   session: GameSessionApi;
   canControl: boolean;
@@ -30,6 +37,7 @@ interface MatchPanelProps {
   onMicPermissionChange: (next: MicPermissionState) => void;
   onEnsureMicPermission: () => void;
   onOpenPlayAgain?: (kind: GameKind, finishedGameId: string) => void;
+  onOpenArtworks?: (() => void) | undefined;
   onEnded?: () => void;
   onBackToHub?: (() => void) | undefined;
   /** "How to play" and other page-level buttons. */
@@ -45,6 +53,8 @@ const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 export function MatchPanel({
   locale,
   userId,
+  roomCode,
+  bus,
   game,
   session,
   canControl,
@@ -54,6 +64,7 @@ export function MatchPanel({
   onMicPermissionChange,
   onEnsureMicPermission,
   onOpenPlayAgain,
+  onOpenArtworks,
   onEnded,
   onBackToHub,
   tools,
@@ -68,6 +79,12 @@ export function MatchPanel({
   const [tableOpen, setTableOpen] = useState(() => window.matchMedia(PHONE_QUERY).matches);
   const tablePlay =
     play && (play.kind === "werewolf" || play.kind === "undercover") && game.stage !== "lobby"
+      ? play
+      : null;
+  const drawTablePlay =
+    play &&
+    (play.kind === "draw_guess" || play.kind === "draw_chain" || play.kind === "co_draw") &&
+    game.stage !== "lobby"
       ? play
       : null;
   const effect = useGameEffects(game, window.matchMedia(REDUCED_QUERY).matches);
@@ -91,13 +108,21 @@ export function MatchPanel({
     void session.generateReport(game.gameId, locale);
   }, [game.gameId, game.stage, reportable, game.reports, locale, session]);
 
-  // The quiz is host-paced, so its next step needs no second tap.
+  // The quiz (and Draw Chain reveal) is host-paced, so its next step needs no second tap.
   const advanceLabel = () => {
     if (play?.kind === "trivia") {
       if (play.phase === "question") return "games.revealBtn";
       return play.questionNumber >= play.questionCount
         ? "games.showResultsBtn"
         : "games.nextBtn";
+    }
+    if (play?.kind === "draw_chain" && play.phase === "reveal") {
+      return play.revealBookIndex + 1 >= play.totalBooks
+        ? "games.drawChain.finishRevealBtn"
+        : "games.drawChain.nextBookBtn";
+    }
+    if (play?.kind === "co_draw") {
+      return "games.coDraw.finishBtn";
     }
     return game.kind === "missions" ? "games.finishMissionsBtn" : "games.advanceBtn";
   };
@@ -135,7 +160,9 @@ export function MatchPanel({
           className="party-btn"
           disabled={session.busy}
           onClick={() =>
-            game.kind === "trivia" ? void session.advance(game.gameId) : setPending("advance")
+            game.kind === "trivia" || (play?.kind === "draw_chain" && play.phase === "reveal")
+              ? void session.advance(game.gameId)
+              : setPending("advance")
           }
         >
           {t(advanceLabel())}
@@ -293,13 +320,125 @@ export function MatchPanel({
     );
   }
 
+  if (tableOpen && drawTablePlay) {
+    return (
+      <>
+        <DrawGameTable
+          locale={locale}
+          userId={userId}
+          roomCode={roomCode}
+          bus={bus}
+          game={game}
+          play={drawTablePlay}
+          busy={session.busy}
+          canControl={canControl}
+          onAct={
+            game.stage === "playing"
+              ? (action) => void session.act(game.gameId, action)
+              : undefined
+          }
+          onAdvance={
+            game.stage === "playing"
+              ? () =>
+                  play?.kind === "draw_chain" && play.phase === "reveal"
+                    ? void session.advance(game.gameId)
+                    : setPending("advance")
+              : undefined
+          }
+          onOpenArtworks={onOpenArtworks}
+          onPlayAgain={() =>
+            onOpenPlayAgain
+              ? onOpenPlayAgain(game.kind, game.gameId)
+              : void session.openLobby(game.kind, game.gameId)
+          }
+          onClose={() => {
+            setTableOpen(false);
+            if (!game.seated && onBackToHub) {
+              onBackToHub();
+            }
+          }}
+          menu={
+            <div className="gt-menu">
+              <div className="gt-menu__section">
+                <div className="gt-menu__row">
+                  {tools}
+                  <button type="button" className="party-btn" onClick={() => setTableOpen(false)}>
+                    {t("games.table.classic")}
+                  </button>
+                </div>
+                {onBackToHub ? (
+                  <button
+                    type="button"
+                    className="party-btn"
+                    onClick={() => {
+                      setTableOpen(false);
+                      onBackToHub();
+                    }}
+                  >
+                    ← {t("games.backToHub")}
+                  </button>
+                ) : null}
+              </div>
+              {canControl ? (
+                <div className="gt-menu__section gt-menu__section--host">
+                  {game.stage === "playing" ? (
+                    <button
+                      type="button"
+                      className="party-btn"
+                      disabled={session.busy}
+                      onClick={() =>
+                        play?.kind === "draw_chain" && play.phase === "reveal"
+                          ? void session.advance(game.gameId)
+                          : setPending("advance")
+                      }
+                    >
+                      {t(advanceLabel())}
+                    </button>
+                  ) : null}
+                  {game.stage === "finished" ? (
+                    <button
+                      type="button"
+                      className="party-btn party-btn--primary"
+                      disabled={session.busy}
+                      onClick={() =>
+                        onOpenPlayAgain
+                          ? onOpenPlayAgain(game.kind, game.gameId)
+                          : void session.openLobby(game.kind, game.gameId)
+                      }
+                    >
+                      {t("games.playAgainBtn")}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="party-btn party-btn--danger"
+                    onClick={() => setPending("end")}
+                  >
+                    {t(endCopy.button)}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          }
+        />
+        {confirmDialog}
+        <GameEffectLayer locale={locale} effect={effect} />
+      </>
+    );
+  }
+
   return (
     <div className="party-container" data-slot={slot}>
       <section className="party-card party-card--locked-bar">
         <div className="party-row party-row--between">
           <h2 className="party-h2">{t(GAME_TITLE_KEYS[game.kind])}</h2>
           <div className="party-row">
-            {tablePlay ? (
+            {onBackToHub ? (
+              <button type="button" className="party-btn" onClick={onBackToHub}>
+                ← {t("games.backToHub")}
+              </button>
+            ) : null}
+            {tablePlay || drawTablePlay ? (
               <button
                 type="button"
                 className="party-btn party-btn--accent"
@@ -341,11 +480,14 @@ export function MatchPanel({
         <ActiveMatch
           locale={locale}
           userId={userId}
+          roomCode={roomCode}
+          bus={bus}
           game={game}
           session={session}
           wake={wake}
           micPermission={micPermission}
           onMicPermissionChange={onMicPermissionChange}
+          onOpenArtworks={onOpenArtworks}
           onPeek={onPeek}
         />
       )}
@@ -359,20 +501,26 @@ export function MatchPanel({
 function ActiveMatch({
   locale,
   userId,
+  roomCode,
+  bus,
   game,
   session,
   wake,
   micPermission,
   onMicPermissionChange,
+  onOpenArtworks,
   onPeek,
 }: {
   locale: SupportedLocale;
   userId: string;
+  roomCode: string;
+  bus: RoomBus;
   game: GameView;
   session: GameSessionApi;
   wake: WakeCue;
   micPermission: MicPermissionState;
   onMicPermissionChange: (next: MicPermissionState) => void;
+  onOpenArtworks?: (() => void) | undefined;
   onPeek: () => void;
 }) {
   const t = (key: string) => defaultLocalizer.t(locale, key);
@@ -393,12 +541,14 @@ function ActiveMatch({
   const report = game.reports[locale];
   const canReport = play.kind === "werewolf" || play.kind === "undercover";
   const missions = play.kind === "missions";
+  // Their result card already announces the outcome.
+  const drawGame = play.kind === "draw_guess" || play.kind === "draw_chain" || play.kind === "co_draw";
   // Playing late is fine for missions: they run for the whole evening.
   const canJoinLate = missions && game.stage === "playing" && !game.seated;
 
   return (
     <>
-      {missions ? null : (
+      {missions || (game.stage === "finished" && drawGame) ? null : (
         <GameStage locale={locale} game={game} guidance={guidanceFor(game, userId)} />
       )}
 
@@ -434,6 +584,40 @@ function ActiveMatch({
 
       {play.kind === "werewolf" ? <WerewolfBoard {...board} play={play} /> : null}
       {play.kind === "undercover" ? <UndercoverBoard {...board} play={play} /> : null}
+      {play.kind === "draw_guess" ? (
+        <DrawGuessBoard
+          locale={locale}
+          roomCode={roomCode}
+          gameId={game.gameId}
+          bus={bus}
+          play={play}
+          busy={session.busy}
+          onAct={onAct}
+          onOpenArtworks={onOpenArtworks}
+        />
+      ) : null}
+      {play.kind === "draw_chain" ? (
+        <DrawChainBoard
+          locale={locale}
+          roomCode={roomCode}
+          gameId={game.gameId}
+          play={play}
+          busy={session.busy}
+          onAct={onAct}
+          onOpenArtworks={onOpenArtworks}
+        />
+      ) : null}
+      {play.kind === "co_draw" ? (
+        <CoDrawBoard
+          locale={locale}
+          userId={userId}
+          roomCode={roomCode}
+          gameId={game.gameId}
+          bus={bus}
+          play={play}
+          onOpenArtworks={onOpenArtworks}
+        />
+      ) : null}
       {play.kind === "missions" ? (
         <MissionsBoard locale={locale} busy={session.busy} onAct={onAct} play={play} />
       ) : null}

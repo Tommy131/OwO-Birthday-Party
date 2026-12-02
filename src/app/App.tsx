@@ -34,6 +34,7 @@ import { InvitationPage } from "@modules/invitations/InvitationPage";
 import { GlobalMusicDock } from "@modules/music-player/GlobalMusicDock";
 import { useSharedPlayer } from "@modules/music-player/useSharedPlayer";
 import { PartyGamesPage } from "@modules/party-games/PartyGamesPage";
+import { ArtworksPage } from "@modules/artworks/ArtworksPage";
 import { PolaroidWallPage } from "@modules/photo-wall/PolaroidWallPage";
 import { usePhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { PartyLobbyPage } from "@modules/rooms/PartyLobbyPage";
@@ -337,8 +338,20 @@ export function App() {
             wake={wake}
             externalMusicPlaying={globalMusicPlaying}
             onLocaleChange={(next) => void handleLocaleChange(next)}
+            onOpenArtworks={() => handleSelectModule("artworks")}
           />
           </PlayerDirectoryProvider>
+        );
+      }
+      if (activeModule === "artworks") {
+        return (
+          <ArtworksPage
+            key={roomCode}
+            locale={locale}
+            roomCode={roomCode}
+            bus={live.bus}
+            onBackToGames={() => handleSelectModule("party-games")}
+          />
         );
       }
       if (activeModule === "tv-stage") {

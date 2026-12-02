@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { stripPlaceholderTranslations } from "../features/photo-wall/domain/photo.js";
 
-export const CURRENT_SCHEMA_VERSION = 14;
+export const CURRENT_SCHEMA_VERSION = 15;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -316,6 +316,30 @@ export function migrateDatabase(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_photos_room_id ON photos(room_id);
     CREATE INDEX IF NOT EXISTS idx_danmu_room_id ON danmu_messages(room_id);
     CREATE INDEX IF NOT EXISTS idx_spotify_queue_room_id ON spotify_queue_items(room_id);
+
+    CREATE TABLE IF NOT EXISTS game_artworks (
+      id TEXT PRIMARY KEY,
+      room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      room_code TEXT NOT NULL,
+      game_id TEXT NOT NULL,
+      game_kind TEXT NOT NULL,
+      round_number INTEGER NOT NULL,
+      step_index INTEGER NOT NULL DEFAULT 1,
+      artist_user_id TEXT NOT NULL,
+      artist_name TEXT NOT NULL,
+      prompt_json TEXT,
+      guess_text TEXT,
+      guessed_by_name TEXT,
+      solved INTEGER NOT NULL DEFAULT 0,
+      strokes_json TEXT NOT NULL,
+      width INTEGER NOT NULL DEFAULT 800,
+      height INTEGER NOT NULL DEFAULT 600,
+      file_rel_path TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE (room_id, game_id, round_number, step_index)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_game_artworks_room_created ON game_artworks(room_id, created_at DESC);
   `);
 
   // Idempotent expand migration for existing invitations table

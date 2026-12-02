@@ -5,6 +5,9 @@ export type GameBackdropId =
   | "werewolf_day"
   | "undercover_lounge"
   | "undercover_vote"
+  | "draw_guess_studio"
+  | "draw_chain_studio"
+  | "co_draw_studio"
   | "missions_party"
   | "trivia_stage";
 
@@ -113,6 +116,9 @@ export const GAME_BACKGROUNDS: Record<GameBackdropId, string> = {
   werewolf_day: "/assets/games/backgrounds/werewolf-day.webp",
   undercover_lounge: "/assets/games/backgrounds/undercover-lounge.webp",
   undercover_vote: "/assets/games/backgrounds/undercover-vote.webp",
+  draw_guess_studio: "/assets/games/backgrounds/draw-guess-studio.webp",
+  draw_chain_studio: "/assets/games/backgrounds/draw-chain-studio.webp",
+  co_draw_studio: "/assets/games/backgrounds/co-draw-studio.webp",
   missions_party: "/assets/games/backgrounds/missions-party.webp",
   trivia_stage: "/assets/games/backgrounds/trivia-stage.webp",
 };
@@ -179,6 +185,15 @@ export function resolveBackdropForState(
     }
     return "undercover_lounge";
   }
+  if (activeGame === "draw_guess") {
+    return "draw_guess_studio";
+  }
+  if (activeGame === "draw_chain") {
+    return "draw_chain_studio";
+  }
+  if (activeGame === "co_draw") {
+    return "co_draw_studio";
+  }
   if (activeGame === "trivia") {
     return "trivia_stage";
   }
@@ -226,6 +241,20 @@ export function resolvePhaseSfx(
       default:
         return null;
     }
+  }
+  if (activeGame === "draw_guess") {
+    if (nextPhase === "round_reveal") return "mission_complete";
+    if (nextPhase === "game_over") return "victory";
+    return null;
+  }
+  if (activeGame === "draw_chain") {
+    if (nextPhase === "reveal") return "card_flip";
+    if (nextPhase === "game_over") return "victory";
+    return null;
+  }
+  if (activeGame === "co_draw") {
+    if (nextPhase === "game_over") return "victory";
+    return null;
   }
   if (activeGame === "missions" && nextPhase === "game_over") {
     return "victory";

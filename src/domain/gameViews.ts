@@ -2,6 +2,7 @@
  * Per-viewer projections of a party game, shared by the server (producer) and the client
  * (consumer). A view only ever carries what its viewer is allowed to know.
  */
+import type { DrawingStroke } from "./drawing.js";
 import type {
   GameControlPolicy,
   LocalizedTextMap,
@@ -9,7 +10,15 @@ import type {
   SupportedLocale,
 } from "./types.js";
 
-export const GAME_KINDS = ["werewolf", "undercover", "missions", "trivia"] as const;
+export const GAME_KINDS = [
+  "werewolf",
+  "undercover",
+  "draw_guess",
+  "draw_chain",
+  "co_draw",
+  "missions",
+  "trivia",
+] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 export type GameStage = "lobby" | "playing" | "finished";
 /** Missions run beside the board games, so a room holds one match per slot. */
@@ -32,6 +41,14 @@ export type WerewolfPhase =
   | "game_over";
 export type UndercoverRole = "civilian" | "undercover";
 export type UndercoverPhase = "peek" | "clue" | "vote" | "game_over";
+export type DrawGuessPhase = "drawing" | "round_reveal" | "game_over";
+export type DrawChainPhase =
+  | "write_prompt"
+  | "draw_step"
+  | "guess_step"
+  | "reveal"
+  | "game_over";
+export type CoDrawPhase = "creating" | "game_over";
 
 /** A speaker may not end their turn before this much of it has passed. */
 export const MIN_SPEECH_SECONDS = 10;
@@ -60,7 +77,10 @@ export type GameAction =
   | { type: "mission_submit"; missionId: string }
   | { type: "mission_text"; missionId: string; text: string }
   | { type: "mission_ready"; missionId: string; ready: boolean }
-  | { type: "trivia_answer"; optionIndex: number };
+  | { type: "trivia_answer"; optionIndex: number }
+  | { type: "draw_guess_submit"; text: string }
+  | { type: "draw_chain_submit_text"; text: string }
+  | { type: "draw_chain_submit_drawing"; strokes: DrawingStroke[] };
 
 export type GameActionType = GameAction["type"];
 
@@ -251,12 +271,122 @@ export interface TriviaView {
   leaderboard: LeaderboardEntry[];
 }
 
-export type GamePlayView = WerewolfView | UndercoverView | MissionsView | TriviaView;
+export interface DrawGuessGuessEntry {
+  id: string;
+  userId: string;
+  name: string;
+  text: string;
+  correct: boolean;
+  createdAt: string;
+}
+
+export interface DrawGuessRoundSummary {
+  round: number;
+  drawerUserId: string;
+  drawerName: string;
+  word: LocalizedTextMap;
+  solved: boolean;
+  guessedByUserId: string | null;
+  guessedByName: string | null;
+}
+
+export interface DrawGuessView {
+  kind: "draw_guess";
+  phase: DrawGuessPhase;
+  round: number;
+  totalRounds: number;
+  teamScore: number;
+  drawerUserId: string;
+  drawerName: string;
+  category: LocalizedTextMap;
+  /** Only populated for the active drawer, godView, or during round_reveal/game_over. */
+  secretWord: LocalizedTextMap | null;
+  /** Revealed word during round_reveal / game_over (null during drawing). */
+  revealedWord: LocalizedTextMap | null;
+  strokes: DrawingStroke[];
+  guesses: DrawGuessGuessEntry[];
+  solvedBy: { userId: string; name: string; text: string } | null;
+  canDraw: boolean;
+  canGuess: boolean;
+  history: DrawGuessRoundSummary[];
+  players: GameSeat[];
+}
+
+export interface DrawChainTextEntry {
+  kind: "text";
+  step: number;
+  authorUserId: string;
+  authorName: string;
+  text: string;
+}
+
+export interface DrawChainDrawingEntry {
+  kind: "drawing";
+  step: number;
+  authorUserId: string;
+  authorName: string;
+  strokes: DrawingStroke[];
+}
+
+export type DrawChainEntry = DrawChainTextEntry | DrawChainDrawingEntry;
+
+export interface DrawChainBookView {
+  bookIndex: number;
+  ownerUserId: string;
+  ownerName: string;
+  entries: DrawChainEntry[];
+}
+
+export interface DrawChainAssignmentView {
+  bookIndex: number;
+  previousText: string | null;
+  previousStrokes: DrawingStroke[] | null;
+  submitted: boolean;
+  myText: string | null;
+  myStrokes: DrawingStroke[];
+}
+
+export interface DrawChainView {
+  kind: "draw_chain";
+  phase: DrawChainPhase;
+  stepNumber: number;
+  totalSteps: number;
+  progress: { submitted: number; total: number };
+  myAssignment: DrawChainAssignmentView | null;
+  revealBookIndex: number;
+  totalBooks: number;
+  revealedBooks: DrawChainBookView[];
+  players: GameSeat[];
+}
+
+export interface CoDrawView {
+  kind: "co_draw";
+  phase: CoDrawPhase;
+  theme: {
+    id: string;
+    title: LocalizedTextMap;
+    detail: LocalizedTextMap;
+  };
+  strokes: DrawingStroke[];
+  contributorIds: string[];
+  canDraw: boolean;
+  players: GameSeat[];
+}
+
+export type GamePlayView =
+  | WerewolfView
+  | UndercoverView
+  | DrawGuessView
+  | DrawChainView
+  | CoDrawView
+  | MissionsView
+  | TriviaView;
 
 export interface GameView {
   gameId: string;
   kind: GameKind;
   stage: GameStage;
+  createdByUserId?: string | null | undefined;
   /** Actions and forced advances must quote it; a stale number is rejected. */
   seq: number;
   options: GameOptions;

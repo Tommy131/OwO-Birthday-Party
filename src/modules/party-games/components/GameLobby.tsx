@@ -54,10 +54,20 @@ export function GameLobby({
         {missing > 0 ? t("games.needMore", { count: missing }) : t("games.readyToStart")}
       </p>
 
-      {game.kind === "werewolf" || game.kind === "undercover" ? (
+      {game.kind === "werewolf" ||
+      game.kind === "undercover" ||
+      game.kind === "draw_guess" ||
+      game.kind === "draw_chain" ||
+      game.kind === "co_draw" ? (
         <div className="party-field">
           <span className="party-label" id="speech-time-label">
-            {t("games.speechTime")}
+            {t(
+              game.kind === "draw_guess" ||
+                game.kind === "draw_chain" ||
+                game.kind === "co_draw"
+                ? "games.drawTime"
+                : "games.speechTime"
+            )}
           </span>
           {canControl ? (
             <div className="party-row" role="group" aria-labelledby="speech-time-label">
@@ -88,7 +98,13 @@ export function GameLobby({
               {t("games.speechSeconds", { seconds: game.options.speechSeconds })}
             </strong>
           )}
-          <span className="party-muted">{t("games.speechTimeHint", { seconds: MIN_SPEECH_SECONDS })}</span>
+          {game.kind !== "draw_guess" &&
+          game.kind !== "draw_chain" &&
+          game.kind !== "co_draw" ? (
+            <span className="party-muted">{t("games.speechTimeHint", { seconds: MIN_SPEECH_SECONDS })}</span>
+          ) : (
+            <span className="party-muted">{t("games.drawTimeHint")}</span>
+          )}
         </div>
       ) : null}
 

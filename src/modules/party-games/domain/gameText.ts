@@ -4,6 +4,9 @@ import type { GameKind, GameView } from "@domain/gameViews";
 export const GAME_TITLE_KEYS: Record<GameKind, string> = {
   werewolf: "games.werewolf",
   undercover: "games.undercover",
+  draw_guess: "games.draw_guess",
+  draw_chain: "games.draw_chain",
+  co_draw: "games.co_draw",
   missions: "games.missions",
   trivia: "games.trivia",
 };
@@ -11,6 +14,9 @@ export const GAME_TITLE_KEYS: Record<GameKind, string> = {
 export const GAME_DESC_KEYS: Record<GameKind, string> = {
   werewolf: "games.werewolfDesc",
   undercover: "games.undercoverDesc",
+  draw_guess: "games.draw_guessDesc",
+  draw_chain: "games.draw_chainDesc",
+  co_draw: "games.co_drawDesc",
   missions: "games.missionsDesc",
   trivia: "games.triviaDesc",
 };
@@ -65,6 +71,49 @@ export function narrationFor(game: GameView): TextRef {
     }
     return { key: `games.narrate.undercover.${play.phase}` };
   }
+  if (play.kind === "draw_guess") {
+    if (play.phase === "game_over") {
+      return {
+        key: "games.narrate.draw_guess.game_over",
+        params: { score: play.teamScore, total: play.totalRounds },
+      };
+    }
+    if (play.phase === "round_reveal") {
+      return {
+        key: play.solvedBy
+          ? "games.narrate.draw_guess.round_solved"
+          : "games.narrate.draw_guess.round_timeout",
+        params: { name: play.solvedBy?.name ?? play.drawerName },
+      };
+    }
+    return {
+      key: "games.narrate.draw_guess.drawing",
+      params: { name: play.drawerName, round: play.round },
+    };
+  }
+  if (play.kind === "draw_chain") {
+    if (play.phase === "game_over") {
+      return { key: "games.narrate.draw_chain.game_over" };
+    }
+    if (play.phase === "reveal") {
+      return {
+        key: "games.narrate.draw_chain.reveal",
+        params: { current: play.revealBookIndex + 1, total: play.totalBooks },
+      };
+    }
+    return {
+      key: `games.narrate.draw_chain.${play.phase}`,
+      params: { step: play.stepNumber, total: play.totalSteps },
+    };
+  }
+  if (play.kind === "co_draw") {
+    return {
+      key:
+        play.phase === "game_over"
+          ? "games.narrate.co_draw.game_over"
+          : "games.narrate.co_draw.creating",
+    };
+  }
   if (play.kind === "trivia") {
     return play.phase === "game_over"
       ? { key: "games.narrate.trivia.game_over" }
@@ -78,6 +127,22 @@ export function guidanceFor(game: GameView, viewerId: string): TextRef | null {
   const play = game.play;
   if (!play) return null;
   if (!game.seated) return { key: "games.guide.spectator" };
+  if (play.kind === "draw_guess") {
+    if (play.phase === "game_over") return null;
+    if (play.phase === "round_reveal") return { key: "games.guide.draw_guess.reveal" };
+    return {
+      key: play.canDraw ? "games.guide.draw_guess.draw" : "games.guide.draw_guess.guess",
+    };
+  }
+  if (play.kind === "draw_chain") {
+    if (play.phase === "game_over") return null;
+    if (play.phase === "reveal") return { key: "games.guide.draw_chain.reveal" };
+    if (play.myAssignment?.submitted) return { key: "games.guide.waitOthers" };
+    return { key: `games.guide.draw_chain.${play.phase}` };
+  }
+  if (play.kind === "co_draw") {
+    return play.phase === "creating" ? { key: "games.guide.co_draw.creating" } : null;
+  }
   if (play.kind === "missions") {
     return play.phase === "active" ? { key: "games.guide.missions" } : null;
   }

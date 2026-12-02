@@ -15,11 +15,12 @@ import {
   formatTimeSeconds,
   type PlayMode,
 } from "@modules/music-player/domain/playlistLogic";
+import { useGameAudioControls } from "@core/audio/gameAudioChannel";
 import { JamPanel } from "@modules/music-player/components/JamPanel";
 import type { PlayerActionResult, SharedPlayer } from "@modules/music-player/useSharedPlayer";
 import { useSpeakerOutput } from "@modules/music-player/useSpeakerOutput";
 
-type DockTab = "playlist" | "jam";
+type DockTab = "playlist" | "jam" | "game";
 
 interface GlobalMusicDockProps {
   locale: SupportedLocale;
@@ -144,6 +145,9 @@ export function GlobalMusicDock({
   const dragRef = useRef<{ startY: number; startBottom: number; moved: boolean } | null>(null);
   const sheetRef = useRef<{ startY: number } | null>(null);
 
+  const gameAudio = useGameAudioControls();
+  // The game tab only exists while the games page is open.
+  const tab: DockTab = activeTab === "game" && !gameAudio ? "playlist" : activeTab;
   const hidden = disabled || !state;
   // Collapsed by default so the floating player stays clear of page content.
   const expanded = drawerOpen && !hidden;
@@ -344,6 +348,14 @@ export function GlobalMusicDock({
       <audio ref={audioRef} {...audioProps} />
 
       {expanded ? (
+        <div
+          className="music-dock__backdrop"
+          aria-hidden="true"
+          onPointerDown={() => setDrawerOpen(false)}
+        />
+      ) : null}
+
+      {expanded ? (
         <section
           className="music-dock__drawer"
           aria-label={t("music.playlistBtn")}
@@ -394,9 +406,59 @@ export function GlobalMusicDock({
             >
               {t("spotify.dockBtn")}
             </button>
+            {gameAudio ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "game"}
+                className={`party-chip ${tab === "game" ? "party-chip--active" : ""}`}
+                onClick={() => setActiveTab("game")}
+              >
+                {t("music.gameTab")}
+              </button>
+            ) : null}
           </div>
 
-          {activeTab === "jam" ? (
+          {tab === "game" && gameAudio ? (
+            <div className="game-audio-bar">
+              <div className="party-row">
+                <span className="party-badge party-badge--ok">{t(gameAudio.trackTitleKey)}</span>
+              </div>
+              <div className="party-row">
+                <button
+                  type="button"
+                  className={`party-chip ${gameAudio.playing ? "party-chip--active" : ""}`}
+                  onClick={gameAudio.togglePlaying}
+                >
+                  {t(gameAudio.playing ? "games.bgmPause" : "games.bgmPlay")}
+                </button>
+                <button
+                  type="button"
+                  className={`party-chip ${gameAudio.muted ? "party-chip--active" : ""}`}
+                  onClick={gameAudio.toggleMuted}
+                >
+                  {t(gameAudio.muted ? "games.bgmUnmute" : "games.bgmMute")}
+                </button>
+                <button
+                  type="button"
+                  className={`party-chip ${gameAudio.sfxEnabled ? "party-chip--active" : ""}`}
+                  onClick={gameAudio.toggleSfx}
+                >
+                  {t(gameAudio.sfxEnabled ? "games.bgmSfxOn" : "games.bgmSfxOff")}
+                </button>
+                <input
+                  type="range"
+                  className="game-audio-slider"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={gameAudio.volume}
+                  aria-label={t("games.bgmVolume")}
+                  onChange={(e) => gameAudio.setVolume(Number(e.target.value))}
+                />
+              </div>
+            </div>
+          ) : tab === "jam" ? (
             <JamPanel locale={locale} player={player} />
           ) : (
             <>

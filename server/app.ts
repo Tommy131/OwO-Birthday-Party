@@ -1,3 +1,5 @@
+import { registerAvatarRoutes, type AvatarFetch } from "./features/auth/interface/avatarRoutes.js";
+import { originOf } from "./features/auth/domain/avatar.js";
 import fs from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -11,8 +13,6 @@ import { OidcService } from "./features/auth/application/oidcService.js";
 import type { OidcAuthPort } from "./features/auth/domain/types.js";
 import { OidcHttpClient } from "./features/auth/infrastructure/oidcHttpClient.js";
 import { SqliteAuthStore } from "./features/auth/infrastructure/sqliteAuthStore.js";
-import { originOf } from "./features/auth/domain/avatar.js";
-import { registerAvatarRoutes, type AvatarFetch } from "./features/auth/interface/avatarRoutes.js";
 import { createAuthMiddleware, registerAuthRoutes } from "./features/auth/interface/httpRoutes.js";
 import { injectShareHead, previewLocale, renderShareHead } from "./features/invitations/domain/shareCard.js";
 import type { EnvFactory } from "./features/party-games/application/partyGameService.js";
@@ -27,6 +27,9 @@ import { PartyGameService } from "./features/party-games/application/partyGameSe
 import { loadGameContent } from "./features/party-games/infrastructure/gameContentLoader.js";
 import { SqliteGameStore } from "./features/party-games/infrastructure/sqliteGameStore.js";
 import { registerPartyGameRoutes } from "./features/party-games/interface/httpRoutes.js";
+import { ArtworkService } from "./features/artworks/application/artworkService.js";
+import { SqliteArtworkStore } from "./features/artworks/infrastructure/sqliteArtworkStore.js";
+import { registerArtworkRoutes } from "./features/artworks/interface/httpRoutes.js";
 import { FeedbackService } from "./features/feedback/application/feedbackService.js";
 import { loadFeedbackQuestions } from "./features/feedback/infrastructure/questionLoader.js";
 import { SqliteFeedbackStore } from "./features/feedback/infrastructure/sqliteFeedbackStore.js";
@@ -145,6 +148,8 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   });
   // Fail at startup, not in the middle of the party, if the game data is broken.
   loadGameContent();
+  const artworkStore = new SqliteArtworkStore(db);
+  const artworkService = new ArtworkService(config, artworkStore, roomStore, realtimeHub, logger);
   const partyGameService = new PartyGameService(
     gameStore,
     roomStore,
@@ -158,7 +163,9 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
       evidenceFor: (roomId) => ({
         photos: photoStore.listPhotoParticipants(roomId),
       }),
-    }
+    },
+    undefined,
+    artworkService
   );
   photoWallService.photosChanged = (roomId, roomCode) =>
     partyGameService.reconcileRoom(roomId, roomCode);
@@ -254,6 +261,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   );
   registerPhotoWallRoutes(fastify, photoWallService, authMiddleware);
   registerPartyGameRoutes(fastify, partyGameService, authMiddleware);
+  registerArtworkRoutes(fastify, artworkService, authMiddleware);
   registerPartyPlayerRoutes(fastify, config, partyPlayerService, authMiddleware);
   registerAiHostRoutes(fastify, aiHostService, authMiddleware);
 

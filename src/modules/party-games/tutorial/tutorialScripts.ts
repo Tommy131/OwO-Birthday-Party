@@ -60,6 +60,9 @@ const night = GAME_BACKGROUNDS.werewolf_night;
 const day = GAME_BACKGROUNDS.werewolf_day;
 const lounge = GAME_BACKGROUNDS.undercover_lounge;
 const loungeVote = GAME_BACKGROUNDS.undercover_vote;
+const studio = GAME_BACKGROUNDS.draw_guess_studio;
+const chainStudio = GAME_BACKGROUNDS.draw_chain_studio;
+const coStudio = GAME_BACKGROUNDS.co_draw_studio;
 const party = GAME_BACKGROUNDS.missions_party;
 const stage = GAME_BACKGROUNDS.trivia_stage;
 
@@ -91,6 +94,26 @@ export const TUTORIALS: Record<GameKind, TutorialStep[]> = {
     { id: "join", motion: "gather", backdropUrl: party, actors: people("📱", "🙋", "🙋") },
     { id: "claim", motion: "point", backdropUrl: party, actors: people("📸", "✅") },
     { id: "win", motion: "win", backdropUrl: party, actors: people("🥈", "🏆", "🥉") },
+  ]),
+  draw_guess: steps("draw_guess", [
+    { id: "goal", motion: "gather", backdropUrl: studio, actors: people("🎨", "🤝", "💡") },
+    { id: "join", motion: "gather", backdropUrl: studio, actors: people("📱", "🙋", "🙋") },
+    { id: "draw", motion: "point", backdropUrl: studio, actors: people("✏️", "🎂", "📺") },
+    { id: "guess", motion: "speak", backdropUrl: studio, actors: people("💬", "🌍", "✅") },
+    { id: "save", motion: "win", backdropUrl: studio, actors: people("🖼️", "⬇️", "🏆") },
+  ]),
+  draw_chain: steps("draw_chain", [
+    { id: "goal", motion: "gather", backdropUrl: chainStudio, actors: people("📝", "🎨", "😂") },
+    { id: "write", motion: "speak", backdropUrl: chainStudio, actors: people("📱", "✍️", "🤫") },
+    { id: "pass", motion: "deal", backdropUrl: chainStudio, actors: people("🎨", "➡️", "💬") },
+    { id: "reveal", motion: "reveal", backdropUrl: chainStudio, actors: people("📺", "📖", "🎉") },
+    { id: "save", motion: "win", backdropUrl: chainStudio, actors: people("🖼️", "⬇️", "🏆") },
+  ]),
+  co_draw: steps("co_draw", [
+    { id: "goal", motion: "gather", backdropUrl: coStudio, actors: people("🎂", "🎨", "🤝") },
+    { id: "draw", motion: "point", backdropUrl: coStudio, actors: people("📱", "✏️", "📺") },
+    { id: "safe", motion: "deal", backdropUrl: coStudio, actors: people("↩️", "🛡️", "✨") },
+    { id: "save", motion: "win", backdropUrl: coStudio, actors: people("🖼️", "📸", "🎉") },
   ]),
   trivia: steps("trivia", [
     { id: "goal", motion: "gather", backdropUrl: stage, actors: people("🎂", "❓", "💡") },

@@ -5,16 +5,21 @@
 import type { ReactNode } from "react";
 import type { GameView } from "@domain/gameViews";
 import type { DanmuMessage, PolaroidPhotoItem, SupportedLocale } from "@domain/types";
+import type { RoomBus } from "@app/useLiveRoom";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { FlipCountdown } from "@core/ui/FlipCountdown";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import { Leaderboard } from "@modules/party-games/components/CasualBoards";
+import { CoDrawBoard } from "@modules/party-games/components/CoDrawBoard";
+import { DrawChainBoard } from "@modules/party-games/components/DrawChainBoard";
+import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
 import { GameStage } from "@modules/party-games/components/GameStage";
 import { missionAssetForId } from "@modules/party-games/domain/gameAssets";
 
 interface TvPresentationProps {
   locale: SupportedLocale;
   roomCode: string;
+  bus: RoomBus;
   game: GameView | null;
   side: GameView | null;
   photo: PolaroidPhotoItem | null;
@@ -44,6 +49,7 @@ function Seats({ locale, game }: { locale: SupportedLocale; game: GameView }) {
 export function TvPresentation({
   locale,
   roomCode,
+  bus,
   game,
   side,
   photo,
@@ -69,6 +75,35 @@ export function TvPresentation({
             <p className="tv-presentation__question">
               {defaultLocalizer.pick(trivia.question.question, locale)}
             </p>
+          ) : null}
+          {game.play.kind === "draw_guess" ? (
+            <DrawGuessBoard
+              locale={locale}
+              roomCode={roomCode}
+              gameId={game.gameId}
+              bus={bus}
+              play={game.play}
+              busy={false}
+            />
+          ) : null}
+          {game.play.kind === "draw_chain" ? (
+            <DrawChainBoard
+              locale={locale}
+              roomCode={roomCode}
+              gameId={game.gameId}
+              play={game.play}
+              busy={false}
+            />
+          ) : null}
+          {game.play.kind === "co_draw" ? (
+            <CoDrawBoard
+              locale={locale}
+              userId=""
+              roomCode={roomCode}
+              gameId={game.gameId}
+              bus={bus}
+              play={game.play}
+            />
           ) : null}
         </div>
       ) : null}

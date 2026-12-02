@@ -3,6 +3,10 @@
  * state stays private until somebody decides otherwise.
  */
 import type {
+  CoDrawView,
+  DrawChainAssignmentView,
+  DrawChainView,
+  DrawGuessView,
   GameView,
   MissionsView,
   TriviaView,
@@ -10,6 +14,9 @@ import type {
   WerewolfPrompt,
   WerewolfView,
 } from "../../../../src/domain/gameViews.js";
+import { coDrawContributors, type CoDrawState } from "./coDraw.js";
+import { bookIndexForPlayer, type DrawChainState } from "./drawChain.js";
+import { currentDrawerId, type DrawGuessState } from "./drawGuess.js";
 import {
   missionDoneBy,
   missionsLeaderboard,
@@ -316,11 +323,118 @@ export function projectTrivia(state: TriviaState, viewer: Viewer): TriviaView {
   };
 }
 
+export function projectDrawGuess(state: DrawGuessState, viewer: Viewer): DrawGuessView {
+  const drawerUserId = currentDrawerId(state);
+  const drawerName = state.players.find((p) => p.userId === drawerUserId)?.name ?? "";
+  const isDrawer = viewer.userId !== null && viewer.userId === drawerUserId;
+  const isSeated = viewer.userId !== null && state.players.some((p) => p.userId === viewer.userId);
+  const revealed = state.phase !== "drawing";
+  return {
+    kind: "draw_guess",
+    phase: state.phase,
+    round: state.round,
+    totalRounds: state.totalRounds,
+    teamScore: state.teamScore,
+    drawerUserId,
+    drawerName,
+    category: state.currentWord.category,
+    secretWord: isDrawer || viewer.godView || revealed ? state.currentWord.word : null,
+    revealedWord: revealed ? state.currentWord.word : null,
+    strokes: state.strokes,
+    guesses: state.guesses,
+    solvedBy: state.solvedBy,
+    canDraw: state.phase === "drawing" && isDrawer,
+    canGuess: state.phase === "drawing" && isSeated && !isDrawer,
+    history: state.history,
+    players: state.players,
+  };
+}
+
+export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawChainView {
+  const playerIndex = viewer.userId
+    ? state.players.findIndex((p) => p.userId === viewer.userId)
+    : -1;
+  const activeStep =
+    state.phase === "write_prompt" ||
+    state.phase === "draw_step" ||
+    state.phase === "guess_step";
+
+  let myAssignment: DrawChainAssignmentView | null = null;
+  if (activeStep && playerIndex >= 0 && viewer.userId) {
+    const bookIndex = bookIndexForPlayer(state.players.length, playerIndex, state.stepNumber);
+    const book = state.books[bookIndex];
+    const lastEntry = book?.entries[book.entries.length - 1] ?? null;
+    myAssignment = {
+      bookIndex,
+      previousText: lastEntry?.kind === "text" ? lastEntry.text : null,
+      previousStrokes: lastEntry?.kind === "drawing" ? lastEntry.strokes : null,
+      submitted:
+        state.phase === "draw_step"
+          ? viewer.userId in state.pendingDrawings
+          : viewer.userId in state.pendingTexts,
+      myText: state.phase === "draw_step" ? null : (state.pendingTexts[viewer.userId] ?? null),
+      myStrokes:
+        state.phase === "draw_step"
+          ? (state.pendingDrawings[viewer.userId] ?? state.draftDrawings[viewer.userId] ?? [])
+          : [],
+    };
+  }
+
+  const submitted =
+    state.phase === "draw_step"
+      ? Object.keys(state.pendingDrawings).length
+      : state.phase === "write_prompt" || state.phase === "guess_step"
+        ? Object.keys(state.pendingTexts).length
+        : state.players.length;
+
+  const revealedBooks =
+    state.phase === "game_over"
+      ? state.books
+      : state.phase === "reveal"
+        ? state.books.slice(0, state.revealBookIndex + 1)
+        : viewer.godView
+          ? state.books
+          : [];
+
+  return {
+    kind: "draw_chain",
+    phase: state.phase,
+    stepNumber: state.stepNumber,
+    totalSteps: state.totalSteps,
+    progress: { submitted, total: state.players.length },
+    myAssignment,
+    revealBookIndex: state.revealBookIndex,
+    totalBooks: state.books.length,
+    revealedBooks,
+    players: state.players,
+  };
+}
+
+export function projectCoDraw(state: CoDrawState, viewer: Viewer): CoDrawView {
+  const isSeated = viewer.userId !== null && state.players.some((p) => p.userId === viewer.userId);
+  return {
+    kind: "co_draw",
+    phase: state.phase,
+    theme: {
+      id: state.theme.id,
+      title: state.theme.title,
+      detail: state.theme.detail,
+    },
+    strokes: state.strokes,
+    contributorIds: coDrawContributors(state),
+    canDraw: state.phase === "creating" && isSeated,
+    players: state.players,
+  };
+}
+
 export function projectGame(session: GameSession, content: GameContent, viewer: Viewer): GameView {
   const engine = session.engine;
   let play: GameView["play"] = null;
   if (engine?.kind === "werewolf") play = projectWerewolf(engine, viewer);
   else if (engine?.kind === "undercover") play = projectUndercover(engine, viewer);
+  else if (engine?.kind === "draw_guess") play = projectDrawGuess(engine, viewer);
+  else if (engine?.kind === "draw_chain") play = projectDrawChain(engine, viewer);
+  else if (engine?.kind === "co_draw") play = projectCoDraw(engine, viewer);
   else if (engine?.kind === "missions") play = projectMissions(engine, viewer);
   else if (engine?.kind === "trivia") play = projectTrivia(engine, viewer);
 
@@ -328,6 +442,7 @@ export function projectGame(session: GameSession, content: GameContent, viewer: 
     gameId: session.gameId,
     kind: session.kind,
     stage: session.stage,
+    createdByUserId: session.createdByUserId ?? null,
     seq: engine?.step ?? 0,
     options: session.options,
     seats: session.seats,

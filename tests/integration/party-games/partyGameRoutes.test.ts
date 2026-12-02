@@ -79,7 +79,10 @@ describe("Party games: lobby, permissions, private actions", () => {
     expect(early.statusCode).toBe(409);
     expect(early.json().error.messageKey).toBe("games.error.notEnoughPlayers");
 
-    expect((await openLobby(party.host, "trivia")).statusCode).toBe(201);
+    // Cannot open a second waiting lobby while undercover is still in lobby.
+    const secondWhileOpen = await openLobby(party.host, "trivia");
+    expect(secondWhileOpen.statusCode).toBe(409);
+    expect(secondWhileOpen.json().error.messageKey).toBe("games.error.lobbyAlreadyOpen");
 
     await sit(party.guests[3]!);
     const startRes = await party.call(party.host, "POST", url("/start"));
@@ -87,6 +90,38 @@ describe("Party games: lobby, permissions, private actions", () => {
     // Late arrivals watch.
     expect((await sit(party.guests[4]!)).statusCode).toBe(409);
     expect((await view(party.guests[4]!)).game!.seated).toBe(false);
+    // Once undercover has started, the host may open another waiting lobby.
+    expect((await openLobby(party.host, "trivia")).statusCode).toBe(201);
+  });
+
+  it("allows at most one open waiting lobby per user across all games", async () => {
+    // Host opens a Werewolf lobby -> cannot open a second lobby (Draw & Guess / Missions / Werewolf).
+    const first = await openLobby(party.host, "werewolf");
+    expect(first.statusCode).toBe(201);
+    const firstId = first.json().data.game.gameId as string;
+
+    for (const kind of ["werewolf", "draw_guess", "missions"]) {
+      const dup = await openLobby(party.host, kind);
+      expect(dup.statusCode).toBe(409);
+      expect(dup.json().error.messageKey).toBe("games.error.lobbyAlreadyOpen");
+    }
+
+    // Closing the waiting lobby frees the slot immediately.
+    expect((await party.call(party.host, "POST", url(`/end?gameId=${firstId}`))).statusCode).toBe(200);
+    const reopened = await openLobby(party.host, "draw_guess");
+    expect(reopened.statusCode).toBe(201);
+
+    // Under all_members policy, another user can hold their own single lobby independently.
+    await party.call(party.host, "PATCH", "/api/setup/settings", {
+      firstUserOnlyAdmin: true,
+      roomCreationPolicy: "admin_only",
+      gameControlPolicy: "all_members",
+    });
+    const guestFirst = await openLobby(party.guests[0]!, "draw_chain");
+    expect(guestFirst.statusCode).toBe(201);
+    const guestSecond = await openLobby(party.guests[0]!, "co_draw");
+    expect(guestSecond.statusCode).toBe(409);
+    expect(guestSecond.json().error.messageKey).toBe("games.error.lobbyAlreadyOpen");
   });
 
   it("refuses stale, foreign and out-of-room actions", async () => {

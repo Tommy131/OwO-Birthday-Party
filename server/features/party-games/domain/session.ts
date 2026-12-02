@@ -29,6 +29,26 @@ import {
 } from "./casual.js";
 import { pickRandom, type EngineEnv, type EngineResult } from "./common.js";
 import {
+  advanceCoDraw,
+  applyCoDrawAction,
+  createCoDraw,
+  type CoDrawState,
+  type CoDrawThemeItem,
+} from "./coDraw.js";
+import {
+  advanceDrawChain,
+  applyDrawChainAction,
+  createDrawChain,
+  type DrawChainState,
+} from "./drawChain.js";
+import {
+  advanceDrawGuess,
+  applyDrawGuessAction,
+  createDrawGuess,
+  type DrawGuessState,
+  type DrawGuessWordItem,
+} from "./drawGuess.js";
+import {
   advanceUndercover,
   applyUndercoverAction,
   createUndercover,
@@ -48,13 +68,22 @@ import {
 
 export const SESSION_VERSION = 4;
 
-export type EngineState = WerewolfState | UndercoverState | MissionsState | TriviaState;
+export type EngineState =
+  | WerewolfState
+  | UndercoverState
+  | DrawGuessState
+  | DrawChainState
+  | CoDrawState
+  | MissionsState
+  | TriviaState;
 
 export interface GameContent {
   werewolfPresets: WerewolfPreset[];
   wordPairs: WordPair[];
   missions: MissionCardItem[];
   trivia: TriviaQuestionItem[];
+  drawGuessWords: DrawGuessWordItem[];
+  coDrawThemes: CoDrawThemeItem[];
 }
 
 export interface GameSession {
@@ -62,6 +91,7 @@ export interface GameSession {
   gameId: string;
   kind: GameKind;
   stage: GameStage;
+  createdByUserId?: string | undefined;
   options: GameOptions;
   seats: GameSeat[];
   startedAt: string | null;
@@ -89,6 +119,12 @@ export function playerLimits(kind: GameKind, content: GameContent): PlayerLimits
       };
     case "undercover":
       return { min: 4, max: 15 };
+    case "draw_guess":
+      return { min: 2, max: 15 };
+    case "draw_chain":
+      return { min: 2, max: 12 };
+    case "co_draw":
+      return { min: 1, max: 20 };
     default:
       return { min: 1, max: 50 };
   }
@@ -98,13 +134,15 @@ export function playerLimits(kind: GameKind, content: GameContent): PlayerLimits
 export function openLobby(
   gameId: string,
   kind: GameKind,
-  previous: ReadonlyArray<{ userId: string; name: string }> = []
+  previous: ReadonlyArray<{ userId: string; name: string }> = [],
+  createdByUserId?: string
 ): GameSession {
   return {
     version: SESSION_VERSION,
     gameId,
     kind,
     stage: "lobby",
+    ...(createdByUserId ? { createdByUserId } : {}),
     options: { speechSeconds: DEFAULT_SPEECH_SECONDS },
     seats: renumber(previous),
     startedAt: null,
@@ -186,6 +224,15 @@ export function startSession(
     const pair = pickRandom(content.wordPairs, env.rng);
     if (!pair) return { ok: false, reason: "contentMissing" };
     engine = createUndercover(seats, pair, env, session.options.speechSeconds);
+  } else if (kind === "draw_guess") {
+    if (content.drawGuessWords.length === 0) return { ok: false, reason: "contentMissing" };
+    engine = createDrawGuess(seats, content.drawGuessWords, env, session.options.speechSeconds);
+  } else if (kind === "draw_chain") {
+    if (content.drawGuessWords.length === 0) return { ok: false, reason: "contentMissing" };
+    engine = createDrawChain(seats, content.drawGuessWords, env, session.options.speechSeconds);
+  } else if (kind === "co_draw") {
+    if (content.coDrawThemes.length === 0) return { ok: false, reason: "contentMissing" };
+    engine = createCoDraw(seats, content.coDrawThemes, env, session.options.speechSeconds);
   } else if (kind === "missions") {
     if (content.missions.length === 0) return { ok: false, reason: "contentMissing" };
     engine = createMissions(seats, content.missions);
@@ -224,6 +271,12 @@ export function applyEngineAction(
       return applyWerewolfAction(engine, actorId, action, env);
     case "undercover":
       return applyUndercoverAction(engine, actorId, action, env);
+    case "draw_guess":
+      return applyDrawGuessAction(engine, actorId, action, env);
+    case "draw_chain":
+      return applyDrawChainAction(engine, actorId, action, env);
+    case "co_draw":
+      return applyCoDrawAction(engine, actorId, action);
     case "missions":
       return applyMissionsAction(engine, actorId, action, env.now);
     case "trivia":
@@ -274,7 +327,22 @@ export function awaitedPlayers(engine: EngineState): string[] {
         .map((p) => p.userId);
     }
     case "missions":
+    case "draw_guess":
+    case "co_draw":
       return [];
+    case "draw_chain": {
+      if (engine.phase === "write_prompt" || engine.phase === "guess_step") {
+        return engine.players
+          .filter((p) => !(p.userId in engine.pendingTexts))
+          .map((p) => p.userId);
+      }
+      if (engine.phase === "draw_step") {
+        return engine.players
+          .filter((p) => !(p.userId in engine.pendingDrawings))
+          .map((p) => p.userId);
+      }
+      return [];
+    }
   }
 }
 
@@ -284,6 +352,12 @@ export function advanceEngine(engine: EngineState, env: EngineEnv): EngineState 
       return advanceWerewolf(engine, env);
     case "undercover":
       return advanceUndercover(engine, env);
+    case "draw_guess":
+      return advanceDrawGuess(engine, env);
+    case "draw_chain":
+      return advanceDrawChain(engine, env);
+    case "co_draw":
+      return advanceCoDraw(engine);
     case "missions":
       return advanceMissions(engine, env);
     case "trivia":

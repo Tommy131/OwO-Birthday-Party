@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "words": [
+    {
+      "id": "birthday-cake",
+      "category": { "en": "Party", "zh-CN": "派对", "de": "Party", "id": "Pesta" },
+      "word": { "en": "Birthday cake", "zh-CN": "生日蛋糕", "de": "Geburtstagstorte", "id": "Kue ulang tahun" },
+      "aliases": ["cake", "torte", "kue", "蛋糕"]
+    },
+    {
+      "id": "candle",
+      "category": { "en": "Party", "zh-CN": "派对", "de": "Party", "id": "Pesta" },
+      "word": { "en": "Candle", "zh-CN": "蜡烛", "de": "Kerze", "id": "Lilin" },
+      "aliases": ["candles", "kerzen"]
+    },
+    {
+      "id": "balloon",
+      "category": { "en": "Party", "zh-CN": "派对", "de": "Party", "id": "Pesta" },
+      "word": { "en": "Balloon", "zh-CN": "气球", "de": "Luftballon", "id": "Balon" },
+      "aliases": ["ballon", "balloons"]
+    },
+    {
+      "id": "gift-box",
+      "category": { "en": "Party", "zh-CN": "派对", "de": "Party", "id": "Pesta" },
+      "word": { "en": "Gift box", "zh-CN": "礼物盒", "de": "Geschenk", "id": "Kotak kado" },
+      "aliases": ["gift", "present", "kado", "礼物"]
+    },
+    {
+      "id": "crown",
+      "category": { "en": "Party", "zh-CN": "派对", "de": "Party", "id": "Pesta" },
+      "word": { "en": "Crown", "zh-CN": "皇冠", "de": "Krone", "id": "Mahkota" },
+      "aliases": ["王冠"]
+    },
+    {
+      "id": "fireworks",
+      "category": { "en": "Party", "zh-CN": "派对", "de": "Party", "id": "Pesta" },
+      "word": { "en": "Fireworks", "zh-CN": "烟花", "de": "Feuerwerk", "id": "Kembang api" },
+      "aliases": ["firework", "烟火"]
+    },
+    {
+      "id": "champagne",
+      "category": { "en": "Party", "zh-CN": "派对", "de": "Party", "id": "Pesta" },
+      "word": { "en": "Champagne glass", "zh-CN": "香槟杯", "de": "Sektglas", "id": "Gelas sampanye" },
+      "aliases": ["champagne", "香槟", "sekt"]
+    },
+    {
+      "id": "camera",
+      "category": { "en": "Object", "zh-CN": "物品", "de": "Gegenstand", "id": "Benda" },
+      "word": { "en": "Polaroid camera", "zh-CN": "拍立得相机", "de": "Sofortbildkamera", "id": "Kamera polaroid" },
+      "aliases": ["camera", "kamera", "相机", "拍立得"]
+    },
+    {
+      "id": "pizza",
+      "category": { "en": "Food", "zh-CN": "美食", "de": "Essen", "id": "Makanan" },
+      "word": { "en": "Pizza", "zh-CN": "披萨", "de": "Pizza", "id": "Pizza" }
+    },
+    {
+      "id": "sushi",
+      "category": { "en": "Food", "zh-CN": "美食", "de": "Essen", "id": "Makanan" },
+      "word": { "en": "Sushi", "zh-CN": "寿司", "de": "Sushi", "id": "Sushi" }
+    },
+    {
+      "id": "ice-cream",
+      "category": { "en": "Food", "zh-CN": "美食", "de": "Essen", "id": "Makanan" },
+      "word": { "en": "Ice cream", "zh-CN": "冰淇淋", "de": "Eis", "id": "Es krim" },
+      "aliases": ["icecream", "eiscreme", "雪糕"]
+    },
+    {
+      "id": "bubble-tea",
+      "category": { "en": "Food", "zh-CN": "美食", "de": "Essen", "id": "Makanan" },
+      "word": { "en": "Bubble tea", "zh-CN": "珍珠奶茶", "de": "Bubble Tea", "id": "Boba" },
+      "aliases": ["boba", "奶茶"]
+    },
+    {
+      "id": "watermelon",
+      "category": { "en": "Food", "zh-CN": "美食", "de": "Essen", "id": "Makanan" },
+      "word": { "en": "Watermelon", "zh-CN": "西瓜", "de": "Wassermelone", "id": "Semangka" },
+      "aliases": ["melone"]
+    },
+    {
+      "id": "dumpling",
+      "category": { "en": "Food", "zh-CN": "美食", "de": "Essen", "id": "Makanan" },
+      "word": { "en": "Dumpling", "zh-CN": "饺子", "de": "Teigtasche", "id": "Pangsit" },
+      "aliases": ["dumplings", "水饺"]
+    },
+    {
+      "id": "pretzel",
+      "category": { "en": "Food", "zh-CN": "美食", "de": "Essen", "id": "Makanan" },
+      "word": { "en": "Pretzel", "zh-CN": "碱水面包圈", "de": "Brezel", "id": "Pretzel" },
+      "aliases": ["bretzel", "扭结饼"]
+    },
+    {
+      "id": "pineapple",
+      "category": { "en": "Food", "zh-CN": "美食", "de": "Essen", "id": "Makanan" },
+      "word": { "en": "Pineapple", "zh-CN": "菠萝", "de": "Ananas", "id": "Nanas" },
+      "aliases": ["凤梨"]
+    },
+    {
+      "id": "cat",
+      "category": { "en": "Animal", "zh-CN": "动物", "de": "Tier", "id": "Hewan" },
+      "word": { "en": "Cat", "zh-CN": "小猫", "de": "Katze", "id": "Kucing" },
+      "aliases": ["kitty", "猫", "猫咪"]
+    },
+    {
+      "id": "dinosaur",
+      "category": { "en": "Animal", "zh-CN": "动物", "de": "Tier", "id": "Hewan" },
+      "word": { "en": "Dinosaur", "zh-CN": "恐龙", "de": "Dinosaurier", "id": "Dinosaurus" },
+      "aliases": ["dino"]
+    },
+    {
+      "id": "octopus",
+      "category": { "en": "Animal", "zh-CN": "动物", "de": "Tier", "id": "Hewan" },
+      "word": { "en": "Octopus", "zh-CN": "章鱼", "de": "Oktopus", "id": "Gurita" },
+      "aliases": ["krake"]
+    },
+    {
+      "id": "penguin",
+      "category": { "en": "Animal", "zh-CN": "动物", "de": "Tier", "id": "Hewan" },
+      "word": { "en": "Penguin", "zh-CN": "企鹅", "de": "Pinguin", "id": "Penguin" }
+    },
+    {
+      "id": "butterfly",
+      "category": { "en": "Animal", "zh-CN": "动物", "de": "Tier", "id": "Hewan" },
+      "word": { "en": "Butterfly", "zh-CN": "蝴蝶", "de": "Schmetterling", "id": "Kupu-kupu" },
+      "aliases": ["kupukupu"]
+    },
+    {
+      "id": "dragon",
+      "category": { "en": "Fantasy", "zh-CN": "奇幻", "de": "Fantasie", "id": "Fantasi" },
+      "word": { "en": "Dragon", "zh-CN": "巨龙", "de": "Drache", "id": "Naga" },
+      "aliases": ["龙"]
+    },
+    {
+      "id": "unicorn",
+      "category": { "en": "Fantasy", "zh-CN": "奇幻", "de": "Fantasie", "id": "Fantasi" },
+      "word": { "en": "Unicorn", "zh-CN": "独角兽", "de": "Einhorn", "id": "Unicorn" }
+    },
+    {
+      "id": "ghost",
+      "category": { "en": "Fantasy", "zh-CN": "奇幻", "de": "Fantasie", "id": "Fantasi" },
+      "word": { "en": "Ghost", "zh-CN": "小幽灵", "de": "Geist", "id": "Hantu" },
+      "aliases": ["幽灵", "鬼"]
+    },
+    {
+      "id": "rocket",
+      "category": { "en": "Travel", "zh-CN": "旅行", "de": "Reisen", "id": "Perjalanan" },
+      "word": { "en": "Rocket", "zh-CN": "火箭", "de": "Rakete", "id": "Roket" }
+    },
+    {
+      "id": "bicycle",
+      "category": { "en": "Travel", "zh-CN": "旅行", "de": "Reisen", "id": "Perjalanan" },
+      "word": { "en": "Bicycle", "zh-CN": "自行车", "de": "Fahrrad", "id": "Sepeda" },
+      "aliases": ["bike", "单车"]
+    },
+    {
+      "id": "airplane",
+      "category": { "en": "Travel", "zh-CN": "旅行", "de": "Reisen", "id": "Perjalanan" },
+      "word": { "en": "Airplane", "zh-CN": "飞机", "de": "Flugzeug", "id": "Pesawat" },
+      "aliases": ["plane"]
+    },
+    {
+      "id": "lighthouse",
+      "category": { "en": "Travel", "zh-CN": "旅行", "de": "Reisen", "id": "Perjalanan" },
+      "word": { "en": "Lighthouse", "zh-CN": "灯塔", "de": "Leuchtturm", "id": "Mercusuar" }
+    },
+    {
+      "id": "rainbow",
+      "category": { "en": "Nature", "zh-CN": "自然", "de": "Natur", "id": "Alam" },
+      "word": { "en": "Rainbow", "zh-CN": "彩虹", "de": "Regenbogen", "id": "Pelangi" }
+    },
+    {
+      "id": "volcano",
+      "category": { "en": "Nature", "zh-CN": "自然", "de": "Natur", "id": "Alam" },
+      "word": { "en": "Volcano", "zh-CN": "火山", "de": "Vulkan", "id": "Gunung berapi" }
+    },
+    {
+      "id": "cactus",
+      "category": { "en": "Nature", "zh-CN": "自然", "de": "Natur", "id": "Alam" },
+      "word": { "en": "Cactus", "zh-CN": "仙人掌", "de": "Kaktus", "id": "Kaktus" }
+    },
+    {
+      "id": "snowman",
+      "category": { "en": "Nature", "zh-CN": "自然", "de": "Natur", "id": "Alam" },
+      "word": { "en": "Snowman", "zh-CN": "雪人", "de": "Schneemann", "id": "Manusia salju" }
+    },
+    {
+      "id": "palm-tree",
+      "category": { "en": "Nature", "zh-CN": "自然", "de": "Natur", "id": "Alam" },
+      "word": { "en": "Palm tree", "zh-CN": "椰子树", "de": "Palme", "id": "Pohon kelapa" },
+      "aliases": ["palm", "椰树"]
+    },
+    {
+      "id": "guitar",
+      "category": { "en": "Music", "zh-CN": "音乐", "de": "Musik", "id": "Musik" },
+      "word": { "en": "Guitar", "zh-CN": "吉他", "de": "Gitarre", "id": "Gitar" }
+    },
+    {
+      "id": "headphones",
+      "category": { "en": "Music", "zh-CN": "音乐", "de": "Musik", "id": "Musik" },
+      "word": { "en": "Headphones", "zh-CN": "头戴耳机", "de": "Kopfhörer", "id": "Headphone" },
+      "aliases": ["headphone", "耳机", "kopfhorer"]
+    },
+    {
+      "id": "microphone",
+      "category": { "en": "Music", "zh-CN": "音乐", "de": "Musik", "id": "Musik" },
+      "word": { "en": "Microphone", "zh-CN": "麦克风", "de": "Mikrofon", "id": "Mikrofon" },
+      "aliases": ["mic", "话筒"]
+    },
+    {
+      "id": "umbrella",
+      "category": { "en": "Object", "zh-CN": "物品", "de": "Gegenstand", "id": "Benda" },
+      "word": { "en": "Umbrella", "zh-CN": "雨伞", "de": "Regenschirm", "id": "Payung" },
+      "aliases": ["schirm", "伞"]
+    },
+    {
+      "id": "sunglasses",
+      "category": { "en": "Object", "zh-CN": "物品", "de": "Gegenstand", "id": "Benda" },
+      "word": { "en": "Sunglasses", "zh-CN": "墨镜", "de": "Sonnenbrille", "id": "Kacamata hitam" },
+      "aliases": ["太阳镜", "kacamata"]
+    },
+    {
+      "id": "trophy",
+      "category": { "en": "Object", "zh-CN": "物品", "de": "Gegenstand", "id": "Benda" },
+      "word": { "en": "Trophy", "zh-CN": "奖杯", "de": "Pokal", "id": "Piala" }
+    },
+    {
+      "id": "hourglass",
+      "category": { "en": "Object", "zh-CN": "物品", "de": "Gegenstand", "id": "Benda" },
+      "word": { "en": "Hourglass", "zh-CN": "沙漏", "de": "Sanduhr", "id": "Jam pasir" }
+    }
+  ]
+}

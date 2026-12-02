@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
+import type { CanvasOp, DrawingStroke } from "../../../../src/domain/drawing.js";
 import type {
   GameAction,
   GameEnvelope,
@@ -7,7 +8,7 @@ import type {
   GameView,
 } from "../../../../src/domain/gameViews.js";
 import { GAME_KINDS } from "../../../../src/domain/gameViews.js";
-import type { GameControlPolicy } from "../../../../src/domain/types.js";
+import type { GameControlPolicy, LocalizedTextMap } from "../../../../src/domain/types.js";
 import { appError, err, ok, type Result } from "../../../framework/result.js";
 import type { AiHostService } from "../../ai-host/application/aiHostService.js";
 import type { AuthUser, SupportedLocale } from "../../auth/domain/types.js";
@@ -35,6 +36,13 @@ import {
   type SessionError,
   type SessionResult,
 } from "../domain/session.js";
+import {
+  applyCoDrawCanvasOp,
+  coDrawContributors,
+  tagCoDrawOp,
+} from "../domain/coDraw.js";
+import { applyDrawChainCanvasOp } from "../domain/drawChain.js";
+import { applyDrawGuessCanvasOp, currentDrawerId } from "../domain/drawGuess.js";
 import { currentSpeakerId } from "../domain/undercover.js";
 import { projectGame } from "../domain/views.js";
 import { actorsFor, isNightPhase } from "../domain/werewolf.js";
@@ -60,6 +68,26 @@ export type EnvFactory = () => EngineEnv;
  */
 export interface MissionEvidencePort {
   evidenceFor(roomId: string): MissionEvidence;
+}
+
+export interface ArtworkArchiveInput {
+  roomId: string;
+  roomCode: string;
+  gameId: string;
+  gameKind: GameKind;
+  roundNumber: number;
+  stepIndex: number;
+  artistUserId: string;
+  artistName: string;
+  prompt: LocalizedTextMap | null;
+  guessText: string | null;
+  guessedByName: string | null;
+  solved: boolean;
+  strokes: DrawingStroke[];
+}
+
+export interface ArtworkArchivePort {
+  saveFromGame(input: ArtworkArchiveInput): void;
 }
 
 /**
@@ -107,7 +135,8 @@ export class PartyGameService {
     private readonly loadContent: () => GameContent,
     private readonly createEnv: EnvFactory = systemEnv,
     private readonly evidencePort: MissionEvidencePort | null = null,
-    private readonly absentGraceMs: number = ABSENT_GRACE_MS
+    private readonly absentGraceMs: number = ABSENT_GRACE_MS,
+    private readonly artworkArchivePort: ArtworkArchivePort | null = null
   ) {}
 
   private controlPolicy(): GameControlPolicy {
@@ -258,6 +287,14 @@ export class PartyGameService {
       return gameError("controlForbidden", 403);
     }
     const existingAll = this.gameStore.listSessions(room.data.id);
+    const hasOpenLobbyByUser = existingAll.some(
+      (s) =>
+        s.stage === "lobby" &&
+        (s.createdByUserId === user.id || (!s.createdByUserId && user.role === "host"))
+    );
+    if (hasOpenLobbyByUser) {
+      return gameError("lobbyAlreadyOpen", 409);
+    }
     if (kind === "missions") {
       const activeMissions = existingAll.find((s) => s.kind === "missions" && s.stage !== "finished");
       if (activeMissions) {
@@ -288,7 +325,7 @@ export class PartyGameService {
     return this.commitLobby(
       user,
       room.data,
-      { ok: true, session: openLobby(randomUUID(), kind, returning) },
+      { ok: true, session: openLobby(randomUUID(), kind, returning, user.id) },
       options
     );
   }
@@ -440,6 +477,80 @@ export class PartyGameService {
         gameId: session.kind === "missions" ? options.gameId : session.gameId,
       })
     );
+  }
+
+  draw(
+    user: AuthUser,
+    roomCode: string,
+    op: CanvasOp,
+    target: SessionTarget = {}
+  ): Result<{ gameId: string; round: number; strokesCount: number }> {
+    const ctx = this.withSession(user, roomCode, false, {
+      gameId: target.gameId,
+      slot: target.slot ?? "main",
+    });
+    if (!ctx.ok) return ctx;
+    const { room, session } = ctx.data;
+    const engine = session.engine;
+    if (session.stage !== "playing" || !engine) {
+      return gameError("wrongPhase", 409);
+    }
+    if (engine.kind === "draw_guess") {
+      const result = applyDrawGuessCanvasOp(engine, user.id, op);
+      if (!result.ok) {
+        return gameError(result.reason, ACTION_STATUS[result.reason]);
+      }
+      this.gameStore.saveSession(room.id, withEngine(session, result.state));
+      this.realtimeHub.broadcastPublic(room.code, {
+        type: "game.canvas.updated",
+        payload: {
+          gameId: session.gameId,
+          round: result.state.round,
+          op,
+          strokesCount: result.state.strokes.length,
+        },
+      });
+      return ok({
+        gameId: session.gameId,
+        round: result.state.round,
+        strokesCount: result.state.strokes.length,
+      });
+    }
+    if (engine.kind === "draw_chain") {
+      const result = applyDrawChainCanvasOp(engine, user.id, op);
+      if (!result.ok) {
+        return gameError(result.reason, ACTION_STATUS[result.reason]);
+      }
+      this.gameStore.saveSession(room.id, withEngine(session, result.state));
+      return ok({
+        gameId: session.gameId,
+        round: result.state.stepNumber,
+        strokesCount: (result.state.draftDrawings[user.id] ?? []).length,
+      });
+    }
+    if (engine.kind === "co_draw") {
+      const result = applyCoDrawCanvasOp(engine, user.id, op);
+      if (!result.ok) {
+        return gameError(result.reason, ACTION_STATUS[result.reason]);
+      }
+      this.gameStore.saveSession(room.id, withEngine(session, result.state));
+      const taggedOp = tagCoDrawOp(op, user.id);
+      this.realtimeHub.broadcastPublic(room.code, {
+        type: "game.canvas.updated",
+        payload: {
+          gameId: session.gameId,
+          round: 1,
+          op: taggedOp,
+          strokesCount: result.state.strokes.length,
+        },
+      });
+      return ok({
+        gameId: session.gameId,
+        round: 1,
+        strokesCount: result.state.strokes.length,
+      });
+    }
+    return gameError("wrongPhase", 409);
   }
 
   advance(
@@ -633,6 +744,93 @@ export class PartyGameService {
     after: GameSession
   ): void {
     this.gameStore.saveSession(roomId, after);
+    if (
+      this.artworkArchivePort &&
+      before.engine?.kind === "draw_guess" &&
+      before.engine.phase === "drawing" &&
+      after.engine?.kind === "draw_guess" &&
+      after.engine.phase === "round_reveal" &&
+      after.engine.strokes.length > 0
+    ) {
+      const artistUserId = currentDrawerId(before.engine);
+      const artistName =
+        before.engine.players.find((p) => p.userId === artistUserId)?.name ?? "";
+      this.artworkArchivePort.saveFromGame({
+        roomId,
+        roomCode,
+        gameId: after.gameId,
+        gameKind: after.kind,
+        roundNumber: after.engine.round,
+        stepIndex: 1,
+        artistUserId,
+        artistName,
+        prompt: after.engine.currentWord.word,
+        guessText: after.engine.solvedBy?.text ?? null,
+        guessedByName: after.engine.solvedBy?.name ?? null,
+        solved: after.engine.solvedBy !== null,
+        strokes: after.engine.strokes,
+      });
+    }
+    if (
+      this.artworkArchivePort &&
+      before.engine?.kind === "draw_chain" &&
+      before.engine.phase === "draw_step" &&
+      after.engine?.kind === "draw_chain" &&
+      after.engine.phase !== "draw_step"
+    ) {
+      const targetStep = before.engine.stepNumber;
+      for (const book of after.engine.books) {
+        const entry = book.entries.find((e) => e.step === targetStep);
+        if (!entry || entry.kind !== "drawing" || entry.strokes.length === 0) continue;
+        const prevEntry = book.entries.find((e) => e.step === targetStep - 1);
+        this.artworkArchivePort.saveFromGame({
+          roomId,
+          roomCode,
+          gameId: after.gameId,
+          gameKind: after.kind,
+          roundNumber: book.bookIndex + 1,
+          stepIndex: entry.step,
+          artistUserId: entry.authorUserId,
+          artistName: entry.authorName,
+          prompt: null,
+          guessText: prevEntry?.kind === "text" ? prevEntry.text : null,
+          guessedByName: prevEntry?.kind === "text" ? prevEntry.authorName : null,
+          solved: true,
+          strokes: entry.strokes,
+        });
+      }
+    }
+    if (
+      this.artworkArchivePort &&
+      before.engine?.kind === "co_draw" &&
+      before.engine.phase === "creating" &&
+      after.engine?.kind === "co_draw" &&
+      after.engine.phase === "game_over" &&
+      after.engine.strokes.length > 0
+    ) {
+      const contributorIds = coDrawContributors(after.engine);
+      const contributors = after.engine.players.filter((p) => contributorIds.includes(p.userId));
+      const artistUserId = contributors[0]?.userId ?? after.engine.players[0]?.userId ?? "team";
+      const artistName =
+        contributors.length > 0
+          ? contributors.map((p) => p.name).join(", ")
+          : after.engine.players.map((p) => p.name).join(", ");
+      this.artworkArchivePort.saveFromGame({
+        roomId,
+        roomCode,
+        gameId: after.gameId,
+        gameKind: after.kind,
+        roundNumber: 1,
+        stepIndex: 1,
+        artistUserId,
+        artistName,
+        prompt: after.engine.theme.title,
+        guessText: null,
+        guessedByName: null,
+        solved: true,
+        strokes: after.engine.strokes,
+      });
+    }
     const stepped = before.engine?.step !== after.engine?.step || before.stage !== after.stage;
     const engine = after.engine;
     if (!stepped && engine?.kind === "werewolf" && isNightPhase(engine.phase)) {
@@ -694,6 +892,16 @@ function playersToWake(engine: EngineState): string[] {
       const speaker = currentSpeakerId(engine);
       return speaker ? [speaker] : [];
     }
+    case "draw_guess":
+      return engine.phase === "drawing" ? [currentDrawerId(engine)] : [];
+    case "draw_chain":
+      return engine.phase === "write_prompt" ||
+        engine.phase === "draw_step" ||
+        engine.phase === "guess_step"
+        ? engine.players.map((p) => p.userId)
+        : [];
+    case "co_draw":
+      return engine.phase === "creating" ? engine.players.map((p) => p.userId) : [];
     default:
       return [];
   }

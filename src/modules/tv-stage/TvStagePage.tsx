@@ -6,6 +6,9 @@ import type { RoomBus } from "@app/useLiveRoom";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import type { SharedPlayer } from "@modules/music-player/useSharedPlayer";
 import { MissionsBoard, TriviaBoard } from "@modules/party-games/components/CasualBoards";
+import { CoDrawBoard } from "@modules/party-games/components/CoDrawBoard";
+import { DrawChainBoard } from "@modules/party-games/components/DrawChainBoard";
+import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
 import { GameEffectLayer } from "@modules/party-games/components/GameEffectLayer";
 import { GameStage } from "@modules/party-games/components/GameStage";
 import { useGameEffects } from "@modules/party-games/components/useGameEffects";
@@ -148,6 +151,7 @@ export function TvStagePage({
         <TvPresentation
           locale={locale}
           roomCode={roomCode}
+          bus={bus}
           game={game}
           side={side}
           photo={currentPhoto ?? null}
@@ -221,6 +225,35 @@ export function TvStagePage({
       ) : null}
       {play?.kind === "werewolf" ? <WerewolfBoard {...board} play={play} /> : null}
       {play?.kind === "undercover" ? <UndercoverBoard {...board} play={play} /> : null}
+      {play?.kind === "draw_guess" && game ? (
+        <DrawGuessBoard
+          locale={locale}
+          roomCode={roomCode}
+          gameId={game.gameId}
+          bus={bus}
+          play={play}
+          busy={false}
+        />
+      ) : null}
+      {play?.kind === "draw_chain" && game ? (
+        <DrawChainBoard
+          locale={locale}
+          roomCode={roomCode}
+          gameId={game.gameId}
+          play={play}
+          busy={false}
+        />
+      ) : null}
+      {play?.kind === "co_draw" && game ? (
+        <CoDrawBoard
+          locale={locale}
+          userId=""
+          roomCode={roomCode}
+          gameId={game.gameId}
+          bus={bus}
+          play={play}
+        />
+      ) : null}
       {side?.play?.kind === "missions" ? (
         <MissionsBoard locale={locale} busy={false} play={side.play} />
       ) : null}

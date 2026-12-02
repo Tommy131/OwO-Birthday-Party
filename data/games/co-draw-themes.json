@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "themes": [
+    {
+      "id": "giant-cake",
+      "title": {
+        "en": "Giant Birthday Cake",
+        "zh-CN": "巨型生日蛋糕",
+        "de": "Riesige Geburtstagstorte",
+        "id": "Kue Ulang Tahun Raksasa"
+      },
+      "detail": {
+        "en": "Everyone adds layers, candles, fruit, and wishes onto one giant party cake!",
+        "zh-CN": "每人一起为大蛋糕添上一层奶油、蜡烛、水果或祝福小装饰！",
+        "de": "Alle fügen gemeinsam Schichten, Kerzen, Früchte und Deko zur Torte hinzu!",
+        "id": "Semua menambahkan lapisan, lilin, buah, dan hiasan ke satu kue pesta besar!"
+      }
+    },
+    {
+      "id": "birthday-star-portrait",
+      "title": {
+        "en": "Portrait of the Birthday Star",
+        "zh-CN": "寿星联合肖像画",
+        "de": "Porträt des Geburtstagskinds",
+        "id": "Potret Bintang Ulang Tahun"
+      },
+      "detail": {
+        "en": "Draw the birthday star together — add a crown, sunglasses, sparkles, and party vibes!",
+        "zh-CN": "齐心协力画出寿星画像，记得加上皇冠、墨镜和派对氛围！",
+        "de": "Malt gemeinsam das Geburtstagskind — mit Krone, Sonnenbrille und Glitzer!",
+        "id": "Gambar bintang ulang tahun bersama — tambahkan mahkota, kacamata, dan kilauan!"
+      }
+    },
+    {
+      "id": "dream-party-island",
+      "title": {
+        "en": "Dream Party Island",
+        "zh-CN": "梦幻派对小岛",
+        "de": "Traum-Partyinsel",
+        "id": "Pulau Pesta Impian"
+      },
+      "detail": {
+        "en": "Create an island paradise with palm trees, music, boats, and a beach bonfire!",
+        "zh-CN": "一起画出一座派对小岛，添上椰树、小船、音符和海滩篝火！",
+        "de": "Gestaltet eine Insel mit Palmen, Musik, Booten und Lagerfeuer am Strand!",
+        "id": "Buat pulau impian dengan pohon kelapa, musik, perahu, dan api unggun!"
+      }
+    },
+    {
+      "id": "fireworks-night",
+      "title": {
+        "en": "Birthday Fireworks Night",
+        "zh-CN": "生日烟花夜空",
+        "de": "Geburtstags-Feuerwerk",
+        "id": "Malam Kembang Api"
+      },
+      "detail": {
+        "en": "Fill the sky with colorful fireworks, stars, balloons, and cheering friends!",
+        "zh-CN": "一起用绚烂的烟花、星星、气球和欢呼的身影点亮夜空！",
+        "de": "Füllt den Himmel mit buntem Feuerwerk, Sternen, Luftballons und Freunden!",
+        "id": "Penuhi langit dengan kembang api, bintang, balon, dan teman-teman yang bersorak!"
+      }
+    },
+    {
+      "id": "party-feast",
+      "title": {
+        "en": "Midnight Party Feast",
+        "zh-CN": "深夜派对大餐",
+        "de": "Mitternachts-Festmahl",
+        "id": "Jamuan Pesta Tengah Malam"
+      },
+      "detail": {
+        "en": "Draw everyone's favorite party snacks and drinks on one big dining table!",
+        "zh-CN": "把每个人最喜欢的零食、美食和饮料一起摆上派对长桌！",
+        "de": "Malt eure liebsten Snacks und Getränke zusammen auf eine große Tafel!",
+        "id": "Gambar camilan dan minuman favorit semua orang di satu meja pesta besar!"
+      }
+    },
+    {
+      "id": "doodle-card",
+      "title": {
+        "en": "Group Birthday Greeting Card",
+        "zh-CN": "全员涂鸦生日贺卡",
+        "de": "Gemeinsame Glückwunschkarte",
+        "id": "Kartu Ucapan Bersama"
+      },
+      "detail": {
+        "en": "Sign your initials and leave cute little doodles on our shared birthday card!",
+        "zh-CN": "在共同的贺卡上画一个可爱的小图案并留下你的专属小签名！",
+        "de": "Hinterlasst eure Initialen und süße kleine Kritzeleien auf einer Karte!",
+        "id": "Bubuhkan inisial dan coretan lucu di kartu ulang tahun bersama ini!"
+      }
+    },
+    {
+      "id": "magic-treehouse",
+      "title": {
+        "en": "Magical Party Treehouse",
+        "zh-CN": "魔法派对树屋",
+        "de": "Magisches Party-Baumhaus",
+        "id": "Rumah Pohon Ajaib"
+      },
+      "detail": {
+        "en": "Build a whimsical treehouse together with ladders, fairy lights, and cute pets!",
+        "zh-CN": "一起搭建奇幻树屋，加上小梯子、彩灯和小动物！",
+        "de": "Baut gemeinsam ein Baumhaus mit Leitern, Lichterketten und kleinen Tieren!",
+        "id": "Bangun rumah pohon ajaib lengkap dengan tangga, lampu hias, dan hewan lucu!"
+      }
+    },
+    {
+      "id": "space-rocket",
+      "title": {
+        "en": "Space Birthday Adventure",
+        "zh-CN": "太空生日大冒险",
+        "de": "Weltraum-Geburtstagsreise",
+        "id": "Petualangan Ulang Tahun Luar Angkasa"
+      },
+      "detail": {
+        "en": "Draw a party rocket flying past planets, UFOs, and floating birthday gifts!",
+        "zh-CN": "画出穿越星球、UFO 和漂浮礼物的派对火箭大冒险！",
+        "de": "Zeichnet eine Party-Rakete vorbei an Planeten, UFOs und Geschenken!",
+        "id": "Gambar roket pesta melewati planet, UFO, dan kado yang melayang!"
+      }
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import {
   GAME_BACKGROUNDS,
   resolveBackdropForState,
 } from "@modules/party-games/domain/gameAssets";
-import { GAME_TITLE_KEYS, narrationFor, type TextRef } from "@modules/party-games/domain/gameText";
+import { narrationFor, type TextRef } from "@modules/party-games/domain/gameText";
 import { formatClock, useCountdown } from "@core/ui/useCountdown";
 
 /** Backdrop, phase announcement and countdown; shared by player phones and the TV. */
@@ -36,14 +36,14 @@ export function GameStage({
       <div className="game-stage-hero__scrim" aria-hidden="true" />
       <div className="game-stage-hero__content">
         <div className="party-row party-row--between">
-          <span className="party-badge party-mono">
-            {t(GAME_TITLE_KEYS[game.kind])}
-            {play && (play.kind === "werewolf" || play.kind === "undercover")
-              ? ` · ${t("games.roundBadge", { round: play.round })} · ${t(
-                  `games.phase.${play.phase}`
-                )}`
-              : ""}
-          </span>
+          {/* The game's name already heads the page; only round and phase are new here. */}
+          {play && (play.kind === "werewolf" || play.kind === "undercover") ? (
+            <span className="party-badge party-mono">
+              {t("games.roundBadge", { round: play.round })} · {t(`games.phase.${play.phase}`)}
+            </span>
+          ) : (
+            <span />
+          )}
           {remaining !== null ? (
             <span className="party-badge party-mono" role="timer">
               ⏱ {formatClock(remaining)}
