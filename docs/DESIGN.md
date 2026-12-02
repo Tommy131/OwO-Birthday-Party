@@ -33,7 +33,7 @@
 |---|---|
 | 前端栈 | React 19 + TypeScript（`strict: true`）+ Vite + 专属生日派对语义 CSS Tokens |
 | 后端栈 | Node.js 24+ + TypeScript（`strict: true`）+ Fastify + WebSocket (`ws`) + 内置 `node:sqlite` (WAL) |
-| 本机 AI 算力栈 | 本机 CosyVoice HTTP 服务（TTS 语音旁白）+ 本机小语言模型（经 owo-ai-studio 网关的 OpenAI 兼容 HTTP；赛后战报/祝福翻译） |
+| 本机 AI 算力栈 | owo-ai-studio 网关：CosyVoice 语音旁白（中/英预设音色，异步任务接口）+ 本机小语言模型（OpenAI 兼容 HTTP；赛后战报/祝福翻译） |
 | 支持平台矩阵 | 桌面端/客厅大屏（Chrome / Edge / Firefox / Safari 最新两版）；移动端（iOS Safari 16+、Android Chrome） |
 | 响应式断点 | `320px` / `390px` / `768px` / `1024px` / `1440px`（无文档级横向溢出） |
 | 编码与换行 | UTF-8（无 BOM）/ LF |
@@ -51,7 +51,6 @@
 - **FR-6（“狼人杀”确定性引擎 + CosyVoice/本机语言模型旁白 · M3）**：6~15 人按板子配置；守卫、狼人、预言家、女巫、猎人各自在本机操作，身份与夜间信息只对有权者可见；夜间向行动者 Private Channel 推送唤醒（震动 + 声音 + 视觉降级）；大屏自动播报旁白（CosyVoice，浏览器语音兜底）。
 - **FR-14（发言与夜间共识）**：白天讨论为每日随机顺序的逐人发言，单人时长由管理员在等待大厅设定（默认 60 秒，15–300 秒），发言者可在 10 秒后提前结束，超时自动换人，轮到的玩家收到手机闪屏 / 震动；狼人夜间只有全员选择同一目标才会袭击，否则当晚无人被袭击。公开事件（天黑、死亡、放逐、开枪、胜负）在所有终端同步播放特效。
 - **FR-13（开放时间与大屏权限）**：拍立得照片墙与互动游戏厅只在派对当天（以邀请函活动日期为准，柏林时间）00:00 起开放，持续到次日 04:00，之外对非管理员返回 403；管理员始终可用，没有任何邀请函时不限制。客厅大屏只对管理员和管理员在设置页指定的用户开放（含大屏专用的游戏旁观视图 `audience=1`）。实现：[access](../server/features/access/)。
-- **FR-7（派对扩展模块 · M4）**：寿星快问快答（`trivia`）、生日祝福弹幕与切蛋糕倒计时（由寿星设定、全站共享，邀请函与大屏同步显示，设定后通过 `countdown.updated` 广播）。破冰任务与桌游分属两个对局槽位，可同时进行。破冰任务是**由服务端依证据自动完成的全员共同目标**，玩家没有“完成”按钮：全员入镜 / 三人合照读取拍立得上传时勾选的同框玩家；生日祝福与单词接龙读取任务卡内提交的英文文本（每人一次、去重）；全场倒计时由全员“准备好了”后服务端启动 5 秒倒计时并自动完成。照片内容是否真有被勾选的人无法由系统验证，这是已声明的信任边界。
 - **FR-8（多语生日邀请函与 OpenStreetMap 选址 · M1）**：Host 可在派对前创建带时间、地点（支持 OpenStreetMap 交互点击选点、模糊地址自动补全、获取当前定位）、四语标题与自定义留言（富文本）的专属邀请函链接（`/invite/:code`）。好友打开链接无需登录即可看到对应母语的邀请函，但**未登录只显示活动城市**；详细地址与地图只给**已确认出席（RSVP 为“参加”）的用户，且从派对当天（柏林时间）00:00 起**由服务端返回，提前确认的人会看到解锁时间，页面在该时刻自动刷新；寿星本人始终可见；点击“使用 OwO SSO 注册 / 登录以确认出席”完成提前建号与登录，回跳后填写 RSVP 并同步绑定语言偏好。首次打开播放拆信动画；接受邀请后页面顶部显示倒计时卡片。Host 在创建时必须填写城市，并可按语言编辑标题；原“欢迎语”已取消，只保留寿星的自定义留言。确认出席时，宾客需选择参与环节：**吃晚饭 + 玩游戏**（`dinner`，默认）或**仅参加游戏环节**（`games_only`），写入 `rsvps.participation`；“出席”人数按两类汇总的统计（`participationSummary`）**仅 Host 可见**（`GET /api/invitations`），公开邀请函接口不得返回该字段。
 - **FR-9（首次部署初始化配置向导 · M1）**：首次访问空库实例时弹出可视化初始化向导，配置：① 是否只允许首次登录平台的用户为管理员（`first_user_only_admin`）；② 开启新派对房间的权限归属（`admin_only` 或 `all_members`）。初始化完成后自动锁定为仅管理员可修改。
 - **FR-11（派对反馈 · M5）**：Host 在派对结束后于“派对反馈”页开启 `feedback_open`；已**确认出席**的宾客填写固定题目（`data/feedback/questions.json`，`schemaVersion` 1）：整体满意度、最满意环节、吃得习惯吗（仅 `dinner` 参与者，`games_only` 不问）、游戏好玩程度、是否愿意再来、希望改进项（多选）及可选留言；每人每场一份，可修改（`feedback_responses`，`UNIQUE(invitation_id,user_id)`）。可勾选**匿名提交**，匿名由服务端落实（Host 接口不返回姓名）。汇总与明细仅 Host 可见（`GET /api/feedback/summary`），反馈不走 WebSocket、不受照片墙/游戏的派对时段限制。题干与选项文案只在 `locales/*.json`（`feedback.q.*` / `feedback.opt.*`）。
@@ -77,7 +76,7 @@
 flowchart TB
   Interface["Interface Layer (React UI / Fastify HTTP / WS Gateway)"]
   Application["Application Layer (Auth, Invitations, Room, PhotoWall, Game & AI Use Cases)"]
-  Infrastructure["Infrastructure Layer (node:sqlite WAL, OIDC Client, CosyVoice HTTP, Local LLM HTTP)"]
+  Infrastructure["Infrastructure Layer (node:sqlite WAL, OIDC Client, owo-ai-studio Gateway HTTP: CosyVoice + LLM)"]
   Framework["Framework Layer (Config, Redacted Logger, Result, Cookies/HMAC, Lifecycle)"]
   Domain["Domain Layer (Pure Entities, PKCE/IDToken, Invitation, Game FSM — Zero IO)"]
 
