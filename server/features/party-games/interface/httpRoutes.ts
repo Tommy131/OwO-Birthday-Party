@@ -55,6 +55,9 @@ const actionSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("trivia_answer"), optionIndex: z.number().int().min(0).max(10) }),
   z.object({ type: z.literal("draw_guess_submit"), text: z.string().min(1).max(100) }),
+  z.object({ type: z.literal("draw_guess_choose"), index: z.number().int().min(0).max(2) }),
+  z.object({ type: z.literal("draw_chain_judge"), matched: z.boolean() }),
+  z.object({ type: z.literal("gallery_vote"), entryId: z.string().min(1).max(16) }),
   z.object({ type: z.literal("draw_chain_submit_text"), text: z.string().min(1).max(120) }),
   z.object({ type: z.literal("draw_chain_submit_drawing"), strokes: z.array(strokeSchema).max(200) }),
 ]);

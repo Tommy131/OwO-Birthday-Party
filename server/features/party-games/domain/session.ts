@@ -28,6 +28,7 @@ import {
   type TriviaState,
 } from "./casual.js";
 import { pickRandom, type EngineEnv, type EngineResult } from "./common.js";
+import { galleryVoters } from "./gallery.js";
 import {
   advanceCoDraw,
   applyCoDrawAction,
@@ -39,12 +40,15 @@ import {
   advanceDrawChain,
   applyDrawChainAction,
   createDrawChain,
+  upgradeDrawChain,
   type DrawChainState,
 } from "./drawChain.js";
 import {
   advanceDrawGuess,
   applyDrawGuessAction,
   createDrawGuess,
+  currentDrawerId,
+  upgradeDrawGuess,
   type DrawGuessState,
   type DrawGuessWordItem,
 } from "./drawGuess.js";
@@ -260,6 +264,14 @@ export function startSession(
   };
 }
 
+/** Brings a stored match up to the shape the current engines expect. */
+export function upgradeSession(session: GameSession): GameSession {
+  const engine = session.engine;
+  if (engine?.kind === "draw_guess") return { ...session, engine: upgradeDrawGuess(engine) };
+  if (engine?.kind === "draw_chain") return { ...session, engine: upgradeDrawChain(engine) };
+  return session;
+}
+
 export function withEngine(session: GameSession, engine: EngineState): GameSession {
   return {
     ...session,
@@ -335,10 +347,25 @@ export function awaitedPlayers(engine: EngineState): string[] {
         .map((p) => p.userId);
     }
     case "missions":
-    case "draw_guess":
     case "co_draw":
       return [];
+    case "draw_guess": {
+      if (engine.phase === "gallery_vote") {
+        return galleryVoters(engine.gallery, engine.players).filter((id) => !engine.votes[id]);
+      }
+      const drawer = currentDrawerId(engine);
+      if (engine.phase === "choosing") return [drawer];
+      if (engine.phase !== "drawing") return [];
+      // A drawer who left before the first line leaves nothing to guess.
+      if (engine.strokes.length === 0) return [drawer];
+      return engine.players
+        .map((p) => p.userId)
+        .filter((id) => id !== drawer && !engine.solvers.some((s) => s.userId === id));
+    }
     case "draw_chain": {
+      if (engine.phase === "gallery_vote") {
+        return galleryVoters(engine.gallery, engine.players).filter((id) => !engine.votes[id]);
+      }
       if (engine.phase === "write_prompt" || engine.phase === "guess_step") {
         return engine.players
           .filter((p) => !(p.userId in engine.pendingTexts))

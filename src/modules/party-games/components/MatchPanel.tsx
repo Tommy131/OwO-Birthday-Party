@@ -13,6 +13,7 @@ import type { GameSessionApi } from "@modules/party-games/useGameSession";
 import { MissionsBoard, TriviaBoard } from "./CasualBoards";
 import { CoDrawBoard } from "./CoDrawBoard";
 import { DrawChainBoard } from "./DrawChainBoard";
+import { chainNextKey } from "./DrawShared";
 import { DrawGameTable } from "./DrawGameTable";
 import { DrawGuessBoard } from "./DrawGuessBoard";
 import { GameEffectLayer } from "./GameEffectLayer";
@@ -119,9 +120,10 @@ export function MatchPanel({
         : "games.nextBtn";
     }
     if (play?.kind === "draw_chain" && play.phase === "reveal") {
-      return play.revealBookIndex + 1 >= play.totalBooks
-        ? "games.drawChain.finishRevealBtn"
-        : "games.drawChain.nextBookBtn";
+      return chainNextKey(play);
+    }
+    if (play && "phase" in play && play.phase === "gallery_vote") {
+      return "games.vote.closeBtn";
     }
     if (play?.kind === "co_draw") {
       return "games.coDraw.finishBtn";
@@ -605,6 +607,7 @@ function ActiveMatch({
           gameId={game.gameId}
           play={play}
           busy={session.busy}
+          timerEndsAt={game.timerEndsAt}
           onAct={onAct}
           onOpenArtworks={onOpenArtworks}
         />

@@ -2,6 +2,7 @@
 import {
   applyCanvasOp,
   DRAWING_MAX_STROKES,
+  ERASER_COLOR,
   sanitizeStroke,
   type CanvasOp,
   type DrawingStroke,
@@ -13,8 +14,16 @@ import type {
   GameAction,
   GameSeat,
 } from "../../../../src/domain/gameViews.js";
+import type { LocalizedTextMap } from "../../../../src/domain/types.js";
 import { accept, reject, shuffle, type EngineEnv, type EngineResult } from "./common.js";
 import type { DrawGuessWordItem } from "./drawGuess.js";
+import {
+  castGalleryVote,
+  everyoneVoted,
+  GALLERY_VOTE_MS,
+  type GalleryEntry,
+  type GalleryVotes,
+} from "./gallery.js";
 
 const MAX_CHAIN_STEPS = 8;
 
@@ -26,11 +35,17 @@ export interface DrawChainState {
   totalSteps: number;
   players: GameSeat[];
   books: DrawChainBookView[];
-  fallbackPrompts: string[];
+  fallbackPrompts: LocalizedTextMap[];
   pendingTexts: Record<string, string>;
   pendingDrawings: Record<string, DrawingStroke[]>;
   draftDrawings: Record<string, DrawingStroke[]>;
   revealBookIndex: number;
+  /** The reveal turns one page at a time. */
+  revealEntryIndex: number;
+  /** `bookIndex:step` → did this guess get it right? Decided during the reveal. */
+  verdicts: Record<string, boolean>;
+  gallery: GalleryEntry[];
+  votes: GalleryVotes;
   roundSeconds: number;
   autoAdvanceAt: number | null;
   timerEndsAt: number | null;
@@ -58,7 +73,7 @@ export function createDrawChain(
     ownerName: seat.name,
     entries: [],
   }));
-  const fallbackPrompts = shuffle(words, env.rng).map((w) => w.word.en);
+  const fallbackPrompts = shuffle(words, env.rng).map((w) => w.word);
   const safeSeconds = Math.max(15, roundSeconds);
   const durationMs = safeSeconds * 1000;
 
@@ -75,6 +90,10 @@ export function createDrawChain(
     pendingDrawings: {},
     draftDrawings: {},
     revealBookIndex: 0,
+    revealEntryIndex: 0,
+    verdicts: {},
+    gallery: [],
+    votes: {},
     roundSeconds: safeSeconds,
     autoAdvanceAt: env.now + durationMs,
     timerEndsAt: env.now + durationMs,
@@ -122,17 +141,19 @@ function finalizeStep(state: DrawChainState, env: EngineEnv): DrawChainState {
         strokes,
       };
     } else {
-      const fallback =
+      const typed = state.pendingTexts[player.userId];
+      // Somebody who wrote nothing gets a stand-in every reader sees in their own language.
+      const standIn =
         state.phase === "write_prompt"
-          ? (state.fallbackPrompts[i % Math.max(1, state.fallbackPrompts.length)] ??
-            "Birthday Party")
-          : "...";
+          ? state.fallbackPrompts[i % Math.max(1, state.fallbackPrompts.length)]
+          : undefined;
       entry = {
         kind: "text",
         step: state.stepNumber,
         authorUserId: player.userId,
         authorName: player.name,
-        text: state.pendingTexts[player.userId] ?? fallback,
+        text: typed ?? standIn?.en ?? "...",
+        ...(typed === undefined && standIn ? { localized: standIn } : {}),
       };
     }
     book.entries.push(entry);
@@ -148,6 +169,7 @@ function finalizeStep(state: DrawChainState, env: EngineEnv): DrawChainState {
       pendingDrawings: {},
       draftDrawings: {},
       revealBookIndex: 0,
+      revealEntryIndex: 0,
       autoAdvanceAt: null,
       timerEndsAt: null,
     };
@@ -170,14 +192,50 @@ function finalizeStep(state: DrawChainState, env: EngineEnv): DrawChainState {
   };
 }
 
+/** The guess shown last in the reveal, if that page is a guess somebody can judge. */
+export function pageToJudge(state: DrawChainState): { key: string; bookOwnerId: string } | null {
+  if (state.phase !== "reveal") return null;
+  const book = state.books[state.revealBookIndex];
+  const entry = book?.entries[state.revealEntryIndex];
+  if (!book || !entry || entry.kind !== "text" || entry.step === 1) return null;
+  return { key: `${book.bookIndex}:${entry.step}`, bookOwnerId: book.ownerUserId };
+}
+
 export function applyDrawChainAction(
   state: DrawChainState,
   actorId: string,
   action: GameAction,
   env: EngineEnv
 ): EngineResult<DrawChainState> {
+  // The book's owner knows what was meant; the host steps in if the owner cannot.
+  if (action.type === "draw_chain_judge") {
+    const page = pageToJudge(state);
+    if (!page) return reject("wrongPhase");
+    if (actorId !== page.bookOwnerId && !env.actorIsHost) return reject("notYourTurn");
+    return accept({
+      ...state,
+      verdicts: { ...state.verdicts, [page.key]: action.matched },
+    });
+  }
+
   if (!state.players.some((p) => p.userId === actorId)) {
     return reject("notPlayer");
+  }
+
+  if (action.type === "gallery_vote") {
+    if (state.phase !== "gallery_vote") return reject("wrongPhase");
+    const cast = castGalleryVote(
+      state.gallery,
+      state.votes,
+      state.players,
+      actorId,
+      action.entryId
+    );
+    if (!cast.ok) return cast;
+    const next = { ...state, votes: cast.state };
+    return accept(
+      everyoneVoted(next.gallery, next.votes, next.players) ? finishChain(next) : next
+    );
   }
 
   if (state.phase === "write_prompt" || state.phase === "guess_step") {
@@ -211,6 +269,37 @@ export function applyDrawChainAction(
   return reject("wrongPhase");
 }
 
+function finishChain(state: DrawChainState): DrawChainState {
+  return {
+    ...state,
+    step: state.step + 1,
+    phase: "game_over",
+    autoAdvanceAt: null,
+    timerEndsAt: null,
+  };
+}
+
+function galleryOf(books: readonly DrawChainBookView[]): GalleryEntry[] {
+  return books.flatMap((book) =>
+    book.entries.flatMap((entry, index) => {
+      if (entry.kind !== "drawing") return [];
+      if (!entry.strokes.some((s) => s.color !== ERASER_COLOR)) return [];
+      const before = book.entries[index - 1];
+      const text = before?.kind === "text" ? before : null;
+      return [
+        {
+          id: `b${book.bookIndex}s${entry.step}`,
+          artistUserId: entry.authorUserId,
+          artistName: entry.authorName,
+          prompt: text?.localized ?? null,
+          promptText: text?.text ?? null,
+          strokes: entry.strokes,
+        },
+      ];
+    })
+  );
+}
+
 export function advanceDrawChain(state: DrawChainState, env: EngineEnv): DrawChainState {
   if (
     state.phase === "write_prompt" ||
@@ -220,18 +309,48 @@ export function advanceDrawChain(state: DrawChainState, env: EngineEnv): DrawCha
     return finalizeStep(state, env);
   }
   if (state.phase === "reveal") {
+    const pages = state.books[state.revealBookIndex]?.entries.length ?? 0;
+    if (state.revealEntryIndex + 1 < pages) {
+      return { ...state, step: state.step + 1, revealEntryIndex: state.revealEntryIndex + 1 };
+    }
     if (state.revealBookIndex + 1 < state.books.length) {
       return {
         ...state,
         step: state.step + 1,
         revealBookIndex: state.revealBookIndex + 1,
+        revealEntryIndex: 0,
       };
     }
+    const gallery = galleryOf(state.books);
+    if (gallery.length === 0) return finishChain(state);
     return {
       ...state,
       step: state.step + 1,
-      phase: "game_over",
+      phase: "gallery_vote",
+      gallery,
+      autoAdvanceAt: env.now + GALLERY_VOTE_MS,
+      timerEndsAt: env.now + GALLERY_VOTE_MS,
     };
   }
+  if (state.phase === "gallery_vote") return finishChain(state);
   return state;
+}
+
+/** A chain stored by an older release lacks the reveal and vote records. */
+export function upgradeDrawChain(state: DrawChainState): DrawChainState {
+  if (state.verdicts) return state;
+  return {
+    ...state,
+    fallbackPrompts: (state.fallbackPrompts as unknown as string[]).map((text) => ({
+      en: text,
+      "zh-CN": text,
+      de: text,
+      id: text,
+    })),
+    // Books already on show stay open.
+    revealEntryIndex: Math.max(0, (state.books[state.revealBookIndex]?.entries.length ?? 1) - 1),
+    verdicts: {},
+    gallery: [],
+    votes: {},
+  };
 }

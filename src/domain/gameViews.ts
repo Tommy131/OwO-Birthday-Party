@@ -41,12 +41,18 @@ export type WerewolfPhase =
   | "game_over";
 export type UndercoverRole = "civilian" | "undercover";
 export type UndercoverPhase = "peek" | "clue" | "vote" | "game_over";
-export type DrawGuessPhase = "drawing" | "round_reveal" | "game_over";
+export type DrawGuessPhase =
+  | "choosing"
+  | "drawing"
+  | "round_reveal"
+  | "gallery_vote"
+  | "game_over";
 export type DrawChainPhase =
   | "write_prompt"
   | "draw_step"
   | "guess_step"
   | "reveal"
+  | "gallery_vote"
   | "game_over";
 export type CoDrawPhase = "creating" | "game_over";
 
@@ -80,7 +86,10 @@ export type GameAction =
   | { type: "trivia_answer"; optionIndex: number }
   | { type: "draw_guess_submit"; text: string }
   | { type: "draw_chain_submit_text"; text: string }
-  | { type: "draw_chain_submit_drawing"; strokes: DrawingStroke[] };
+  | { type: "draw_chain_submit_drawing"; strokes: DrawingStroke[] }
+  | { type: "draw_guess_choose"; index: number }
+  | { type: "draw_chain_judge"; matched: boolean }
+  | { type: "gallery_vote"; entryId: string };
 
 export type GameActionType = GameAction["type"];
 
@@ -275,9 +284,18 @@ export interface DrawGuessGuessEntry {
   id: string;
   userId: string;
   name: string;
-  text: string;
+  /** `null` for somebody else's correct guess while the word is still secret. */
+  text: string | null;
   correct: boolean;
+  /** Only ever set on the viewer's own guesses. */
+  close: boolean;
   createdAt: string;
+}
+
+export interface DrawGuessSolver {
+  userId: string;
+  name: string;
+  points: number;
 }
 
 export interface DrawGuessRoundSummary {
@@ -285,9 +303,28 @@ export interface DrawGuessRoundSummary {
   drawerUserId: string;
   drawerName: string;
   word: LocalizedTextMap;
-  solved: boolean;
-  guessedByUserId: string | null;
-  guessedByName: string | null;
+  /** In the order they solved it. */
+  solvers: DrawGuessSolver[];
+  drawerPoints: number;
+}
+
+export interface GalleryEntryView {
+  id: string;
+  prompt: LocalizedTextMap | null;
+  promptText: string | null;
+  strokes: DrawingStroke[];
+  /** The viewer's own drawing, which they cannot vote for. */
+  isMine: boolean;
+  /** Names and votes are only told once the match is over. */
+  artistName: string | null;
+  votes: number | null;
+}
+
+export interface GalleryVoteView {
+  entries: GalleryEntryView[];
+  myVoteId: string | null;
+  canVote: boolean;
+  progress: { submitted: number; total: number };
 }
 
 export interface DrawGuessView {
@@ -295,21 +332,28 @@ export interface DrawGuessView {
   phase: DrawGuessPhase;
   round: number;
   totalRounds: number;
-  teamScore: number;
   drawerUserId: string;
   drawerName: string;
-  category: LocalizedTextMap;
-  /** Only populated for the active drawer, godView, or during round_reveal/game_over. */
+  /** `null` while the drawer is still choosing. */
+  category: LocalizedTextMap | null;
+  /** The words on offer; only the drawer receives them. */
+  wordChoices: LocalizedTextMap[] | null;
+  /** The secret word with every letter blanked. */
+  wordShape: LocalizedTextMap | null;
+  /** Only populated for the active drawer, solvers, godView, or once revealed. */
   secretWord: LocalizedTextMap | null;
-  /** Revealed word during round_reveal / game_over (null during drawing). */
+  /** Revealed word during round_reveal (null while it is secret). */
   revealedWord: LocalizedTextMap | null;
   strokes: DrawingStroke[];
   guesses: DrawGuessGuessEntry[];
-  solvedBy: { userId: string; name: string; text: string } | null;
+  solvers: DrawGuessSolver[];
+  scores: Record<string, number>;
   canDraw: boolean;
   canGuess: boolean;
   history: DrawGuessRoundSummary[];
   players: GameSeat[];
+  /** From the vote on. */
+  gallery: GalleryVoteView | null;
 }
 
 export interface DrawChainTextEntry {
@@ -318,6 +362,8 @@ export interface DrawChainTextEntry {
   authorUserId: string;
   authorName: string;
   text: string;
+  /** A stand-in the game wrote itself, available in every language. */
+  localized?: LocalizedTextMap | undefined;
 }
 
 export interface DrawChainDrawingEntry {
@@ -340,6 +386,7 @@ export interface DrawChainBookView {
 export interface DrawChainAssignmentView {
   bookIndex: number;
   previousText: string | null;
+  previousLocalized: LocalizedTextMap | null;
   previousStrokes: DrawingStroke[] | null;
   submitted: boolean;
   myText: string | null;
@@ -355,7 +402,15 @@ export interface DrawChainView {
   myAssignment: DrawChainAssignmentView | null;
   revealBookIndex: number;
   totalBooks: number;
+  /** Earlier books in full; the current one up to the page being shown. */
   revealedBooks: DrawChainBookView[];
+  /** The current book has more pages to turn. */
+  morePages: boolean;
+  /** `bookIndex:step` → was that guess right? */
+  verdicts: Record<string, boolean>;
+  /** The page on show is a guess, and this viewer may judge it. */
+  canJudge: boolean;
+  gallery: GalleryVoteView | null;
   players: GameSeat[];
 }
 

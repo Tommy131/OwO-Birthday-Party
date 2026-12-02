@@ -105,15 +105,15 @@ describe("Draw Chain + Artworks API integration", () => {
       expect(res.statusCode).toBe(200);
     }
 
-    // Host flips through reveal books to game_over.
-    for (let i = 0; i < 3; i += 1) {
+    // Host turns every page of the reveal, then closes the gallery vote.
+    for (let i = 0; i < 10; i += 1) {
       const g = await party.call(
         party.host,
         "GET",
         `/api/rooms/${roomCode}/game?audience=1&gameId=${gameId}`
       );
       const game = (g.json().data as GameEnvelope).game!;
-      expect((game.play as DrawChainView).phase).toBe("reveal");
+      expect((game.play as DrawChainView).phase).toBe(i < 9 ? "reveal" : "gallery_vote");
       const adv = await party.call(party.host, "POST", `/api/rooms/${roomCode}/game/advance`, {
         seq: game.seq,
       });

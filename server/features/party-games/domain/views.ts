@@ -7,6 +7,7 @@ import type {
   DrawChainAssignmentView,
   DrawChainView,
   DrawGuessView,
+  GalleryVoteView,
   GameView,
   MissionsView,
   TriviaView,
@@ -15,7 +16,9 @@ import type {
   WerewolfView,
 } from "../../../../src/domain/gameViews.js";
 import { coDrawContributors, type CoDrawState } from "./coDraw.js";
-import { bookIndexForPlayer, type DrawChainState } from "./drawChain.js";
+import { bookIndexForPlayer, pageToJudge, type DrawChainState } from "./drawChain.js";
+import { galleryVoters, votesPerEntry, type GalleryEntry, type GalleryVotes } from "./gallery.js";
+import { maskWord } from "./guessText.js";
 import { currentDrawerId, type DrawGuessState } from "./drawGuess.js";
 import {
   missionDoneBy,
@@ -35,6 +38,8 @@ export interface Viewer {
   userId: string | null;
   /** Referee view; the caller guarantees the viewer is an unseated host. */
   godView: boolean;
+  /** Runs the party: may stand in where a player is missing. */
+  isHost?: boolean;
   /** Whether this viewer may toggle referee view for this specific match. */
   canUseGodView?: boolean;
 }
@@ -323,30 +328,79 @@ export function projectTrivia(state: TriviaState, viewer: Viewer): TriviaView {
   };
 }
 
+function projectGallery(
+  entries: readonly GalleryEntry[],
+  votes: GalleryVotes,
+  state: { phase: string; players: DrawGuessState["players"] },
+  viewer: Viewer
+): GalleryVoteView | null {
+  const over = state.phase === "game_over";
+  if (!over && state.phase !== "gallery_vote") return null;
+  const voters = galleryVoters(entries, state.players);
+  const counts = votesPerEntry(votes);
+  return {
+    entries: entries.map((entry) => ({
+      id: entry.id,
+      prompt: entry.prompt,
+      promptText: entry.promptText,
+      strokes: entry.strokes,
+      isMine: entry.artistUserId === viewer.userId,
+      artistName: over ? entry.artistName : null,
+      votes: over ? (counts.get(entry.id) ?? 0) : null,
+    })),
+    myVoteId: viewer.userId ? (votes[viewer.userId] ?? null) : null,
+    canVote: !over && viewer.userId !== null && voters.includes(viewer.userId),
+    progress: { submitted: Object.keys(votes).length, total: voters.length },
+  };
+}
+
 export function projectDrawGuess(state: DrawGuessState, viewer: Viewer): DrawGuessView {
   const drawerUserId = currentDrawerId(state);
   const drawerName = state.players.find((p) => p.userId === drawerUserId)?.name ?? "";
   const isDrawer = viewer.userId !== null && viewer.userId === drawerUserId;
   const isSeated = viewer.userId !== null && state.players.some((p) => p.userId === viewer.userId);
-  const revealed = state.phase !== "drawing";
+  const solved = state.solvers.some((s) => s.userId === viewer.userId);
+  const choosing = state.phase === "choosing";
+  const drawing = state.phase === "drawing";
+  const revealed = !choosing && !drawing;
+  const knows = isDrawer || viewer.godView || solved || revealed;
+  const word = state.currentWord;
   return {
     kind: "draw_guess",
     phase: state.phase,
     round: state.round,
     totalRounds: state.totalRounds,
-    teamScore: state.teamScore,
     drawerUserId,
     drawerName,
-    category: state.currentWord.category,
-    secretWord: isDrawer || viewer.godView || revealed ? state.currentWord.word : null,
-    revealedWord: revealed ? state.currentWord.word : null,
+    category: choosing ? null : word.category,
+    wordChoices: choosing && isDrawer ? state.choices.map((c) => c.word) : null,
+    wordShape: drawing ? maskWord(word.word) : null,
+    secretWord: !choosing && knows ? word.word : null,
+    revealedWord: revealed ? word.word : null,
     strokes: state.strokes,
-    guesses: state.guesses,
-    solvedBy: state.solvedBy,
-    canDraw: state.phase === "drawing" && isDrawer,
-    canGuess: state.phase === "drawing" && isSeated && !isDrawer,
+    guesses: state.guesses
+      // A near miss all but spells the word, so only its author sees it while it is secret.
+      .filter((g) => revealed || !g.close || g.userId === viewer.userId || viewer.godView)
+      .map((g) => {
+        const mine = g.userId === viewer.userId;
+        const secret = g.correct && !revealed && !mine && !isDrawer && !viewer.godView;
+        return {
+          id: g.id,
+          userId: g.userId,
+          name: g.name,
+          text: secret ? null : g.text,
+          correct: g.correct,
+          close: mine && g.close,
+          createdAt: g.createdAt,
+        };
+      }),
+    solvers: state.solvers,
+    scores: state.scores,
+    canDraw: drawing && isDrawer,
+    canGuess: drawing && isSeated && !isDrawer && !solved,
     history: state.history,
     players: state.players,
+    gallery: projectGallery(state.gallery, state.votes, state, viewer),
   };
 }
 
@@ -367,6 +421,7 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
     myAssignment = {
       bookIndex,
       previousText: lastEntry?.kind === "text" ? lastEntry.text : null,
+      previousLocalized: lastEntry?.kind === "text" ? (lastEntry.localized ?? null) : null,
       previousStrokes: lastEntry?.kind === "drawing" ? lastEntry.strokes : null,
       submitted:
         state.phase === "draw_step"
@@ -387,14 +442,20 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
         ? Object.keys(state.pendingTexts).length
         : state.players.length;
 
-  const revealedBooks =
-    state.phase === "game_over"
-      ? state.books
-      : state.phase === "reveal"
-        ? state.books.slice(0, state.revealBookIndex + 1)
-        : viewer.godView
-          ? state.books
-          : [];
+  const closed = state.phase === "gallery_vote" || state.phase === "game_over";
+  const current = state.books[state.revealBookIndex];
+  const revealedBooks = closed
+    ? state.books
+    : state.phase === "reveal"
+      ? state.books.slice(0, state.revealBookIndex + 1).map((book) =>
+          book.bookIndex === current?.bookIndex && !viewer.godView
+            ? { ...book, entries: book.entries.slice(0, state.revealEntryIndex + 1) }
+            : book
+        )
+      : viewer.godView
+        ? state.books
+        : [];
+  const page = pageToJudge(state);
 
   return {
     kind: "draw_chain",
@@ -406,7 +467,13 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
     revealBookIndex: state.revealBookIndex,
     totalBooks: state.books.length,
     revealedBooks,
+    morePages:
+      state.phase === "reveal" && state.revealEntryIndex + 1 < (current?.entries.length ?? 0),
+    verdicts: state.verdicts,
+    canJudge:
+      page !== null && (viewer.userId === page.bookOwnerId || Boolean(viewer.isHost)),
     players: state.players,
+    gallery: projectGallery(state.gallery, state.votes, state, viewer),
   };
 }
 

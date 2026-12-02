@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { GameKind } from "../../../../src/domain/gameViews.js";
-import { SESSION_VERSION, type GameSession } from "../domain/session.js";
+import { SESSION_VERSION, upgradeSession, type GameSession } from "../domain/session.js";
 
 interface Row {
   room_id: string;
@@ -112,7 +112,7 @@ export class SqliteGameStore {
 function parseSession(json: string): GameSession | null {
   try {
     const parsed = JSON.parse(json) as Partial<GameSession>;
-    return parsed.version === SESSION_VERSION ? (parsed as GameSession) : null;
+    return parsed.version === SESSION_VERSION ? upgradeSession(parsed as GameSession) : null;
   } catch {
     return null;
   }

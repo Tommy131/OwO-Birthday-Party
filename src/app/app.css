@@ -3800,6 +3800,89 @@ body {
   align-items: center;
 }
 
+/* —— Drawing games: word, scores and the gallery vote —— */
+.draw-shape {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.draw-shape__blanks {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-headline);
+  white-space: pre-wrap;
+}
+
+.draw-shape__count,
+.draw-close {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.draw-choices {
+  display: grid;
+  gap: var(--space-sm);
+  text-align: center;
+}
+
+.draw-choices__word {
+  min-height: 56px;
+  font-size: var(--font-size-headline);
+}
+
+.draw-scores {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draw-scores li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.draw-vote,
+.draw-summary {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.draw-vote__grid {
+  display: grid;
+  gap: var(--space-sm);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draw-vote__card {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  background: var(--color-surface-solid);
+}
+
+.draw-vote__card--chosen {
+  border-color: var(--color-primary);
+}
+
+.draw-vote__prompt {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dgt-player__score {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
 /* —— Compact & Fit-Container Drawing Canvas —— */
 .drawing-canvas-wrap--fit {
   display: flex;

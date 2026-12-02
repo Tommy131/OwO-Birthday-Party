@@ -47,10 +47,19 @@ describe("Draw & Guess + Artworks API integration", () => {
     );
     const godPlay = (hostGod.json().data as GameEnvelope).game?.play as DrawGuessView;
     expect(godPlay.kind).toBe("draw_guess");
-    expect(godPlay.secretWord).not.toBeNull();
+    expect(godPlay.phase).toBe("choosing");
 
     const drawer = godPlay.drawerUserId === alice.userId ? alice : bob;
     const guesser = godPlay.drawerUserId === alice.userId ? bob : alice;
+
+    // The drawer picks one of the offered words.
+    const chosen = await party.call(drawer, "POST", `/api/rooms/${roomCode}/game/actions`, {
+      seq: hostGod.json().data.game.seq,
+      gameId,
+      action: { type: "draw_guess_choose", index: 0 },
+    });
+    expect(chosen.statusCode).toBe(200);
+    const secret = (chosen.json().data as GameEnvelope).game?.play as DrawGuessView;
 
     const guesserRes = await party.call(
       guesser,
@@ -105,13 +114,13 @@ describe("Draw & Guess + Artworks API integration", () => {
     const rightGuess = await party.call(guesser, "POST", `/api/rooms/${roomCode}/game/actions`, {
       seq: guesserView!.seq,
       gameId,
-      action: { type: "draw_guess_submit", text: godPlay.secretWord!["zh-CN"] },
+      action: { type: "draw_guess_submit", text: secret.secretWord!["zh-CN"] },
     });
     expect(rightGuess.statusCode).toBe(200);
     const afterRight = (rightGuess.json().data as GameEnvelope).game?.play as DrawGuessView;
     expect(afterRight.phase).toBe("round_reveal");
-    expect(afterRight.teamScore).toBe(1);
-    expect(afterRight.revealedWord).toEqual(godPlay.secretWord);
+    expect(afterRight.scores[guesser.userId]).toBeGreaterThan(50);
+    expect(afterRight.revealedWord).toEqual(secret.secretWord);
 
     // Artwork gallery endpoint returns the archived drawing, SVG image, and HTML export.
     const artworksRes = await party.call(guesser, "GET", `/api/rooms/${roomCode}/artworks`);

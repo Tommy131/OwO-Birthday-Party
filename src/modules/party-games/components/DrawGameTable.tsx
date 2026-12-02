@@ -23,6 +23,17 @@ import {
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { DrawingCanvas } from "./DrawingCanvas";
 import { PlayerAvatar } from "./PlayerAvatar";
+import {
+  chainNextKey,
+  chainText,
+  ChainPages,
+  GalleryVote,
+  GuessFeed,
+  WordChoices,
+  WordShape,
+} from "./DrawShared";
+import { DrawSummary } from "./DrawSummary";
+import { useAutoSubmitText } from "./useAutoSubmitText";
 import { NO_STROKES, useLiveStrokes } from "./useLiveStrokes";
 import "../gameTable.css";
 
@@ -142,6 +153,21 @@ export function DrawGameTable({
     }
   }, [drawGuess?.guesses.length]);
 
+  const writingChain = Boolean(
+    drawChain &&
+      (drawChain.phase === "write_prompt" || drawChain.phase === "guess_step") &&
+      drawChain.myAssignment &&
+      !drawChain.myAssignment.submitted
+  );
+  useAutoSubmitText(
+    remaining,
+    textInput,
+    syncKey,
+    writingChain && onAct
+      ? (text) => onAct({ type: "draw_chain_submit_text", text })
+      : undefined
+  );
+
   const handleSubmitText = (evt: FormEvent) => {
     evt.preventDefault();
     const clean = textInput.trim();
@@ -160,26 +186,33 @@ export function DrawGameTable({
   let topCenter = t(GAME_TITLE_KEYS[game.kind]);
   let topBadge = "";
   if (drawGuess) {
-    topBadge = `${drawGuess.teamScore}/${drawGuess.totalRounds}`;
-    if (drawGuess.phase === "drawing") {
-      topCenter = drawGuess.secretWord
-        ? `🎨 ${defaultLocalizer.pick(drawGuess.secretWord, locale)}`
-        : `${defaultLocalizer.pick(drawGuess.category, locale)} · R${drawGuess.round}/${drawGuess.totalRounds}`;
-    } else if (drawGuess.phase === "round_reveal" && drawGuess.revealedWord) {
-      topCenter = drawGuess.solvedBy
-        ? `✓ ${defaultLocalizer.pick(drawGuess.revealedWord, locale)}`
-        : `⏱ ${defaultLocalizer.pick(drawGuess.revealedWord, locale)}`;
+    topBadge = t("games.points", { score: drawGuess.scores[userId] ?? 0 });
+    topCenter = t("games.drawGuess.roundOf", {
+      round: drawGuess.round,
+      total: drawGuess.totalRounds,
+    });
+    const word = drawGuess.revealedWord ?? drawGuess.secretWord;
+    if (drawGuess.phase === "drawing" && word) {
+      topCenter = `🎨 ${defaultLocalizer.pick(word, locale)}`;
+    } else if (drawGuess.phase === "drawing" && drawGuess.category) {
+      topCenter = `${defaultLocalizer.pick(drawGuess.category, locale)} · ${topCenter}`;
+    } else if (drawGuess.phase === "round_reveal" && word) {
+      topCenter = `${drawGuess.solvers.length > 0 ? "✓" : "⏱"} ${defaultLocalizer.pick(word, locale)}`;
     }
   } else if (drawChain) {
     topBadge =
       drawChain.phase === "reveal"
         ? `${drawChain.revealBookIndex + 1}/${drawChain.totalBooks}`
         : `${drawChain.progress.submitted}/${drawChain.progress.total}`;
-    if (drawChain.phase === "draw_step" && drawChain.myAssignment?.previousText) {
-      topCenter = `🎨 ${drawChain.myAssignment.previousText}`;
+    const assignment = drawChain.myAssignment;
+    if (drawChain.phase === "draw_step" && assignment?.previousText) {
+      topCenter = `🎨 ${chainText(locale, assignment.previousText, assignment.previousLocalized)}`;
     } else if (drawChain.phase === "reveal") {
       topCenter = t("games.drawChain.revealTitle");
-    } else {
+    } else if (drawChain.phase === "gallery_vote") {
+      topCenter = t("games.vote.title");
+      topBadge = "";
+    } else if (drawChain.phase !== "game_over") {
       topCenter = t("games.drawChain.stepOf", {
         step: drawChain.stepNumber,
         total: drawChain.totalSteps,
@@ -199,7 +232,7 @@ export function DrawGameTable({
   }
 
   const showCanvasStage = Boolean(
-    (drawGuess && drawGuess.phase !== "game_over") ||
+    (drawGuess && (drawGuess.phase === "drawing" || drawGuess.phase === "round_reveal")) ||
       (drawChain &&
         (drawChain.phase === "draw_step" || drawChain.phase === "guess_step") &&
         drawChain.myAssignment &&
@@ -283,9 +316,9 @@ export function DrawGameTable({
             {drawGuess?.phase === "round_reveal" && drawGuess.revealedWord ? (
               <div className="dgt-reveal-ribbon" role="status">
                 <strong>
-                  {drawGuess.solvedBy
+                  {drawGuess.solvers.length > 0
                     ? t("games.drawGuess.roundSolved", {
-                        name: drawGuess.solvedBy.name,
+                        name: drawGuess.solvers.map((s) => `${s.name} +${s.points}`).join(", "),
                         word: defaultLocalizer.pick(drawGuess.revealedWord, locale),
                       })
                     : t("games.drawGuess.roundTimeUp", {
@@ -301,39 +334,49 @@ export function DrawGameTable({
           </div>
         ) : (
           <div className="dgt-scroll-stage">
-            {drawGuess?.phase === "game_over" ? (
+            {drawGuess?.phase === "choosing" ? (
               <div className="dgt-summary-card">
-                <h3>{t("games.drawGuess.gameOverTitle")}</h3>
-                <p className="party-muted">
-                  {t("games.drawGuess.teamScore", {
-                    score: drawGuess.teamScore,
-                    total: drawGuess.totalRounds,
-                  })}
-                </p>
-                <ul className="dgt-history-list">
-                  {drawGuess.history.map((item) => (
-                    <li key={item.round} className="dgt-history-item">
-                      <span>
-                        #{item.round} {defaultLocalizer.pick(item.word, locale)} ({item.drawerName})
-                      </span>
-                      <span>
-                        {item.solved && item.guessedByName
-                          ? `✓ ${item.guessedByName}`
-                          : t("games.drawGuess.unsolvedBadge")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                {drawGuess.wordChoices ? (
+                  <WordChoices
+                    locale={locale}
+                    choices={drawGuess.wordChoices}
+                    busy={busy}
+                    onAct={onAct}
+                  />
+                ) : (
+                  <p className="party-banner" role="status">
+                    {t("games.drawGuess.isChoosing", { name: drawGuess.drawerName })}
+                  </p>
+                )}
               </div>
             ) : null}
 
-            {drawChain ? (
+            {(drawGuess?.phase === "gallery_vote" || drawChain?.phase === "gallery_vote") &&
+            (drawGuess ?? drawChain)?.gallery ? (
+              <div className="dgt-summary-card">
+                <GalleryVote
+                  locale={locale}
+                  vote={(drawGuess ?? drawChain)!.gallery!}
+                  busy={busy}
+                  onAct={onAct}
+                />
+              </div>
+            ) : null}
+
+            {drawGuess?.phase === "game_over" ? (
+              <DrawSummary locale={locale} play={drawGuess} />
+            ) : null}
+            {drawChain?.phase === "game_over" ? (
+              <DrawSummary locale={locale} play={drawChain} />
+            ) : null}
+
+            {drawChain &&
+            drawChain.phase !== "gallery_vote" &&
+            drawChain.phase !== "game_over" ? (
               <div className="dgt-summary-card">
                 {drawChain.phase === "reveal" ? (
                   (() => {
-                    const activeBook =
-                      drawChain.revealedBooks[drawChain.revealBookIndex] ??
-                      drawChain.revealedBooks[0];
+                    const activeBook = drawChain.revealedBooks[drawChain.revealBookIndex];
                     if (!activeBook) return null;
                     return (
                       <>
@@ -348,66 +391,17 @@ export function DrawGameTable({
                             {t("games.drawChain.bookOwner", { name: activeBook.ownerName })}
                           </span>
                         </div>
-                        <ol className="draw-chain-timeline">
-                          {activeBook.entries.map((entry) => (
-                            <li key={`${activeBook.bookIndex}-${entry.step}`} className="draw-chain-entry">
-                              <div className="party-row party-row--between">
-                                <span className="party-badge party-mono">
-                                  {t("games.drawChain.stepTag", { step: entry.step })}
-                                </span>
-                                <strong>{entry.authorName}</strong>
-                              </div>
-                              {entry.kind === "text" ? (
-                                <p className="draw-chain-entry__text">{entry.text}</p>
-                              ) : (
-                                <DrawingCanvas
-                                  locale={locale}
-                                  strokes={entry.strokes}
-                                  editable={false}
-                                  compact
-                                  ariaLabel={entry.authorName}
-                                />
-                              )}
-                            </li>
-                          ))}
-                        </ol>
+                        <ChainPages
+                          locale={locale}
+                          play={drawChain}
+                          bookIndex={activeBook.bookIndex}
+                          entries={activeBook.entries}
+                          busy={busy}
+                          onAct={onAct}
+                        />
                       </>
                     );
                   })()
-                ) : drawChain.phase === "game_over" ? (
-                  <>
-                    <h3>{t("games.drawChain.gameOverTitle")}</h3>
-                    {drawChain.revealedBooks.map((book) => (
-                      <div key={book.bookIndex} className="dgt-chain-mini">
-                        <strong>
-                          {t("games.drawChain.bookOf", {
-                            current: book.bookIndex + 1,
-                            total: drawChain.totalBooks,
-                          })}{" "}
-                          · {book.ownerName}
-                        </strong>
-                        <ol className="draw-chain-timeline">
-                          {book.entries.map((entry) => (
-                            <li key={`${book.bookIndex}-${entry.step}`} className="draw-chain-entry">
-                              <span>
-                                #{entry.step} {entry.authorName}:{" "}
-                                {entry.kind === "text" ? entry.text : "🎨"}
-                              </span>
-                              {entry.kind === "drawing" ? (
-                                <DrawingCanvas
-                                  locale={locale}
-                                  strokes={entry.strokes}
-                                  editable={false}
-                                  compact
-                                  ariaLabel={entry.authorName}
-                                />
-                              ) : null}
-                            </li>
-                          ))}
-                        </ol>
-                      </div>
-                    ))}
-                  </>
                 ) : drawChain.myAssignment?.submitted ? (
                   <p className="party-banner party-banner--success" role="status">
                     {t("games.drawChain.submittedWait")}
@@ -428,7 +422,7 @@ export function DrawGameTable({
         {play.players.map((p, idx) => {
           const isMe = p.userId === userId;
           const isDrawer = drawGuess?.drawerUserId === p.userId;
-          const isSolver = drawGuess?.solvedBy?.userId === p.userId;
+          const isSolver = drawGuess?.solvers.some((s) => s.userId === p.userId);
           const isContributor = coAuthors.has(p.userId);
           return (
             <li
@@ -452,27 +446,34 @@ export function DrawGameTable({
                 ) : null}
               </div>
               <span className="dgt-player__name">{p.name}</span>
+              {drawGuess ? (
+                <span className="dgt-player__score party-mono">
+                  {drawGuess.scores[p.userId] ?? 0}
+                </span>
+              ) : null}
             </li>
           );
         })}
       </ul>
 
       {/* Zone 4: Compact Live Guess Feed (Draw & Guess) */}
-      {drawGuess && drawGuess.phase !== "game_over" ? (
-        <ul ref={feedRef} className="dgt-feed" aria-live="polite">
-          {drawGuess.guesses.length === 0 ? (
-            <li className="dgt-feed__empty">{t("games.drawGuess.guessesEmpty")}</li>
-          ) : (
-            drawGuess.guesses.slice(-12).map((g) => (
-              <li
-                key={g.id}
-                className={`dgt-feed__row ${g.correct ? "dgt-feed__row--correct" : ""}`}
-              >
-                <strong>{g.name}:</strong> {g.text} {g.correct ? "✓" : ""}
-              </li>
-            ))
-          )}
-        </ul>
+      {drawGuess && (drawGuess.phase === "drawing" || drawGuess.phase === "round_reveal") ? (
+        <>
+          {drawGuess.wordShape && !drawGuess.secretWord ? (
+            <WordShape locale={locale} shape={drawGuess.wordShape} />
+          ) : null}
+          <ul ref={feedRef} className="dgt-feed" aria-live="polite">
+            {drawGuess.guesses.length === 0 ? (
+              <li className="dgt-feed__empty">{t("games.drawGuess.guessesEmpty")}</li>
+            ) : (
+              <GuessFeed
+                locale={locale}
+                guesses={drawGuess.guesses.slice(-20)}
+                className="dgt-feed__row"
+              />
+            )}
+          </ul>
+        </>
       ) : null}
 
       {/* Zone 5: Sticky Bottom Input / Action Bar */}
@@ -553,11 +554,7 @@ export function DrawGameTable({
             disabled={busy}
             onClick={onAdvance}
           >
-            {t(
-              drawChain.revealBookIndex + 1 >= drawChain.totalBooks
-                ? "games.drawChain.finishRevealBtn"
-                : "games.drawChain.nextBookBtn"
-            )}
+            {t(chainNextKey(drawChain))}
           </button>
         ) : coDraw?.phase === "creating" && canControl && onAdvance ? (
           <button
@@ -567,6 +564,15 @@ export function DrawGameTable({
             onClick={onAdvance}
           >
             {t("games.coDraw.finishBtn")}
+          </button>
+        ) : play.phase === "gallery_vote" && canControl && onAdvance ? (
+          <button
+            type="button"
+            className="party-btn dgt-full-btn"
+            disabled={busy}
+            onClick={onAdvance}
+          >
+            {t("games.vote.closeBtn")}
           </button>
         ) : play.phase === "game_over" ? (
           <div className="dgt-row">
@@ -599,6 +605,8 @@ export function DrawGameTable({
               ? t("games.guide.draw_guess.draw")
               : coDraw?.canDraw
                 ? t("games.guide.co_draw.creating")
+                : drawGuess?.solvers.some((s) => s.userId === userId)
+                  ? t("games.guide.draw_guess.solved")
                 : t("games.guide.waitOthers")}
           </p>
         )}

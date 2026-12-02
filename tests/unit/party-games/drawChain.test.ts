@@ -134,17 +134,34 @@ describe("Draw Chain domain engine", () => {
 
     expect(state.phase).toBe("reveal");
     expect(state.revealBookIndex).toBe(0);
-    const reveal0 = projectDrawChain(state, { userId: null, godView: false });
-    expect(reveal0.revealedBooks).toHaveLength(1);
-    expect(reveal0.revealedBooks[0]?.entries).toHaveLength(3);
+    const page = () => projectDrawChain(state, { userId: null, godView: false });
+    expect(page().revealedBooks[0]?.entries).toHaveLength(1);
+    expect(page().morePages).toBe(true);
 
     state = advanceDrawChain(state, env(80_000));
-    expect(state.revealBookIndex).toBe(1);
-    state = advanceDrawChain(state, env(81_000));
-    expect(state.revealBookIndex).toBe(2);
-    state = advanceDrawChain(state, env(82_000));
+    state = advanceDrawChain(state, env(80_500));
+    expect(page().revealedBooks[0]?.entries).toHaveLength(3);
+
+    // Only the book's owner (or the host) says whether the guess was right.
+    const owner = state.books[0]!.ownerUserId;
+    const stranger = state.players.find((p) => p.userId !== owner)!.userId;
+    const judge = { type: "draw_chain_judge", matched: true } as const;
+    expect(applyDrawChainAction(state, stranger, judge, env()).ok).toBe(false);
+    expect(
+      applyDrawChainAction(state, "host", judge, { ...env(), actorIsHost: true }).ok
+    ).toBe(true);
+    const judged = applyDrawChainAction(state, owner, judge, env());
+    if (!judged.ok) throw new Error(judged.reason);
+    state = judged.state;
+    expect(state.verdicts["0:3"]).toBe(true);
+
+    for (let i = 0; state.phase === "reveal" && i < 20; i += 1) {
+      state = advanceDrawChain(state, env(81_000 + i));
+    }
+    expect(state.phase).toBe("gallery_vote");
+    expect(state.gallery).toHaveLength(3);
+    state = advanceDrawChain(state, env(90_000));
     expect(state.phase).toBe("game_over");
-    const finalView = projectDrawChain(state, { userId: null, godView: false });
-    expect(finalView.revealedBooks).toHaveLength(3);
+    expect(page().revealedBooks).toHaveLength(3);
   });
 });

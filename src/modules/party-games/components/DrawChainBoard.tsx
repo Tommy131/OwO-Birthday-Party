@@ -1,8 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { DrawChainBookView, DrawChainView, GameAction } from "@domain/gameViews";
+import { useCountdown } from "@core/ui/useCountdown";
+import type { DrawChainView, GameAction } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { DrawingCanvas } from "./DrawingCanvas";
+import { chainText, ChainPages, GalleryVote } from "./DrawShared";
+import { DrawSummary } from "./DrawSummary";
+import { useAutoSubmitText } from "./useAutoSubmitText";
 import { NO_STROKES, useLiveStrokes } from "./useLiveStrokes";
 
 interface DrawChainBoardProps {
@@ -11,55 +15,10 @@ interface DrawChainBoardProps {
   gameId: string;
   play: DrawChainView;
   busy: boolean;
+  /** When the running step ends, so half-typed text is still handed in. */
+  timerEndsAt?: string | null | undefined;
   onAct?: ((action: GameAction) => void) | undefined;
   onOpenArtworks?: (() => void) | undefined;
-}
-
-function BookTimeline({
-  locale,
-  book,
-  titleLabel,
-}: {
-  locale: SupportedLocale;
-  book: DrawChainBookView;
-  titleLabel: string;
-}) {
-  const t = (key: string, params?: Record<string, string | number>) =>
-    defaultLocalizer.t(locale, key, params);
-
-  return (
-    <article className="party-card draw-chain-book">
-      <div className="party-row party-row--between">
-        <h3 className="party-h2">{titleLabel}</h3>
-        <span className="party-badge party-mono">
-          {t("games.drawChain.bookOwner", { name: book.ownerName })}
-        </span>
-      </div>
-      <ol className="draw-chain-timeline">
-        {book.entries.map((entry) => (
-          <li key={`${book.bookIndex}-${entry.step}`} className="draw-chain-entry">
-            <div className="party-row party-row--between">
-              <span className="party-badge party-mono">
-                {t("games.drawChain.stepTag", { step: entry.step })}
-              </span>
-              <strong>{entry.authorName}</strong>
-            </div>
-            {entry.kind === "text" ? (
-              <p className="party-banner draw-chain-entry__text">{entry.text}</p>
-            ) : (
-              <DrawingCanvas
-                locale={locale}
-                strokes={entry.strokes}
-                editable={false}
-                compact
-                ariaLabel={t("games.drawGuess.canvasAria", { name: entry.authorName })}
-              />
-            )}
-          </li>
-        ))}
-      </ol>
-    </article>
-  );
 }
 
 export function DrawChainBoard({
@@ -68,6 +27,7 @@ export function DrawChainBoard({
   gameId,
   play,
   busy,
+  timerEndsAt = null,
   onAct,
   onOpenArtworks,
 }: DrawChainBoardProps) {
@@ -93,6 +53,18 @@ export function DrawChainBoard({
     setTextInput("");
   }, [syncKey]);
 
+  useAutoSubmitText(
+    useCountdown(timerEndsAt),
+    textInput,
+    syncKey,
+    onAct &&
+      assignment &&
+      !assignment.submitted &&
+      (play.phase === "write_prompt" || play.phase === "guess_step")
+      ? (text) => onAct({ type: "draw_chain_submit_text", text })
+      : undefined
+  );
+
   const handleTextSubmit = (evt: FormEvent) => {
     evt.preventDefault();
     const clean = textInput.trim();
@@ -102,7 +74,7 @@ export function DrawChainBoard({
   };
 
   if (play.phase === "reveal") {
-    const activeBook = play.revealedBooks[play.revealBookIndex] ?? play.revealedBooks[0] ?? null;
+    const activeBook = play.revealedBooks[play.revealBookIndex] ?? null;
     return (
       <div className="draw-chain-layout">
         <section className="party-card party-card--highlight">
@@ -118,52 +90,34 @@ export function DrawChainBoard({
           <p className="party-muted">{t("games.drawChain.revealHint")}</p>
         </section>
         {activeBook ? (
-          <BookTimeline
-            locale={locale}
-            book={activeBook}
-            titleLabel={t("games.drawChain.bookOf", {
-              current: activeBook.bookIndex + 1,
-              total: play.totalBooks,
-            })}
-          />
+          <article className="party-card draw-chain-book">
+            <span className="party-badge party-mono">
+              {t("games.drawChain.bookOwner", { name: activeBook.ownerName })}
+            </span>
+            <ChainPages
+              locale={locale}
+              play={play}
+              bookIndex={activeBook.bookIndex}
+              entries={activeBook.entries}
+              busy={busy}
+              onAct={onAct}
+            />
+          </article>
         ) : null}
       </div>
     );
   }
 
-  if (play.phase === "game_over") {
+  if (play.phase === "gallery_vote" && play.gallery) {
     return (
-      <div className="draw-chain-layout">
-        <section className="party-card party-card--highlight">
-          <div className="party-row party-row--between">
-            <h3 className="party-h2">{t("games.drawChain.gameOverTitle")}</h3>
-            {onOpenArtworks ? (
-              <button
-                type="button"
-                className="party-btn party-btn--primary"
-                onClick={onOpenArtworks}
-              >
-                {t("games.drawGuess.openArtworksBtn")}
-              </button>
-            ) : null}
-          </div>
-          <p className="party-muted">{t("games.drawChain.gameOverHint")}</p>
-        </section>
-        <div className="draw-chain-books-grid">
-          {play.revealedBooks.map((book) => (
-            <BookTimeline
-              key={book.bookIndex}
-              locale={locale}
-              book={book}
-              titleLabel={t("games.drawChain.bookOf", {
-                current: book.bookIndex + 1,
-                total: play.totalBooks,
-              })}
-            />
-          ))}
-        </div>
-      </div>
+      <section className="party-card">
+        <GalleryVote locale={locale} vote={play.gallery} busy={busy} onAct={onAct} />
+      </section>
     );
+  }
+
+  if (play.phase === "game_over") {
+    return <DrawSummary locale={locale} play={play} onOpenArtworks={onOpenArtworks} />;
   }
 
   return (
@@ -209,7 +163,9 @@ export function DrawChainBoard({
       ) : play.phase === "draw_step" ? (
         <div className="draw-chain-step">
           <p className="party-banner party-banner--success draw-guess-word" role="status">
-            {t("games.drawChain.drawThis", { text: assignment.previousText ?? "" })}
+            {t("games.drawChain.drawThis", {
+              text: chainText(locale, assignment.previousText, assignment.previousLocalized),
+            })}
           </p>
           {drawFailed ? (
             <p className="party-banner party-banner--error" role="alert">

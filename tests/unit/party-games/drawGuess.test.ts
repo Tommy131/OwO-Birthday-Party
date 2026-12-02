@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceDrawGuess,
+  DRAW_GUESS_CHOOSE_MS,
   applyDrawGuessAction,
   applyDrawGuessCanvasOp,
   createDrawGuess,
   currentDrawerId,
   isCorrectGuess,
   normalizeGuessText,
+  type DrawGuessState,
   type DrawGuessWordItem,
 } from "../../../server/features/party-games/domain/drawGuess.js";
 import { projectDrawGuess } from "../../../server/features/party-games/domain/views.js";
@@ -52,6 +54,30 @@ function makeEnv(now = 1_000_000): EngineEnv {
   return { rng: () => 0.1, now };
 }
 
+/** A fresh match with the first word picked, i.e. the drawer is at work. */
+function drawing(now = 1_000_000, seats: GameSeat[] = SEATS): DrawGuessState {
+  return advanceDrawGuess(createDrawGuess(seats, WORDS, makeEnv(now), 60), makeEnv(now));
+}
+
+const guess = (state: DrawGuessState, userId: string, text: string, now: number) => {
+  const res = applyDrawGuessAction(
+    state,
+    userId,
+    { type: "draw_guess_submit", text },
+    makeEnv(now)
+  );
+  if (!res.ok) throw new Error(res.reason);
+  return res.state;
+};
+
+const guessersOf = (state: DrawGuessState) =>
+  SEATS.map((s) => s.userId).filter((id) => id !== currentDrawerId(state));
+
+const STROKE = {
+  op: "upsert_stroke" as const,
+  stroke: { id: "s1", color: "#C2185B", width: 0.01, points: [{ x: 0.1, y: 0.2 }] },
+};
+
 describe("Draw & Guess domain engine", () => {
   it("normalizes diacritics, casing, and punctuation for 4-language guessing", () => {
     expect(normalizeGuessText("  Kopfhörer! ")).toBe("kopfhorer");
@@ -63,7 +89,7 @@ describe("Draw & Guess domain engine", () => {
   });
 
   it("hides secretWord from guessers and audience during drawing, reveals to drawer and godView", () => {
-    const state = createDrawGuess(SEATS, WORDS, makeEnv(), 60);
+    const state = drawing();
     const drawerId = currentDrawerId(state);
     const guesserId = SEATS.find((s) => s.userId !== drawerId)!.userId;
 
@@ -89,7 +115,7 @@ describe("Draw & Guess domain engine", () => {
   });
 
   it("allows only the active drawer to mutate strokes and rejects drawer guesses", () => {
-    let state = createDrawGuess(SEATS, WORDS, makeEnv(), 60);
+    let state = drawing();
     const drawerId = currentDrawerId(state);
     const guesserId = SEATS.find((s) => s.userId !== drawerId)!.userId;
 
@@ -117,56 +143,124 @@ describe("Draw & Guess domain engine", () => {
     expect(drawerGuess.ok).toBe(false);
   });
 
-  it("keeps step unchanged on wrong guesses, advances to round_reveal on match, and finishes all rounds", () => {
-    let state = createDrawGuess(SEATS, WORDS, makeEnv(10_000), 60);
-    const drawer1 = currentDrawerId(state);
-    const guesser1 = SEATS.find((s) => s.userId !== drawer1)!.userId;
+  it("offers the drawer three words and nobody else, then picks for a slow drawer", () => {
+    const state = createDrawGuess(SEATS, WORDS, makeEnv(10_000), 60);
+    const drawerId = currentDrawerId(state);
+    expect(state.phase).toBe("choosing");
+    const mine = projectDrawGuess(state, { userId: drawerId, godView: false });
+    expect(mine.wordChoices).toHaveLength(3);
+    const other = projectDrawGuess(state, { userId: guessersOf(state)[0]!, godView: false });
+    expect(other.wordChoices).toBeNull();
+    expect(other.secretWord).toBeNull();
+    expect(other.category).toBeNull();
 
-    const wrong = applyDrawGuessAction(
+    const picked = applyDrawGuessAction(
       state,
-      guesser1,
-      { type: "draw_guess_submit", text: "definitely-wrong" },
+      drawerId,
+      { type: "draw_guess_choose", index: 2 },
       makeEnv(11_000)
     );
-    expect(wrong.ok).toBe(true);
-    if (!wrong.ok) return;
-    expect(wrong.state.step).toBe(state.step);
-    expect(wrong.state.phase).toBe("drawing");
-    expect(wrong.state.guesses).toHaveLength(1);
-    state = wrong.state;
+    expect(picked.ok && picked.state.currentWord.id).toBe(state.choices[2]!.id);
 
-    const right = applyDrawGuessAction(
-      state,
-      guesser1,
-      { type: "draw_guess_submit", text: state.currentWord.word.de },
-      makeEnv(12_000)
-    );
-    expect(right.ok).toBe(true);
-    if (!right.ok) return;
-    state = right.state;
-    expect(state.phase).toBe("round_reveal");
-    expect(state.teamScore).toBe(1);
-    expect(state.solvedBy?.userId).toBe(guesser1);
-    expect(state.history).toHaveLength(1);
-    expect(state.history[0]?.solved).toBe(true);
+    const timedOut = advanceDrawGuess(state, makeEnv(10_000 + DRAW_GUESS_CHOOSE_MS));
+    expect(timedOut.phase).toBe("drawing");
+    expect(timedOut.currentWord.id).toBe(state.choices[0]!.id);
+  });
 
-    // Advance through remaining rounds via timeout/advance
-    state = advanceDrawGuess(state, makeEnv(20_000));
+  it("lets everybody solve, pays faster guesses more and the drawer by how many got it", () => {
+    let state = drawing(0);
+    const [first, second] = guessersOf(state);
+    const drawerId = currentDrawerId(state);
+    const word = state.currentWord.word.de;
+
+    state = guess(state, first!, "definitely-wrong", 1_000);
+    expect(state.step).toBe(2);
+    state = guess(state, first!, word, 6_000);
     expect(state.phase).toBe("drawing");
-    expect(state.round).toBe(2);
-    expect(state.strokes).toEqual([]);
+    expect(state.scores[first!]).toBe(95);
 
-    // Timeout round 2
-    state = advanceDrawGuess(state, makeEnv(80_000));
+    // The solved word stays secret for everybody still guessing.
+    const hidden = projectDrawGuess(state, { userId: second!, godView: false });
+    expect(hidden.secretWord).toBeNull();
+    expect(hidden.guesses.find((g) => g.correct)!.text).toBeNull();
+    const own = projectDrawGuess(state, { userId: first!, godView: false });
+    expect(own.canGuess).toBe(false);
+    expect(own.secretWord).toEqual(state.currentWord.word);
+    const again = applyDrawGuessAction(
+      state,
+      first!,
+      { type: "draw_guess_submit", text: word },
+      makeEnv(7_000)
+    );
+    expect(again.ok).toBe(false);
+
+    state = guess(state, second!, word, 30_000);
     expect(state.phase).toBe("round_reveal");
-    expect(state.history[1]?.solved).toBe(false);
+    expect(state.scores[second!]).toBe(75);
+    expect(state.scores[drawerId]).toBe(85);
+    expect(state.stats[first!]).toMatchObject({ correct: 1, first: 1, wrong: 1 });
+    expect(state.history[0]!.solvers.map((s) => s.userId)).toEqual([first, second]);
+  });
 
-    // Let the remaining rounds time out.
-    for (let now = 88_000; state.phase !== "game_over" && now < 2_000_000; now += 60_000) {
+  it("tells only the author that a guess was close", () => {
+    let state = drawing(0);
+    const [first, second] = guessersOf(state);
+    state = guess(state, first!, `${state.currentWord.word.en}x`, 1_000);
+    expect(projectDrawGuess(state, { userId: first!, godView: false }).guesses[0]!.close).toBe(true);
+    expect(projectDrawGuess(state, { userId: second!, godView: false }).guesses).toEqual([]);
+  });
+
+  it("accepts German articles and spelled-out umlauts", () => {
+    expect(isCorrectGuess("die Katze", WORDS[2]!)).toBe(true);
+    expect(isCorrectGuess("Kopfhoerer", WORDS[1]!)).toBe(true);
+    expect(isCorrectGuess("生日 蛋糕", WORDS[0]!)).toBe(true);
+  });
+
+  it("ends with a vote on the drawings in which nobody picks their own", () => {
+    let state = drawing(0);
+    for (let now = 1_000; state.phase !== "gallery_vote"; now += 90_000) {
+      if (state.phase === "drawing") {
+        const res = applyDrawGuessCanvasOp(state, currentDrawerId(state), STROKE);
+        if (res.ok) state = res.state;
+      }
+      state = advanceDrawGuess(state, makeEnv(now));
+    }
+    expect(state.gallery).toHaveLength(6);
+
+    const during = projectDrawGuess(state, { userId: "u1", godView: false }).gallery!;
+    expect(during.entries.every((e) => e.artistName === null && e.votes === null)).toBe(true);
+
+    for (const voter of ["u1", "u2", "u3"]) {
+      const own = state.gallery.find((e) => e.artistUserId === voter)!;
+      const self = applyDrawGuessAction(
+        state,
+        voter,
+        { type: "gallery_vote", entryId: own.id },
+        makeEnv()
+      );
+      expect(self.ok).toBe(false);
+      const other = state.gallery.find((e) => e.artistUserId !== voter)!;
+      const res = applyDrawGuessAction(
+        state,
+        voter,
+        { type: "gallery_vote", entryId: other.id },
+        makeEnv()
+      );
+      if (!res.ok) throw new Error(res.reason);
+      state = res.state;
+    }
+    expect(state.phase).toBe("game_over");
+    const after = projectDrawGuess(state, { userId: "u1", godView: false }).gallery!;
+    expect(after.entries.reduce((sum, e) => sum + e.votes!, 0)).toBe(3);
+  });
+
+  it("skips the vote when nothing was drawn", () => {
+    let state = drawing(0);
+    for (let now = 1_000; state.phase !== "game_over" && now < 2_000_000; now += 90_000) {
+      expect(state.phase).not.toBe("gallery_vote");
       state = advanceDrawGuess(state, makeEnv(now));
     }
     expect(state.phase).toBe("game_over");
-    expect(state.teamScore).toBe(1);
     expect(state.history).toHaveLength(6);
   });
 

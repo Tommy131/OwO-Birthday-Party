@@ -183,6 +183,7 @@ export class PartyGameService {
         userId: options.audience ? null : user.id,
         godView: sessionCanGodView && Boolean(options.godView),
         canUseGodView: sessionCanGodView,
+        isHost: !options.audience && user.role === "host",
       });
     });
 
@@ -465,7 +466,10 @@ export class PartyGameService {
     if (engine.kind !== "missions" && engine.step !== seq) {
       return gameError("staleAction", 409);
     }
-    const result = applyEngineAction(engine, user.id, action, this.createEnv());
+    const result = applyEngineAction(engine, user.id, action, {
+      ...this.createEnv(),
+      actorIsHost: user.role === "host",
+    });
     if (!result.ok) {
       return gameError(result.reason, ACTION_STATUS[result.reason]);
     }
@@ -765,9 +769,9 @@ export class PartyGameService {
         artistUserId,
         artistName,
         prompt: after.engine.currentWord.word,
-        guessText: after.engine.solvedBy?.text ?? null,
-        guessedByName: after.engine.solvedBy?.name ?? null,
-        solved: after.engine.solvedBy !== null,
+        guessText: null,
+        guessedByName: after.engine.solvers.map((s) => s.name).join(", ") || null,
+        solved: after.engine.solvers.length > 0,
         strokes: after.engine.strokes,
       });
     }
@@ -893,9 +897,11 @@ function playersToWake(engine: EngineState): string[] {
       return speaker ? [speaker] : [];
     }
     case "draw_guess":
-      return engine.phase === "drawing" ? [currentDrawerId(engine)] : [];
+      if (engine.phase === "gallery_vote") return engine.players.map((p) => p.userId);
+      return engine.phase === "choosing" ? [currentDrawerId(engine)] : [];
     case "draw_chain":
-      return engine.phase === "write_prompt" ||
+      return engine.phase === "gallery_vote" ||
+        engine.phase === "write_prompt" ||
         engine.phase === "draw_step" ||
         engine.phase === "guess_step"
         ? engine.players.map((p) => p.userId)

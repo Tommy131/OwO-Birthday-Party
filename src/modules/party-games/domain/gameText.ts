@@ -73,21 +73,21 @@ export function narrationFor(game: GameView): TextRef {
   }
   if (play.kind === "draw_guess") {
     if (play.phase === "game_over") {
-      return {
-        key: "games.narrate.draw_guess.game_over",
-        params: { score: play.teamScore, total: play.totalRounds },
-      };
+      return { key: "games.narrate.draw_guess.game_over" };
+    }
+    if (play.phase === "gallery_vote") {
+      return { key: "games.narrate.gallery_vote" };
     }
     if (play.phase === "round_reveal") {
-      return {
-        key: play.solvedBy
-          ? "games.narrate.draw_guess.round_solved"
-          : "games.narrate.draw_guess.round_timeout",
-        params: { name: play.solvedBy?.name ?? play.drawerName },
-      };
+      return play.solvers.length > 0
+        ? {
+            key: "games.narrate.draw_guess.round_solved",
+            params: { count: play.solvers.length },
+          }
+        : { key: "games.narrate.draw_guess.round_timeout", params: { name: play.drawerName } };
     }
     return {
-      key: "games.narrate.draw_guess.drawing",
+      key: `games.narrate.draw_guess.${play.phase}`,
       params: { name: play.drawerName, round: play.round },
     };
   }
@@ -100,6 +100,9 @@ export function narrationFor(game: GameView): TextRef {
         key: "games.narrate.draw_chain.reveal",
         params: { current: play.revealBookIndex + 1, total: play.totalBooks },
       };
+    }
+    if (play.phase === "gallery_vote") {
+      return { key: "games.narrate.gallery_vote" };
     }
     return {
       key: `games.narrate.draw_chain.${play.phase}`,
@@ -130,13 +133,17 @@ export function guidanceFor(game: GameView, viewerId: string): TextRef | null {
   if (play.kind === "draw_guess") {
     if (play.phase === "game_over") return null;
     if (play.phase === "round_reveal") return { key: "games.guide.draw_guess.reveal" };
-    return {
-      key: play.canDraw ? "games.guide.draw_guess.draw" : "games.guide.draw_guess.guess",
-    };
+    if (play.phase === "gallery_vote") return { key: "games.guide.gallery_vote" };
+    if (play.phase === "choosing") {
+      return { key: play.wordChoices ? "games.guide.draw_guess.choose" : "games.guide.waitOthers" };
+    }
+    if (play.canDraw) return { key: "games.guide.draw_guess.draw" };
+    return { key: play.canGuess ? "games.guide.draw_guess.guess" : "games.guide.draw_guess.solved" };
   }
   if (play.kind === "draw_chain") {
     if (play.phase === "game_over") return null;
     if (play.phase === "reveal") return { key: "games.guide.draw_chain.reveal" };
+    if (play.phase === "gallery_vote") return { key: "games.guide.gallery_vote" };
     if (play.myAssignment?.submitted) return { key: "games.guide.waitOthers" };
     return { key: `games.guide.draw_chain.${play.phase}` };
   }
