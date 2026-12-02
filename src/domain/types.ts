@@ -126,9 +126,10 @@ export interface AiServiceStatus {
     reachable: boolean;
     baseUrl: string;
   };
-  chatGptCli: {
+  localLlm: {
     enabled: boolean;
-    command: string;
+    reachable: boolean;
+    model: string;
   };
 }
 

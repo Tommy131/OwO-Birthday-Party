@@ -17,16 +17,20 @@ export class AiHostService {
   ) {}
 
   async getStatus(): Promise<AiServiceStatus> {
-    const reachable = await this.ttsPort.checkHealth();
+    const [reachable, llmReachable] = await Promise.all([
+      this.ttsPort.checkHealth(),
+      this.analystPort.checkHealth(),
+    ]);
     return {
       cosyVoice: {
         enabled: this.config.cosyVoiceEnabled,
         reachable,
         baseUrl: this.config.cosyVoiceBaseUrl,
       },
-      chatGptCli: {
-        enabled: this.config.chatGptCliEnabled,
-        command: this.config.chatGptCliCommand,
+      localLlm: {
+        enabled: this.config.localLlmEnabled,
+        reachable: llmReachable,
+        model: this.config.localLlmModel,
       },
     };
   }

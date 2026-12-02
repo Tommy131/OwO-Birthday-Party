@@ -95,7 +95,7 @@
   "lobby.membersTitle": "Friends in Room ({{count}})",
   "lobby.aiStatusTitle": "Local AI Referee Readiness",
   "lobby.cosyVoice": "CosyVoice TTS",
-  "lobby.chatGptCli": "ChatGPT CLI Analyst",
+  "lobby.localLlm": "Local language model (reports & translation)",
   "lobby.aiReady": "Enabled",
   "lobby.aiFallback": "Fallback Ready",
   "photoWall.title": "Polaroid Memory Wall",

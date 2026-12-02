@@ -95,7 +95,7 @@
   "lobby.membersTitle": "房间内在线好友（{{count}}）",
   "lobby.aiStatusTitle": "本机 AI 裁判算力状态",
   "lobby.cosyVoice": "CosyVoice 语音旁白",
-  "lobby.chatGptCli": "ChatGPT CLI 局势分析",
+  "lobby.localLlm": "本机语言模型（战报与翻译）",
   "lobby.aiReady": "已启用",
   "lobby.aiFallback": "确定性模板兜底就绪",
   "photoWall.title": "拍立得记忆照片墙",

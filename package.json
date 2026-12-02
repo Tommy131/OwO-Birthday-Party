@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Multilingual real-time birthday party web app with Polaroid Photo Wall, Local AI Host (CosyVoice + ChatGPT CLI), Party Games, Invitations, and OwO SSO.",
+  "description": "Multilingual real-time birthday party web app with Polaroid Photo Wall, Local AI Host (CosyVoice + local LLM), Party Games, Invitations, and OwO SSO.",
   "engines": {
     "node": ">=24.0.0"
   },

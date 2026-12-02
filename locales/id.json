@@ -95,7 +95,7 @@
   "lobby.membersTitle": "Teman di Ruang ({{count}})",
   "lobby.aiStatusTitle": "Status Wasit AI Lokal",
   "lobby.cosyVoice": "Suara CosyVoice",
-  "lobby.chatGptCli": "Analis ChatGPT CLI",
+  "lobby.localLlm": "Model bahasa lokal (laporan & terjemahan)",
   "lobby.aiReady": "Aktif",
   "lobby.aiFallback": "Fallback Siap",
   "photoWall.title": "Dinding Kenangan Polaroid",

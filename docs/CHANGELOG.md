@@ -3,6 +3,11 @@
 > 硬约束：每次发布前 MUST 在顶部新增 `## v<版本> — <YYYY-MM-DD>` 段落；无对应项写“无”。
 > CI 从对应段落自动生成 Release notes。
 
+## 未发布
+
+### 变更
+- 用本机小语言模型取代 ChatGPT CLI（[ADR-0008](adr/0008-local-llm-replaces-chatgpt-cli.md)）：赛后战报与祝福翻译改为经宿主机 owo-ai-studio 网关的 OpenAI 兼容 `/v1/chat/completions` 调用（默认模型名 `qwen3.5-9b`，须与网关里已加载的模型一致），可跑在另一台带显卡的机器上。`CHATGPT_CLI_*` 配置整体移除，改为 `LOCAL_LLM_ENABLED`、`LOCAL_LLM_BASE_URL`、`LOCAL_LLM_MODEL`、`LOCAL_LLM_API_KEY`、`LOCAL_LLM_TIMEOUT_MS`；未启用或不可达时仍退回四语模板。大厅状态改为“本机语言模型”，并仅在服务可达时显示就绪。
+
 ## v0.2.0 — 2026-12-01
 
 ### 新增

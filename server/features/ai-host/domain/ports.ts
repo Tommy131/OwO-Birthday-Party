@@ -12,7 +12,7 @@ export interface GameProgressSnapshot {
 
 export interface NarrationResult {
   text: string;
-  source: "chatgpt-cli" | "template-fallback";
+  source: "local-llm" | "template-fallback";
   locale: SupportedLocale;
 }
 
@@ -30,9 +30,10 @@ export interface AiServiceStatus {
     reachable: boolean;
     baseUrl: string;
   };
-  chatGptCli: {
+  localLlm: {
     enabled: boolean;
-    command: string;
+    reachable: boolean;
+    model: string;
   };
 }
 
@@ -42,6 +43,7 @@ export interface LocalTtsPort {
 }
 
 export interface LocalAnalystPort {
+  checkHealth(): Promise<boolean>;
   narrateProgress(snapshot: GameProgressSnapshot): Promise<NarrationResult>;
   /** Returns only the translations that really succeeded; never placeholder text. */
   translateText(

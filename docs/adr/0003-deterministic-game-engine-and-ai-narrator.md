@@ -1,6 +1,6 @@
 # ADR-0003 — 确定性游戏状态机与本机 AI 算力（CosyVoice + ChatGPT CLI）解耦及 iOS 降级
 
-- 状态：Accepted
+- 状态：Accepted（其中 ChatGPT CLI 部分已被 [ADR-0008](0008-local-llm-replaces-chatgpt-cli.md) 取代）
 - 日期：2026-11-30
 - 决策人：Tommy131 / Agent
 

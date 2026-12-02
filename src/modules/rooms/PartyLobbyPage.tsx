@@ -423,9 +423,13 @@ export function PartyLobbyPage({
               </span>
             </div>
             <div className="party-list__item">
-              <span>{t("lobby.chatGptCli")}</span>
+              <span>{t("lobby.localLlm")}</span>
               <span className="party-badge">
-                {t(aiStatus.chatGptCli.enabled ? "lobby.aiReady" : "lobby.aiFallback")}
+                {t(
+                  aiStatus.localLlm.enabled && aiStatus.localLlm.reachable
+                    ? "lobby.aiReady"
+                    : "lobby.aiFallback"
+                )}
               </span>
             </div>
           </div>

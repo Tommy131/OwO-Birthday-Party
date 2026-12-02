@@ -6,8 +6,8 @@ import type { DatabaseSync } from "node:sqlite";
 import Fastify, { type FastifyInstance } from "fastify";
 import { AiHostService } from "./features/ai-host/application/aiHostService.js";
 import type { LocalAnalystPort, LocalTtsPort } from "./features/ai-host/domain/ports.js";
-import { ChatGptCliAdapter } from "./features/ai-host/infrastructure/chatGptCliAdapter.js";
 import { CosyVoiceAdapter } from "./features/ai-host/infrastructure/cosyVoiceAdapter.js";
+import { LocalLlmAdapter } from "./features/ai-host/infrastructure/localLlmAdapter.js";
 import { registerAiHostRoutes } from "./features/ai-host/interface/httpRoutes.js";
 import { OidcService } from "./features/auth/application/oidcService.js";
 import type { OidcAuthPort } from "./features/auth/domain/types.js";
@@ -130,7 +130,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   });
 
   const ttsPort = deps.ttsPort ?? new CosyVoiceAdapter(config, logger);
-  const analystPort = deps.analystPort ?? new ChatGptCliAdapter(config, logger);
+  const analystPort = deps.analystPort ?? new LocalLlmAdapter(config, logger);
   const aiHostService = new AiHostService(config, ttsPort, analystPort);
 
   const photoStore = new SqlitePhotoStore(db);

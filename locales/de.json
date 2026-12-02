@@ -95,7 +95,7 @@
   "lobby.membersTitle": "Freunde im Raum ({{count}})",
   "lobby.aiStatusTitle": "Lokale KI-Schiedsrichter-Dienste",
   "lobby.cosyVoice": "CosyVoice Sprachsynthese",
-  "lobby.chatGptCli": "ChatGPT CLI Analyse",
+  "lobby.localLlm": "Lokales Sprachmodell (Berichte & Übersetzung)",
   "lobby.aiReady": "Aktiviert",
   "lobby.aiFallback": "Fallback bereit",
   "photoWall.title": "Polaroid-Erinnerungswand",

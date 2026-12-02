@@ -10,6 +10,7 @@ const PNG = `data:image/png;base64,${Buffer.from([
 ]).toString("base64")}`;
 
 const translator: LocalAnalystPort = {
+  checkHealth: async () => true,
   narrateProgress: async (s) => ({ text: "-", source: "template-fallback", locale: s.locale }),
   translateText: async (text, _source, targets) =>
     targets.includes("de") ? { de: `DE:${text}` } : {},

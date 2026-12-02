@@ -5,7 +5,7 @@
 
 ## 1. 定位与痛点
 
-**一句话定位**：为 10 余位跨语言好友（德语 / 英语 / 中文 / 印尼语）聚会打造的实时派对 Web 应用——以**拍立得记忆照片墙**为核心情感载体，融合**多语提前邀请函 & OwO SSO 注册体系**、**本机算力驱动的 AI 裁判（CosyVoice 语音 + ChatGPT CLI 进度分析）**及破冰桌游。
+**一句话定位**：为 10 余位跨语言好友（德语 / 英语 / 中文 / 印尼语）聚会打造的实时派对 Web 应用——以**拍立得记忆照片墙**为核心情感载体，融合**多语提前邀请函 & OwO SSO 注册体系**、**本机算力驱动的 AI 裁判（CosyVoice 语音 + 本机小语言模型战报与翻译）**及破冰桌游。
 
 **解决的核心痛点**：
 1. **跨语言沟通门槛**：传统聚会游戏与祝福墙只有单一语言，导致不同母语的朋友参与感割裂。
@@ -21,7 +21,7 @@
 - [x] **幂等可重入**：邀请函 RSVP、房间加入、照片上传、游戏阶段推进均带幂等守卫。
 - [x] **可复现**：锁定 Node/TS/工具链版本与 lockfile，内置 `node:sqlite` 零外置数据库部署。
 - [x] **零依赖落地（Web 端零安装）**：朋友手机浏览器即可使用，无需安装原生 App。
-- [x] **失败隔离**：本机 CosyVoice 或 ChatGPT CLI 超时/未开启时自动退回浏览器语音或本地四语模板，绝不中断派对。
+- [x] **失败隔离**：本机 CosyVoice 或语言模型超时/未开启时自动退回浏览器语音或本地四语模板，绝不中断派对。
 - [x] **可观测**：结构化脱敏日志 + 房间在线状态 + 本机 AI 服务健康面板 + 断线重连提示。
 - [x] **安全优先**：全员强制 OwO SSO (OIDC + PKCE + BFF HttpOnly Cookie)；Secret 不进前端、不进仓库；私密底牌严格隔离。
 - [x] **最小权限**：区分 Host（寿星/管理员，白名单或首位登录）与 Guest（宾客）角色；管理操作服务端二次鉴权。
@@ -33,7 +33,7 @@
 |---|---|
 | 前端栈 | React 19 + TypeScript（`strict: true`）+ Vite + 专属生日派对语义 CSS Tokens |
 | 后端栈 | Node.js 24+ + TypeScript（`strict: true`）+ Fastify + WebSocket (`ws`) + 内置 `node:sqlite` (WAL) |
-| 本机 AI 算力栈 | 本机 CosyVoice HTTP 服务（TTS 语音旁白）+ 本机 ChatGPT CLI（局势分析/润色/翻译） |
+| 本机 AI 算力栈 | 本机 CosyVoice HTTP 服务（TTS 语音旁白）+ 本机小语言模型（经 owo-ai-studio 网关的 OpenAI 兼容 HTTP；赛后战报/祝福翻译） |
 | 支持平台矩阵 | 桌面端/客厅大屏（Chrome / Edge / Firefox / Safari 最新两版）；移动端（iOS Safari 16+、Android Chrome） |
 | 响应式断点 | `320px` / `390px` / `768px` / `1024px` / `1440px`（无文档级横向溢出） |
 | 编码与换行 | UTF-8（无 BOM）/ LF |
@@ -48,7 +48,7 @@
 - **FR-3（拍立得记忆照片墙 · M2）**：从 `New-Year-Celebration` 抽取并升级——支持上传 / 现场拍照（浏览器端缩放重编码，去除定位等元数据）、手写体祝福与时间戳、点击翻转查看祝福（配置本机翻译器时附四语翻译，否则如实标注未翻译）、表情回应、作者或房主删除、大屏实时飞入轮播与一键导出纪念包。上传失败必须显示原因并保留已填内容。
 - **FR-4（派对房间与双通道实时同步 · M1）**：支持创建房间（权限受 `room_creation_policy` 控制）与 6 位房间码或二维码链接加入；登录后自动回到记住的房间或唯一开放的房间；房间级接口与 WebSocket 均要求成员身份；维护在线名单；房主可关闭房间与移除成员；严格隔离 **Public Broadcast** 与 **Private Channel**，重连后对齐权威状态。
 - **FR-5（“谁是卧底？”· M3）**：4~15 人，卧底 1/2/3 人；玩家只获知自己的母语词汇；轮流发言、秘密投票、平票重投一次；卧底全部出局时平民胜，好人全部出局或仅剩 1 名好人与 1 名卧底时卧底胜；胜负由服务端确定性引擎裁决；赛后战报向全员共享。
-- **FR-6（“狼人杀”确定性引擎 + CosyVoice/ChatGPT CLI 旁白 · M3）**：6~15 人按板子配置；守卫、狼人、预言家、女巫、猎人各自在本机操作，身份与夜间信息只对有权者可见；夜间向行动者 Private Channel 推送唤醒（震动 + 声音 + 视觉降级）；大屏自动播报旁白（CosyVoice，浏览器语音兜底）。
+- **FR-6（“狼人杀”确定性引擎 + CosyVoice/本机语言模型旁白 · M3）**：6~15 人按板子配置；守卫、狼人、预言家、女巫、猎人各自在本机操作，身份与夜间信息只对有权者可见；夜间向行动者 Private Channel 推送唤醒（震动 + 声音 + 视觉降级）；大屏自动播报旁白（CosyVoice，浏览器语音兜底）。
 - **FR-14（发言与夜间共识）**：白天讨论为每日随机顺序的逐人发言，单人时长由管理员在等待大厅设定（默认 60 秒，15–300 秒），发言者可在 10 秒后提前结束，超时自动换人，轮到的玩家收到手机闪屏 / 震动；狼人夜间只有全员选择同一目标才会袭击，否则当晚无人被袭击。公开事件（天黑、死亡、放逐、开枪、胜负）在所有终端同步播放特效。
 - **FR-13（开放时间与大屏权限）**：拍立得照片墙与互动游戏厅只在派对当天（以邀请函活动日期为准，柏林时间）00:00 起开放，持续到次日 04:00，之外对非管理员返回 403；管理员始终可用，没有任何邀请函时不限制。客厅大屏只对管理员和管理员在设置页指定的用户开放（含大屏专用的游戏旁观视图 `audience=1`）。实现：[access](../server/features/access/)。
 - **FR-7（友情破冰扩展模块 · M4）**：秘密破冰任务卡（`missions`）、寿星快问快答（`trivia`）、生日祝福弹幕与切蛋糕倒计时（由寿星设定、全站共享，邀请函与大屏同步显示，设定后通过 `countdown.updated` 广播）。破冰任务与桌游分属两个对局槽位，可同时进行。破冰任务是**由服务端依证据自动完成的全员共同目标**，玩家没有“完成”按钮（[ADR-0007](adr/0007-server-verified-shared-goals.md)）：全员入镜 / 三人合照读取拍立得上传时勾选的同框玩家；生日祝福与单词接龙读取任务卡内提交的英文文本（每人一次、去重）；全场倒计时由全员“准备好了”后服务端启动 5 秒倒计时并自动完成。照片内容是否真有被勾选的人无法由系统验证，这是已声明的信任边界。
@@ -62,8 +62,8 @@
 ### 非功能性需求（NFR · 对标 ISO/IEC 25010）
 
 - **NFR-1（性能效率）**：首屏可交互 ≤ 2.5s；WebSocket 状态广播 p95 延迟 ≤ 150ms；SQLite 启用 WAL 模式。
-- **NFR-2（可靠性）**：断线自动指数退避重连并对齐权威快照；本机 CosyVoice 或 ChatGPT CLI 超时/未运行时 100% 平滑降级至确定性四语模板与 Web Speech API。
-- **NFR-3（安全性）**：凭据不入库、`.env` 不被工具覆盖或提交；Private Channel 与 WS 握手均强制 Session 鉴权；ChatGPT CLI 调用严禁 `shell: true` 防命令注入；上传文件校验魔数与路径白名单。
+- **NFR-2（可靠性）**：断线自动指数退避重连并对齐权威快照；本机 CosyVoice 或语言模型超时/未运行时 100% 平滑降级至确定性四语模板与 Web Speech API。
+- **NFR-3（安全性）**：凭据不入库、`.env` 不被工具覆盖或提交；Private Channel 与 WS 握手均强制 Session 鉴权；语言模型只经 HTTP 调用，宾客文本作为 JSON 数据引用且回复经 schema 校验，网关须启用 API 密钥且不得无鉴权暴露到外网；上传文件校验魔数与路径白名单。
 - **NFR-4（可维护性）**：领域层零 UI/IO 依赖；核心规则由单元测试覆盖；新增小游戏仅新增模块目录 + 注册表一行配置。
 - **NFR-5（易用性与无障碍）**：专属生日派对色板（暖莓果红 × 香槟金）满足浅/深双模式 WCAG 2.2 AA 对比度（≥ 4.5:1 / 大文本 ≥ 3:1）、触控目标 ≥ 48×48 CSS px、完整键盘导航与 `aria-live` 播报。
 - **NFR-6（兼容性）**：针对 iOS Safari 无震动 API、音频自动播放解锁等平台差异提供显式降级与引导。
@@ -76,7 +76,7 @@
 flowchart TB
   Interface["Interface Layer (React UI / Fastify HTTP / WS Gateway)"]
   Application["Application Layer (Auth, Invitations, Room, PhotoWall, Game & AI Use Cases)"]
-  Infrastructure["Infrastructure Layer (node:sqlite WAL, OIDC Client, CosyVoice HTTP, ChatGPT CLI)"]
+  Infrastructure["Infrastructure Layer (node:sqlite WAL, OIDC Client, CosyVoice HTTP, Local LLM HTTP)"]
   Framework["Framework Layer (Config, Redacted Logger, Result, Cookies/HMAC, Lifecycle)"]
   Domain["Domain Layer (Pure Entities, PKCE/IDToken, Invitation, Game FSM — Zero IO)"]
 
@@ -95,7 +95,7 @@ sequenceDiagram
   actor Friend as 好友手机 (德/英/中/印尼语)
   participant App as OwO-Birthday-Party BFF
   participant SSO as sso.owoserver.com (OIDC)
-  participant AI as 本机算力 (CosyVoice + ChatGPT CLI)
+  participant AI as 本机算力 (CosyVoice + 本机语言模型)
 
   Friend->>App: 访问多语邀请函 /invite/:code
   App-->>Friend: 展示派对时间地点与母语欢迎词
@@ -128,7 +128,7 @@ sequenceDiagram
 1. **主题色板**：已锁定为**专属生日派对色板（暖莓果红 `#C2185B` / `#F06292` × 香槟金 `#B45309` / `#FBBF24`）**，浅色温暖奶油纸基、深色烛光夜色，均已按 WCAG 2.2 AA 校对对比度。
 2. **SSO 回调与 Secret**：主人已在本地 `.env` 填入真实 `OIDC_CLIENT_SECRET`，沿用 `http://127.0.0.1:3000/oidc/callback`（M1 直接支持 `/oidc/callback` 与 `/signed-out`）。
 3. **宾客登录策略**：全员**强制 OwO SSO 注册/登录**，并新增 **FR-8 多语邀请函链接** 供好友提前注册并确认 RSVP。
-4. **AI 引擎架构**：采用**本机算力 CosyVoice（语音合成旁白）+ 本机 ChatGPT CLI（局势分析/润色/翻译）**，通过适配器接入并保留确定性本地降级。
+4. **AI 引擎架构**：采用**本机算力 CosyVoice（语音合成旁白）+ 本机小语言模型（经 owo-ai-studio 网关，赛后战报/祝福翻译，见 ADR-0008）**，通过适配器接入并保留确定性本地降级。
 5. **原有归档文件**：`owo-birthday-party.7z` 暂留本地工作区并由 `.gitignore` 忽略，绝不提交或改动。
 
 ## 10. 变更影响矩阵

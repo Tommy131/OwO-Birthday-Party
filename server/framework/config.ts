@@ -29,10 +29,12 @@ export interface AppConfig {
   cosyVoiceBaseUrl: string;
   cosyVoiceVoiceId: string;
   cosyVoiceTimeoutMs: number;
-  chatGptCliEnabled: boolean;
-  chatGptCliCommand: string;
-  chatGptCliArgs: string[];
-  chatGptCliTimeoutMs: number;
+  localLlmEnabled: boolean;
+  localLlmBaseUrl: string;
+  localLlmModel: string;
+  /** Optional bearer token for a reverse proxy in front of the model host. Never log it. */
+  localLlmApiKey: string;
+  localLlmTimeoutMs: number;
 }
 
 const envSchema = z.object({
@@ -60,10 +62,11 @@ const envSchema = z.object({
   COSYVOICE_BASE_URL: z.string().url().default("http://127.0.0.1:50000"),
   COSYVOICE_VOICE_ID: z.string().default("default"),
   COSYVOICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(8000),
-  CHATGPT_CLI_ENABLED: z.string().default("false"),
-  CHATGPT_CLI_COMMAND: z.string().default("chatgpt"),
-  CHATGPT_CLI_ARGS: z.string().default("--prompt"),
-  CHATGPT_CLI_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(12000),
+  LOCAL_LLM_ENABLED: z.string().default("false"),
+  LOCAL_LLM_BASE_URL: z.string().url().default("http://127.0.0.1:8787"),
+  LOCAL_LLM_MODEL: z.string().trim().min(1).default("qwen3.5-9b"),
+  LOCAL_LLM_API_KEY: z.string().default(""),
+  LOCAL_LLM_TIMEOUT_MS: z.coerce.number().int().min(500).max(120000).default(20000),
 });
 
 function parseBool(raw: string): boolean {
@@ -151,10 +154,11 @@ export function loadConfig(
     cosyVoiceBaseUrl: parsed.COSYVOICE_BASE_URL.replace(/\/+$/, ""),
     cosyVoiceVoiceId: parsed.COSYVOICE_VOICE_ID,
     cosyVoiceTimeoutMs: parsed.COSYVOICE_TIMEOUT_MS,
-    chatGptCliEnabled: parseBool(parsed.CHATGPT_CLI_ENABLED),
-    chatGptCliCommand: parsed.CHATGPT_CLI_COMMAND.trim(),
-    chatGptCliArgs: parsed.CHATGPT_CLI_ARGS.split(/\s+/).filter(Boolean),
-    chatGptCliTimeoutMs: parsed.CHATGPT_CLI_TIMEOUT_MS,
+    localLlmEnabled: parseBool(parsed.LOCAL_LLM_ENABLED),
+    localLlmBaseUrl: parsed.LOCAL_LLM_BASE_URL.replace(/\/+$/, ""),
+    localLlmModel: parsed.LOCAL_LLM_MODEL,
+    localLlmApiKey: parsed.LOCAL_LLM_API_KEY.trim(),
+    localLlmTimeoutMs: parsed.LOCAL_LLM_TIMEOUT_MS,
   };
 
   return { ...base, ...overrides };
