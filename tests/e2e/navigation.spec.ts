@@ -124,8 +124,9 @@ test("the top bar follows the window width: full controls when wide, one menu wh
   const topbar = host.locator("header.party-topbar");
 
   // Wide: the controls sit in the bar on one row, and there is no menu button.
+  await expect(topbar).toBeVisible({ timeout: 15_000 });
+  await expect(locale).toBeVisible({ timeout: 15_000 });
   await expect(menu).toBeHidden();
-  await expect(locale).toBeVisible();
   expect((await topbar.boundingBox())!.height).toBeLessThan(80);
 
   // Narrower: the controls fold into the menu, still on one row.

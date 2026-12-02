@@ -75,11 +75,12 @@ body {
 }
 
 .party-topbar {
+  container: topbar / inline-size;
   position: relative;
   z-index: 10;
   grid-area: topbar;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm) var(--space-md);
@@ -94,7 +95,7 @@ body {
 
 .party-topbar__brand {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-sm);
   min-width: 0;
@@ -127,11 +128,23 @@ body {
   box-shadow: 0 0 8px var(--color-status-ok);
 }
 
+/* Selects show their own value, so the visible captions only appear in the popover. */
+.party-topbar__controls:not(.party-topbar__controls--open) .party-topbar__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .party-topbar__controls {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  flex-wrap: wrap;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   min-width: 0;
 }
 
@@ -1034,6 +1047,11 @@ body {
   display: grid;
   gap: var(--space-sm);
   flex: 1 1 auto;
+}
+
+/* A badge is as wide as its text, not stretched to the card (grid items stretch by default). */
+.game-lobby-card__body > .party-badge {
+  justify-self: start;
 }
 
 .game-stage-hero {
@@ -2020,12 +2038,11 @@ body {
   }
 }
 
-/* Compact top bar: controls fold into a popover instead of wrapping onto a second row. */
-@media (max-width: 1100px) {
-  .party-topbar {
-    flex-wrap: nowrap;
-  }
-
+/*
+ * Compact top bar: when the bar itself (not the window, the side navigation takes 232px of it)
+ * is too narrow for brand and controls, the controls fold into a popover instead of wrapping.
+ */
+@container topbar (max-width: 1000px) {
   .party-topbar__brand {
     flex: 1 1 0;
     min-width: 0;
