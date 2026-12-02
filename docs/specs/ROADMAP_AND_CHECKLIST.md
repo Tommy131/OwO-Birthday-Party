@@ -10,7 +10,7 @@ flowchart LR
   Gate -->|已批准| M1["M1: 核心底座与提前注册\nSSO BFF + 邀请函RSVP + 房间WS + 本机AI适配"]
   M1 --> M2["M2: 拍立得照片墙\n拆自New-Year-Celebration + 翻转祝福 + 大屏舞台"]
   M2 --> M3["M3: AI裁判与双游戏\n谁是卧底四语对齐 + 狼人杀状态机 + CosyVoice/本机语言模型"]
-  M3 --> M4["M4: 友情破冰与全面验收\n任务卡/Trivia/切蛋糕 + WCAG AA + E2E"]
+  M3 --> M4["M4: 友情破冰与全面验收\nTrivia/切蛋糕 + WCAG AA + E2E"]
   M4 --> M5["M5: 备份与安全发布\n不可变构建/HASH校验/回滚演练"]
 ```
 
@@ -38,7 +38,7 @@ flowchart LR
 
 | ID | 里程碑 | 状态 | 任务项 | 对应 FR/NFR | 涉及模块 | 验收标准（DoD） |
 |---|---|---|---|---|---|---|
-| P1-1 | M4 | 已完成 | **秘密破冰任务卡（Secret Icebreaker Missions）** | FR-7 | `src/modules/party-games/`, `server/features/party-games/` | 支持领卡打卡与服务端按用户持久化得分 |
+| P1-1 | M4 | 已移除 | **秘密破冰任务卡（Secret Icebreaker Missions）** | FR-7 | `src/modules/party-games/`, `server/features/party-games/` | 支持领卡打卡与服务端按用户持久化得分 |
 | P1-2 | M4 | 已完成 | **寿星快问快答（Birthday Host Trivia）** | FR-7 | `src/modules/party-games/`, `server/features/party-games/` | 支持四语问答、即时冷知识揭晓与积分统计 |
 | P1-3 | M4 | 已完成 | **拍立得聚会纪念册一键导出**（含照片与背面四语祝福离线归档 HTML） | FR-3 | `server/features/photo-wall/`, `src/modules/photo-wall/` | 支持服务端及前端离线生成可下载 HTML 相册归档 |
 | P1-4 | M4 | 已完成 | **本机语言模型赛后趣味战报**（复盘高光与胜负汇总） | FR-5, FR-6 | `server/features/party-games/`, `src/modules/party-games/` | 游戏结束后一键生成四语赛后战报 |

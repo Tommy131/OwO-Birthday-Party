@@ -6,7 +6,6 @@ import type { DrawingStroke } from "./drawing.js";
 import type {
   GameControlPolicy,
   LocalizedTextMap,
-  MissionCardItem,
   SupportedLocale,
 } from "./types.js";
 
@@ -16,18 +15,10 @@ export const GAME_KINDS = [
   "draw_guess",
   "draw_chain",
   "co_draw",
-  "missions",
   "trivia",
 ] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 export type GameStage = "lobby" | "playing" | "finished";
-/** Missions run beside the board games, so a room holds one match per slot. */
-export type GameSlot = "main" | "side";
-
-export function slotFor(kind: GameKind): GameSlot {
-  return kind === "missions" ? "side" : "main";
-}
-
 export type WerewolfRole = "werewolf" | "seer" | "witch" | "guard" | "hunter" | "villager";
 export type WerewolfPhase =
   | "role_reveal"
@@ -79,10 +70,6 @@ export type GameAction =
   | { type: "peek_done" }
   | { type: "clue"; text: string }
   | { type: "vote"; targetUserId: string }
-  /** @deprecated Only accepted for goals of snapshots written by older releases. */
-  | { type: "mission_submit"; missionId: string }
-  | { type: "mission_text"; missionId: string; text: string }
-  | { type: "mission_ready"; missionId: string; ready: boolean }
   | { type: "trivia_answer"; optionIndex: number }
   | { type: "draw_guess_submit"; text: string }
   | { type: "draw_chain_submit_text"; text: string }
@@ -235,31 +222,6 @@ export interface LeaderboardEntry {
   userId: string;
   name: string;
   score: number;
-}
-
-export interface MissionsView {
-  kind: "missions";
-  phase: "active" | "game_over";
-  missions: MissionCardItem[];
-  /** Goals this viewer has already contributed to (photo coverage, a text, a ready flag). */
-  mySubmittedIds: string[];
-  completedIds: string[];
-  canSubmit: boolean;
-  /** Seated players, so boards can name who is still missing. */
-  players: Array<{ userId: string; name: string }>;
-  progress: Record<string, { submitted: number; total: number }>;
-  /** Evidence per goal. Everything here is meant to be public (shown on the TV too). */
-  goals: Record<string, MissionGoalView>;
-  leaderboard: LeaderboardEntry[];
-}
-
-export interface MissionGoalView {
-  /** Players the server counts as done for this goal (photo coverage, text sent, ready). */
-  covered: string[];
-  /** Submitted words or wishes in submission order. */
-  texts: Array<{ userId: string; name: string; text: string }>;
-  /** Epoch ms at which the synchronized countdown ends; `null` while nobody started it. */
-  countdownEndsAt: number | null;
 }
 
 export interface TriviaView {
@@ -481,7 +443,6 @@ export type GamePlayView =
   | DrawGuessView
   | DrawChainView
   | CoDrawView
-  | MissionsView
   | TriviaView;
 
 export interface GameView {
@@ -512,10 +473,8 @@ export interface GameCatalogEntry {
 export interface GameEnvelope {
   /** All open/active/finished games in this room. */
   games: GameView[];
-  /** Primary board game or quiz for the viewer (backward-compatible projection). */
+  /** The match the viewer is looking at or sitting in. */
   game: GameView | null;
-  /** The mission board, running alongside. */
-  side: GameView | null;
   catalog: GameCatalogEntry[];
   controlPolicy: GameControlPolicy;
   canControl: boolean;

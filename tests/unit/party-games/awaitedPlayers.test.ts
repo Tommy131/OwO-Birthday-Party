@@ -63,9 +63,8 @@ describe("awaitedPlayers", () => {
     expect(awaitedPlayers(engine)).toHaveLength(1); // the current speaker
   });
 
-  it("lists trivia players who have not answered and never blocks missions", () => {
+  it("lists trivia players who have not answered only while a question is open", () => {
     const trivia = engineOf("trivia", 2);
     expect(awaitedPlayers(trivia)).toEqual(["u1", "u2"]);
-    expect(awaitedPlayers(engineOf("missions", 2))).toEqual([]);
   });
 });

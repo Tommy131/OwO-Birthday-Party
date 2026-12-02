@@ -81,7 +81,7 @@ describe("Locale coverage", () => {
       "werewolf.dawnDeaths", "werewolf.dawnPeaceful", "werewolf.goodWins",
       "werewolf.werewolfWins", "undercover.peek", "undercover.clue", "undercover.vote",
       "undercover.civilianWins", "undercover.undercoverWins", "trivia.question",
-      "trivia.reveal", "trivia.game_over", "missions.active", "missions.game_over", "lobby",
+      "trivia.reveal", "trivia.game_over", "lobby",
       "runoff",
     ];
     expect(

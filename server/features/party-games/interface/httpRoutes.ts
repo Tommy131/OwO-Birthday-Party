@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { GAME_KINDS, type GameSlot } from "../../../../src/domain/gameViews.js";
+import { GAME_KINDS } from "../../../../src/domain/gameViews.js";
 import type { Result } from "../../../framework/result.js";
 import type { AuthMiddleware } from "../../auth/interface/httpRoutes.js";
 import type {
@@ -42,17 +42,6 @@ const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("peek_done") }),
   z.object({ type: z.literal("clue"), text: z.string().max(160) }),
   z.object({ type: z.literal("vote"), targetUserId: userId }),
-  z.object({ type: z.literal("mission_submit"), missionId: z.string().min(1).max(100) }),
-  z.object({
-    type: z.literal("mission_text"),
-    missionId: z.string().min(1).max(100),
-    text: z.string().max(300),
-  }),
-  z.object({
-    type: z.literal("mission_ready"),
-    missionId: z.string().min(1).max(100),
-    ready: z.boolean(),
-  }),
   z.object({ type: z.literal("trivia_answer"), optionIndex: z.number().int().min(0).max(10) }),
   z.object({ type: z.literal("draw_guess_submit"), text: z.string().min(1).max(100) }),
   z.object({ type: z.literal("draw_guess_choose"), index: z.number().int().min(0).max(2) }),
@@ -100,12 +89,7 @@ function viewOptions(request: FastifyRequest): ViewOptions {
 }
 
 function targetOf(request: FastifyRequest): SessionTarget {
-  const query = (request.query ?? {}) as { slot?: string };
-  const slot: GameSlot | undefined = query.slot === "side" ? "side" : query.slot === "main" ? "main" : undefined;
-  return {
-    gameId: gameIdOf(request),
-    slot,
-  };
+  return { gameId: gameIdOf(request) };
 }
 
 function send<T>(reply: FastifyReply, result: Result<T>, status = 200) {

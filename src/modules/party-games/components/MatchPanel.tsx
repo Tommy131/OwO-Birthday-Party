@@ -1,7 +1,6 @@
 /** One running match: its host controls, then the waiting room or the board. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { GameKind, GameView } from "@domain/gameViews";
-import { slotFor } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
@@ -10,7 +9,7 @@ import type { WakeCue } from "@app/useWakeCue";
 import type { RoomBus } from "@app/useLiveRoom";
 import { GAME_TITLE_KEYS, guidanceFor } from "@modules/party-games/domain/gameText";
 import type { GameSessionApi } from "@modules/party-games/useGameSession";
-import { MissionsBoard, TriviaBoard } from "./CasualBoards";
+import { TriviaBoard } from "./CasualBoards";
 import { PartySfxToggle } from "./PartySfxToggle";
 import { CoDrawBoard } from "./CoDrawBoard";
 import { DrawChainBoard } from "./DrawChainBoard";
@@ -75,7 +74,6 @@ export function MatchPanel({
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
   const [pending, setPending] = useState<Pending>(null);
-  const slot = slotFor(game.kind);
   const play = game.play;
   // On a phone the whole match fits one screen (the table); elsewhere the ordinary page.
   const [tableOpen, setTableOpen] = useState(() => window.matchMedia(PHONE_QUERY).matches);
@@ -89,7 +87,7 @@ export function MatchPanel({
     game.stage !== "lobby"
       ? play
       : null;
-  const heroShown = game.stage !== "lobby" && play !== null && play.kind !== "missions";
+  const heroShown = game.stage !== "lobby" && play !== null;
   const effect = useGameEffects(game, window.matchMedia(REDUCED_QUERY).matches);
 
   const reportable = play?.kind === "werewolf" || play?.kind === "undercover";
@@ -131,7 +129,7 @@ export function MatchPanel({
     if (play?.kind === "co_draw") {
       return "games.coDraw.finishBtn";
     }
-    return game.kind === "missions" ? "games.finishMissionsBtn" : "games.advanceBtn";
+    return "games.advanceBtn";
   };
 
   const drawTools =
@@ -159,13 +157,7 @@ export function MatchPanel({
           label: endCopy.button,
         }
       : pending === "advance"
-        ? game.kind === "missions"
-          ? {
-              title: "games.finishMissionsBtn",
-              desc: "games.confirmFinishMissionsDesc",
-              label: "games.finishMissionsBtn",
-            }
-          : selfPaced
+        ? selfPaced
           ? {
               title: "games.drawChain.endRevealBtn",
               desc: "games.drawChain.endRevealDesc",
@@ -439,7 +431,7 @@ export function MatchPanel({
   }
 
   return (
-    <div className="party-container" data-slot={slot}>
+    <div className="party-container">
       <section className="party-card party-card--locked-bar">
         <div className="party-row party-row--between">
           {/* The stage banner below already names the game while a match is on. */}
@@ -552,26 +544,10 @@ function ActiveMatch({
   };
   const report = game.reports[locale];
   const canReport = play.kind === "werewolf" || play.kind === "undercover";
-  const missions = play.kind === "missions";
-  // Playing late is fine for missions: they run for the whole evening.
-  const canJoinLate = missions && game.stage === "playing" && !game.seated;
 
   return (
     <>
-      {missions ? null : (
-        <GameStage locale={locale} game={game} guidance={guidanceFor(game, userId)} />
-      )}
-
-      {canJoinLate ? (
-        <button
-          type="button"
-          className="party-btn party-btn--accent"
-          disabled={session.busy}
-          onClick={() => void session.joinSeat(game.gameId)}
-        >
-          {t("games.joinMissionsBtn")}
-        </button>
-      ) : null}
+      <GameStage locale={locale} game={game} guidance={guidanceFor(game, userId)} />
 
       {game.stage === "finished" && canReport ? (
         <section className="party-card party-card--highlight">
@@ -628,9 +604,6 @@ function ActiveMatch({
           play={play}
           onOpenArtworks={onOpenArtworks}
         />
-      ) : null}
-      {play.kind === "missions" ? (
-        <MissionsBoard locale={locale} busy={session.busy} onAct={onAct} play={play} />
       ) : null}
       {play.kind === "trivia" ? (
         <TriviaBoard locale={locale} busy={session.busy} onAct={onAct} play={play} />

@@ -7,7 +7,6 @@ export const GAME_TITLE_KEYS: Record<GameKind, string> = {
   draw_guess: "games.draw_guess",
   draw_chain: "games.draw_chain",
   co_draw: "games.co_draw",
-  missions: "games.missions",
   trivia: "games.trivia",
 };
 
@@ -17,7 +16,6 @@ export const GAME_DESC_KEYS: Record<GameKind, string> = {
   draw_guess: "games.draw_guessDesc",
   draw_chain: "games.draw_chainDesc",
   co_draw: "games.co_drawDesc",
-  missions: "games.missionsDesc",
   trivia: "games.triviaDesc",
 };
 
@@ -117,12 +115,9 @@ export function narrationFor(game: GameView): TextRef {
           : "games.narrate.co_draw.creating",
     };
   }
-  if (play.kind === "trivia") {
-    return play.phase === "game_over"
-      ? { key: "games.narrate.trivia.game_over" }
-      : { key: `games.narrate.trivia.${play.phase}`, params: { number: play.questionNumber } };
-  }
-  return { key: `games.narrate.missions.${play.phase}` };
+  return play.phase === "game_over"
+    ? { key: "games.narrate.trivia.game_over" }
+    : { key: `games.narrate.trivia.${play.phase}`, params: { number: play.questionNumber } };
 }
 
 /** Personal "what to do now" hint for a player. */
@@ -149,9 +144,6 @@ export function guidanceFor(game: GameView, viewerId: string): TextRef | null {
   }
   if (play.kind === "co_draw") {
     return play.phase === "creating" ? { key: "games.guide.co_draw.creating" } : null;
-  }
-  if (play.kind === "missions") {
-    return play.phase === "active" ? { key: "games.guide.missions" } : null;
   }
   if (play.kind === "trivia") {
     if (play.phase === "question") {

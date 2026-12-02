@@ -72,7 +72,6 @@ describe("Lobby", () => {
   it.each([
     ["werewolf", 6, 15],
     ["undercover", 4, 15],
-    ["missions", 1, 50],
     ["trivia", 1, 50],
   ] as const)("%s needs %i to %i players", (kind, min, max) => {
     expect(playerLimits(kind, content)).toEqual({ min, max });
@@ -89,24 +88,6 @@ describe("Lobby", () => {
     expect(
       takeSeat(session, { userId: "late", name: "Late" }, playerLimits("undercover", content))
     ).toEqual({ ok: false, reason: "notInLobby" });
-  });
-
-  it("lets late arrivals pick up missions while the board runs", () => {
-    const session = started("missions", 1);
-    const joined = takeSeat(
-      session,
-      { userId: "late", name: "Late" },
-      playerLimits("missions", content)
-    );
-    if (!joined.ok) throw new Error(joined.reason);
-    const word = content.missions.find((m) => m.kind === "text_word")!;
-    const sent = applyEngineAction(
-      joined.session.engine!,
-      "late",
-      { type: "mission_text", missionId: word.id, text: "cheers" },
-      env
-    );
-    expect(sent.ok).toBe(true);
   });
 
   it("keeps the seats of the last match for the next lobby", () => {
@@ -347,21 +328,4 @@ describe("Per-viewer privacy", () => {
     expect(after.reveal?.optionCounts[0]).toBe(1);
   });
 
-  it("ranks mission points", () => {
-    const session = started("missions", 2);
-    const word = content.missions.find((m) => m.kind === "text_word")!;
-    let engine = session.engine!;
-    for (const [userId, text] of [["u1", "happy"], ["u2", "birthday"]] as const) {
-      const sent = applyEngineAction(engine, userId, { type: "mission_text", missionId: word.id, text }, env);
-      if (!sent.ok) throw new Error(sent.reason);
-      engine = sent.state;
-    }
-    const play = projectGame({ ...session, engine }, content, {
-      userId: "u1",
-      godView: false,
-    }).play!;
-    if (play.kind !== "missions") throw new Error("wrong game");
-    expect(play.leaderboard.map((e) => e.score)).toEqual([word.points, word.points]);
-    expect(play.completedIds).toEqual([word.id]);
-  });
 });

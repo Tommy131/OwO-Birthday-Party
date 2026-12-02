@@ -321,7 +321,6 @@ export function App() {
             user={user}
             roomCode={roomCode}
             wall={wall}
-            members={live.members}
           />
         );
       }

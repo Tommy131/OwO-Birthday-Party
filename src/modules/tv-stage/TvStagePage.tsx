@@ -5,7 +5,7 @@ import { errorText } from "@core/i18n/errorText";
 import type { RoomBus } from "@app/useLiveRoom";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import type { SharedPlayer } from "@modules/music-player/useSharedPlayer";
-import { MissionsBoard, TriviaBoard } from "@modules/party-games/components/CasualBoards";
+import { TriviaBoard } from "@modules/party-games/components/CasualBoards";
 import { CoDrawBoard } from "@modules/party-games/components/CoDrawBoard";
 import { DrawChainBoard } from "@modules/party-games/components/DrawChainBoard";
 import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
@@ -61,12 +61,11 @@ export function TvStagePage({
   const { photos, danmu } = wall;
   // The shared screen always shows the audience view, whoever is signed in on it.
   const { data } = useGameSession(roomCode, bus, { audience: true, gameId: selectedGameId });
-  const boardGames = (data?.games ?? []).filter((g) => g.kind !== "missions");
+  const boardGames = data?.games ?? [];
   const game =
     (selectedGameId ? boardGames.find((g) => g.gameId === selectedGameId) : undefined) ??
     data?.game ??
     null;
-  const side = data?.side ?? null;
   const effect = useGameEffects(game, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const narration = game ? narrationFor(game) : null;
   const narrationText = narration ? t(narration.key, narration.params) : null;
@@ -156,7 +155,6 @@ export function TvStagePage({
           roomCode={roomCode}
           bus={bus}
           game={game}
-          side={side}
           photo={currentPhoto ?? null}
           flying={flyingId === currentPhoto?.id}
           remaining={remaining}
@@ -257,9 +255,6 @@ export function TvStagePage({
           bus={bus}
           play={play}
         />
-      ) : null}
-      {side?.play?.kind === "missions" ? (
-        <MissionsBoard locale={locale} busy={false} play={side.play} />
       ) : null}
       {play?.kind === "trivia" ? <TriviaBoard locale={locale} busy={false} play={play} /> : null}
 

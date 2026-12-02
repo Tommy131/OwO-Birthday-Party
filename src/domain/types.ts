@@ -147,8 +147,6 @@ export interface PolaroidPhotoItem {
   wishOriginal: string;
   /** Only translations that really exist. */
   wishTranslations: Partial<LocalizedTextMap>;
-  /** Players the uploader tagged as being in the photo. */
-  participantUserIds?: string[];
   takenAtLabel: string;
   x: number;
   y: number;
@@ -156,26 +154,6 @@ export interface PolaroidPhotoItem {
   tiltDeg: number;
   reactionUsers: Record<PolaroidReactionType, string[]>;
 }
-
-export interface MissionCardItem {
-  id: string;
-  title: LocalizedTextMap;
-  detail: LocalizedTextMap;
-  points: number;
-  /**
-   * Shared goals are completed by the server from evidence (photo tags, submitted words, a
-   * synchronized ready check); players never mark a goal done themselves. `"team"` and a missing
-   * kind only exist in snapshots written by older releases.
-   */
-  kind?: "team" | MissionGoalKind;
-}
-
-export type MissionGoalKind =
-  | "photo_cover"
-  | "photo_trio"
-  | "text_wish"
-  | "text_word"
-  | "ready_countdown";
 
 export interface TriviaQuestionItem {
   id: string;

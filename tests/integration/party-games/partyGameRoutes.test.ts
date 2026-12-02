@@ -65,7 +65,7 @@ describe("Party games: lobby, permissions, private actions", () => {
       gameControlPolicy: "all_members",
     });
     expect(res.statusCode).toBe(200);
-    expect((await openLobby(party.guests[0]!, "missions")).statusCode).toBe(201);
+    expect((await openLobby(party.guests[0]!, "trivia")).statusCode).toBe(201);
   });
 
   it("waits in a lobby until enough players joined", async () => {
@@ -95,12 +95,12 @@ describe("Party games: lobby, permissions, private actions", () => {
   });
 
   it("allows at most one open waiting lobby per user across all games", async () => {
-    // Host opens a Werewolf lobby -> cannot open a second lobby (Draw & Guess / Missions / Werewolf).
+    // Host opens a Werewolf lobby -> cannot open a second lobby (Draw & Guess / Trivia).
     const first = await openLobby(party.host, "werewolf");
     expect(first.statusCode).toBe(201);
     const firstId = first.json().data.game.gameId as string;
 
-    for (const kind of ["werewolf", "draw_guess", "missions"]) {
+    for (const kind of ["werewolf", "draw_guess", "trivia"]) {
       const dup = await openLobby(party.host, kind);
       expect(dup.statusCode).toBe(409);
       expect(dup.json().error.messageKey).toBe("games.error.lobbyAlreadyOpen");
@@ -295,48 +295,16 @@ describe("Party games: lobby, permissions, private actions", () => {
     const shared = (await view(players[1]!)).game!.reports;
     expect(shared.de).toContain("Runde");
     expect(shared.en).toBeTruthy();
-    expect((await openLobby(party.host, "missions")).statusCode).toBe(201);
+    expect((await openLobby(party.host, "trivia")).statusCode).toBe(201);
   });
 
   it("frees a lobby seat when its owner is removed from the room", async () => {
-    await openLobby(party.host, "missions");
+    await openLobby(party.host, "trivia");
     const guest = party.guests[0]!;
-    await party.call(guest, "POST", url("/seat?slot=side"));
-    expect((await view(party.host)).side!.seats).toHaveLength(1);
+    await sit(guest);
+    expect((await view(party.host)).game!.seats).toHaveLength(1);
     await party.call(party.host, "DELETE", `/api/rooms/${code}/members/${guest.userId}`);
-    expect((await view(party.host)).side!.seats).toEqual([]);
-  });
-
-  it("runs the mission board beside a board game", async () => {
-    const [first, late] = party.guests;
-    await openLobby(party.host, "missions");
-    await party.call(first!, "POST", url("/seat?slot=side"));
-    await party.call(party.host, "POST", url("/start?slot=side"));
-    expect((await openLobby(party.host, "undercover")).statusCode).toBe(201);
-    for (const g of party.guests.slice(0, 4)) await sit(g);
-    await party.call(party.host, "POST", url("/start"));
-
-    // Somebody arriving later may still take missions, but not a seat in the board game.
-    expect((await party.call(late!, "POST", url("/seat?slot=side"))).statusCode).toBe(200);
-    const both = await view(late!);
-    expect(both.game!.kind).toBe("undercover");
-    expect(both.side!.kind).toBe("missions");
-    const side = both.side!;
-    if (side.play?.kind !== "missions") throw new Error("wrong game");
-    const claim = await party.call(late!, "POST", url("/actions"), {
-      seq: side.seq,
-      action: {
-        type: "mission_text",
-        missionId: side.play.missions.find((m) => m.kind === "text_word")!.id,
-        text: "cheers",
-      },
-    });
-    expect(claim.statusCode).toBe(200);
-
-    await party.call(party.host, "POST", url("/end"));
-    const after = await view(late!);
-    expect(after.game).toBeNull();
-    expect(after.side!.stage).toBe("playing");
+    expect((await view(party.host)).game!.seats).toEqual([]);
   });
 
   it("seats the same players again for the next round", async () => {

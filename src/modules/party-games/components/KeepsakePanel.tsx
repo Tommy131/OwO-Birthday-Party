@@ -42,7 +42,6 @@ export function KeepsakePanel({
       wishOriginal: "",
       naturalWidth: poster.width,
       naturalHeight: poster.height,
-      participantUserIds: [],
     });
     setBusy(false);
     if (res.ok) setPosted((done) => [...done, kind]);

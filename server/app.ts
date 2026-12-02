@@ -158,17 +158,9 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     aiHostService,
     () => loadGameContent(),
     deps.gameEnv,
-    // The icebreaker photo goals read who was tagged on the wall; the game feature stays decoupled.
-    {
-      evidenceFor: (roomId) => ({
-        photos: photoStore.listPhotoParticipants(roomId),
-      }),
-    },
     undefined,
     artworkService
   );
-  photoWallService.photosChanged = (roomId, roomCode) =>
-    partyGameService.reconcileRoom(roomId, roomCode);
   const gameSweep = setInterval(() => partyGameService.sweep(), 1000);
   gameSweep.unref();
   authStore.purgeExpired();

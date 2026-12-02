@@ -9,7 +9,6 @@ import type {
   DrawGuessView,
   GalleryVoteView,
   GameView,
-  MissionsView,
   TriviaView,
   UndercoverView,
   WerewolfPrompt,
@@ -21,15 +20,7 @@ import { bookIndexForPlayer, judgesOf, pageToJudge, type DrawChainState } from "
 import { galleryVoters, votesPerEntry, type GalleryEntry, type GalleryVotes } from "./gallery.js";
 import { maskWord } from "./guessText.js";
 import { currentDrawerId, type DrawGuessState } from "./drawGuess.js";
-import {
-  missionDoneBy,
-  missionsLeaderboard,
-  missionProgress,
-  withDefaults,
-  triviaLeaderboard,
-  type MissionsState,
-  type TriviaState,
-} from "./casual.js";
+import { triviaLeaderboard, type TriviaState } from "./casual.js";
 import { playerLimits, type GameContent, type GameSession } from "./session.js";
 import { currentSpeakerId, undercoverCountFor, type UndercoverState } from "./undercover.js";
 import { actorsFor, canWitchSave, unanimousTarget, type WerewolfState } from "./werewolf.js";
@@ -255,40 +246,6 @@ export function projectUndercover(state: UndercoverState, viewer: Viewer): Under
       : null,
     log: state.log,
     winner: state.winner,
-  };
-}
-
-export function projectMissions(raw: MissionsState, viewer: Viewer): MissionsView {
-  const state = withDefaults(raw);
-  const seated = state.players.some((p) => p.userId === viewer.userId);
-  const names = new Map(state.players.map((p) => [p.userId, p.name]));
-  const goals = Object.fromEntries(
-    state.missions.map((m) => [
-      m.id,
-      {
-        covered: missionDoneBy(state, m),
-        texts: (state.texts[m.id] ?? []).flatMap((t) =>
-          names.has(t.userId) ? [{ userId: t.userId, name: names.get(t.userId)!, text: t.text }] : []
-        ),
-        countdownEndsAt: state.countdownEndsAt[m.id] ?? null,
-      },
-    ])
-  );
-  return {
-    kind: "missions",
-    phase: state.phase,
-    missions: state.missions,
-    mySubmittedIds: viewer.userId
-      ? state.missions
-          .filter((m) => goals[m.id]!.covered.includes(viewer.userId!))
-          .map((m) => m.id)
-      : [],
-    completedIds: state.completed,
-    canSubmit: seated && state.phase === "active",
-    players: state.players.map((p) => ({ userId: p.userId, name: p.name })),
-    progress: Object.fromEntries(state.missions.map((m) => [m.id, missionProgress(state, m.id)])),
-    goals,
-    leaderboard: missionsLeaderboard(state),
   };
 }
 
@@ -524,7 +481,6 @@ export function projectGame(session: GameSession, content: GameContent, viewer: 
   else if (engine?.kind === "draw_guess") play = projectDrawGuess(engine, viewer);
   else if (engine?.kind === "draw_chain") play = projectDrawChain(engine, viewer);
   else if (engine?.kind === "co_draw") play = projectCoDraw(engine, viewer);
-  else if (engine?.kind === "missions") play = projectMissions(engine, viewer);
   else if (engine?.kind === "trivia") play = projectTrivia(engine, viewer);
 
   return {

@@ -63,7 +63,6 @@ const loungeVote = GAME_BACKGROUNDS.undercover_vote;
 const studio = GAME_BACKGROUNDS.draw_guess_studio;
 const chainStudio = GAME_BACKGROUNDS.draw_chain_studio;
 const coStudio = GAME_BACKGROUNDS.co_draw_studio;
-const party = GAME_BACKGROUNDS.missions_party;
 const stage = GAME_BACKGROUNDS.trivia_stage;
 
 export const TUTORIALS: Record<GameKind, TutorialStep[]> = {
@@ -88,12 +87,6 @@ export const TUTORIALS: Record<GameKind, TutorialStep[]> = {
     { id: "vote", motion: "vote", backdropUrl: loungeVote, actors: people("🗳️", "🧑", "👩", "🧔") },
     { id: "reveal", motion: "reveal", backdropUrl: loungeVote, actors: [{ imageUrl: UNDERCOVER_ROLE_ASSETS.undercover.imageUrl }, { emoji: "❗" }] },
     { id: "win", motion: "win", backdropUrl: loungeVote, actors: [{ imageUrl: UNDERCOVER_ROLE_ASSETS.civilian.imageUrl }, { emoji: "🏆" }, { imageUrl: UNDERCOVER_ROLE_ASSETS.undercover.imageUrl }] },
-  ]),
-  missions: steps("missions", [
-    { id: "goal", motion: "gather", backdropUrl: party, actors: people("🤫", "🎯", "🎉") },
-    { id: "join", motion: "gather", backdropUrl: party, actors: people("📱", "🙋", "🙋") },
-    { id: "claim", motion: "point", backdropUrl: party, actors: people("📸", "✅") },
-    { id: "win", motion: "win", backdropUrl: party, actors: people("🥈", "🏆", "🥉") },
   ]),
   draw_guess: steps("draw_guess", [
     { id: "goal", motion: "gather", backdropUrl: studio, actors: people("🎨", "🤝", "💡") },

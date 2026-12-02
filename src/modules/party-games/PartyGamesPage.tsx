@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { slotFor, type GameKind, type GameView } from "@domain/gameViews";
+import { useEffect, useState } from "react";
+import type { GameKind, GameView } from "@domain/gameViews";
 import type { SupportedLocale, UserProfile } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
@@ -81,8 +81,7 @@ export function PartyGamesPage({
 
   const envelope = session.data;
   const allGames = envelope?.games ?? [];
-  const boardGames = allGames.filter((g) => g.kind !== "missions");
-  const side = envelope?.side ?? null;
+  const boardGames = allGames;
 
   // A game the player stepped out of stays out until its stage changes (e.g. it starts).
   const isDismissed = (g: GameView) => dismissedKeys.includes(`${g.gameId}:${g.stage}`);
@@ -106,7 +105,7 @@ export function PartyGamesPage({
   // An explicit pick wins over automatic focus.
   const focusedGame = selectedGame ?? myBoardGame ?? singleOpenLobby;
 
-  const audioGame = focusedGame ?? side;
+  const audioGame = focusedGame;
   const activePhase =
     audioGame?.play?.kind === "werewolf" || audioGame?.play?.kind === "undercover"
       ? audioGame.play.phase
@@ -138,25 +137,11 @@ export function PartyGamesPage({
   }, [trackTitleKey, playing, muted, sfxEnabled, volume]);
   useEffect(() => () => publishGameAudio(null), []);
 
-  const missionStateRef =useRef<{ submitted: number; completed: number } | null>(null);
-  useEffect(() => {
-    const play = side?.play;
-    if (play?.kind !== "missions") {
-      missionStateRef.current = null;
-      return;
-    }
-    const submitted = Object.values(play.progress).reduce((sum, item) => sum + item.submitted, 0);
-    const completed = play.completedIds.length;
-    const previous = missionStateRef.current;
-    if (previous && submitted > previous.submitted) audio.playSfx("mission_join");
-    if (previous && completed > previous.completed) audio.playSfx("mission_complete");
-    missionStateRef.current = { submitted, completed };
-  }, [side?.play, audio]);
-
   // First visit to a focused game's waiting room: explain it before anything starts.
   const lobbyKind =
-    [focusedGame, side].find((m) => m?.stage === "lobby" && !hasSeenTutorial(user.id, m.kind))
-      ?.kind ?? null;
+    focusedGame?.stage === "lobby" && !hasSeenTutorial(user.id, focusedGame.kind)
+      ? focusedGame.kind
+      : null;
   useEffect(() => {
     if (lobbyKind) setTutorial(lobbyKind);
   }, [lobbyKind]);
@@ -201,8 +186,6 @@ export function PartyGamesPage({
     );
   }
 
-  // Only missions has a single active slot per room; board games can run concurrently.
-  const isMissionsOccupied = side !== null && side.stage !== "finished";
   // One user may hold at most one waiting lobby at a time across all games.
   const myOpenLobby =
     allGames.find(
@@ -216,7 +199,7 @@ export function PartyGamesPage({
       ensureMicPermission();
     }
     const createdId = await session.openLobby(kind, playAgainGameId);
-    if (createdId && kind !== "missions") {
+    if (createdId) {
       setSelectedGameId(createdId);
     }
   };
@@ -251,22 +234,7 @@ export function PartyGamesPage({
         tools={
           <>
             {howToButton(match.kind)}
-            {/* Missions can start while a board game is running. */}
-            {match.kind !== "missions" && match === focusedGame &&
-            !side &&
-            !myOpenLobby &&
-            envelope.canControl &&
-            !showCatalog ? (
-              <button
-                type="button"
-                className="party-btn"
-                disabled={session.busy}
-                onClick={() => void handleOpenLobby("missions")}
-              >
-                {t("games.openMissionsBtn")}
-              </button>
-            ) : null}
-            {canGodView && match.stage === "playing" && slotFor(match.kind) === "main" ? (
+            {canGodView && match.stage === "playing" ? (
               <button
                 type="button"
                 className={`party-chip ${godView ? "party-chip--active" : ""}`}
@@ -290,8 +258,7 @@ export function PartyGamesPage({
             <span>
               {t("games.lobbyAlreadyOpenHint", { game: t(GAME_TITLE_KEYS[myOpenLobby.kind]) })}
             </span>
-            {focusedGame?.gameId !== myOpenLobby.gameId &&
-            myOpenLobby.kind !== "missions" ? (
+            {focusedGame?.gameId !== myOpenLobby.gameId ? (
               <button
                 type="button"
                 className="party-btn party-btn--accent"
@@ -305,11 +272,8 @@ export function PartyGamesPage({
       ) : null}
       <GameCarousel
         locale={locale}
-        slides={envelope.catalog
-          .filter(({ kind }) => kind !== "missions")
-          .map(({ kind, limits }) => {
-            const occupied =
-              Boolean(myOpenLobby) || (kind === "missions" && isMissionsOccupied);
+        slides={envelope.catalog.map(({ kind, limits }) => {
+            const occupied = Boolean(myOpenLobby);
             return {
               key: kind,
               title: t(GAME_TITLE_KEYS[kind]),
@@ -463,7 +427,7 @@ export function PartyGamesPage({
         errorBanner
       ) : (
         <section
-          className={`party-card party-card--highlight ${side ? "games-intro--compact" : ""}`}
+          className="party-card party-card--highlight"
         >
           <h1 className="party-h1">{t("games.title")}</h1>
           {boardGames.length === 0 ? (
@@ -489,7 +453,6 @@ export function PartyGamesPage({
         </div>
       ))}
       {focusedGame ? panel(focusedGame) : null}
-      {side && focusedGame?.gameId !== side.gameId ? panel(side) : null}
 
       {showCatalog ? catalogCards : null}
 

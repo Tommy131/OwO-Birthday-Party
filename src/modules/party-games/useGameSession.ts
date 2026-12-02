@@ -107,7 +107,6 @@ export function useGameSession(
   const seqOf = (gameId: string) =>
     data?.games.find((g) => g.gameId === gameId)?.seq ??
     (data?.game?.gameId === gameId ? data.game.seq : undefined) ??
-    (data?.side?.gameId === gameId ? data.side.seq : undefined) ??
     0;
 
   return {
@@ -124,7 +123,6 @@ export function useGameSession(
         null
       );
       if (!next) return null;
-      if (kind === "missions") return next.side?.gameId ?? null;
       return next.game?.gameId ?? next.games.find((g) => g.kind === kind && g.stage === "lobby")?.gameId ?? null;
     },
     async joinSeat(gameId) {

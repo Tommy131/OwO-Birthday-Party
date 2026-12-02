@@ -40,25 +40,6 @@ test.describe("Navigation and alerts", () => {
     await expect(guest.locator(".app-alert")).toHaveCount(0);
     expect(app.errors).toEqual([]);
   });
-
-  test("the mission board runs next to a board game", async ({ app }) => {
-    const host = await app.openAs(app.party.host);
-    await createRoom(host);
-    await openModule(host, "Party Games");
-
-    await host
-      .locator('[data-game="undercover"]')
-      .getByRole("button", { name: "Open waiting room" })
-      .click();
-    await host.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-    await host.getByRole("button", { name: "Open the mission board too" }).click();
-    await host.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-
-    await expect(host.locator('[data-slot="main"]')).toBeVisible();
-    await expect(host.locator('[data-slot="side"]')).toBeVisible();
-    await expect(host.getByRole("button", { name: "Open the mission board too" })).toHaveCount(0);
-    expect(app.errors).toEqual([]);
-  });
 });
 
 test("the side navigation keeps its height and place while the page scrolls", async ({ app, isMobile }) => {

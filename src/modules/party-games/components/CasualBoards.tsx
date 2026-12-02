@@ -1,7 +1,6 @@
-import type { GameAction, LeaderboardEntry, MissionsView, TriviaView } from "@domain/gameViews";
+import type { GameAction, LeaderboardEntry, TriviaView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
-import { MissionGoalCard } from "./MissionGoalCard";
 
 export function Leaderboard({
   locale,
@@ -28,38 +27,6 @@ export function Leaderboard({
         ))}
       </ol>
     </section>
-  );
-}
-
-export function MissionsBoard({
-  locale,
-  play,
-  busy,
-  onAct,
-}: {
-  locale: SupportedLocale;
-  play: MissionsView;
-  busy: boolean;
-  onAct?: ((action: GameAction) => void) | undefined;
-}) {
-  return (
-    <div className="party-container">
-      {onAct && play.canSubmit ? (
-        <div className="party-grid">
-          {play.missions.map((mission) => (
-            <MissionGoalCard
-              key={mission.id}
-              locale={locale}
-              play={play}
-              mission={mission}
-              busy={busy}
-              onAct={onAct}
-            />
-          ))}
-        </div>
-      ) : null}
-      <Leaderboard locale={locale} entries={play.leaderboard} />
-    </div>
   );
 }
 

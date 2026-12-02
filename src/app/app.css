@@ -2483,25 +2483,6 @@ body {
   object-fit: contain;
 }
 
-.photo-composer__people {
-  display: grid;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-inline-size: 0;
-}
-
-.photo-composer__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.photo-composer__chip {
-  min-block-size: 48px;
-}
-
 /* —— Game turn panel & lobby —— */
 .game-turn-card {
   display: grid;
@@ -3481,15 +3462,6 @@ body {
 }
 
 @media (max-width: 649px) {
-  /* With a match running, the action panel matters more than the page title. */
-  .games-intro--compact {
-    padding-block: 8px;
-  }
-
-  .games-intro--compact .party-h1 {
-    font-size: 16px;
-  }
-
   .polaroid-toolbar .party-btn {
     white-space: normal;
   }

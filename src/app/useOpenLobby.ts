@@ -24,10 +24,7 @@ export function useOpenLobby(
     }
     const res = await apiFetch<GameEnvelope>(`/api/rooms/${encodeURIComponent(roomCode)}/game`);
     if (!res.ok) return;
-    const games = res.data.games?.length
-      ? res.data.games
-      : [res.data.game, res.data.side].filter((g): g is NonNullable<typeof g> => Boolean(g));
-    const waiting = games.find((game) => game.stage === "lobby" && !game.seated);
+    const waiting = res.data.games.find((game) => game.stage === "lobby" && !game.seated);
     setLobby(waiting ? { gameId: waiting.gameId, kind: waiting.kind } : null);
   }, [roomCode]);
 

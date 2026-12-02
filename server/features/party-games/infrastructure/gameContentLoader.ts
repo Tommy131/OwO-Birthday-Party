@@ -46,20 +46,6 @@ const wordsFile = z.object({
     .min(1),
 });
 
-const missionsFile = z.object({
-  missions: z
-    .array(
-      z.object({
-        id: z.string(),
-        kind: z.enum(["photo_cover", "photo_trio", "text_wish", "text_word", "ready_countdown"]),
-        title: localized,
-        detail: localized,
-        points: z.number().int(),
-      })
-    )
-    .min(1),
-});
-
 const triviaFile = z.object({
   questions: z
     .array(
@@ -105,7 +91,7 @@ function readJson<T>(dir: string, file: string, schema: z.ZodType<T>): T {
 }
 
 /**
- * Missions and trivia are re-read on every call so the host can edit them without a restart.
+ * Content is re-read on every call so the host can edit them without a restart.
  * A broken or missing file throws, which keeps a bad edit visible instead of silently swapping in
  * placeholder content.
  */
@@ -113,7 +99,6 @@ export function loadGameContent(dir = path.resolve(process.cwd(), "data/games"))
   return {
     werewolfPresets: readJson(dir, "werewolf-presets.json", presetsFile).presets,
     wordPairs: readJson(dir, "undercover-words.json", wordsFile).pairs,
-    missions: readJson(dir, "missions.json", missionsFile).missions,
     trivia: readJson(dir, "trivia.json", triviaFile).questions,
     drawGuessWords: readJson(dir, "draw-guess-words.json", drawGuessFile).words,
     coDrawThemes: readJson(dir, "co-draw-themes.json", coDrawFile).themes,

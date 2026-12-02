@@ -155,7 +155,6 @@ async function run() {
   const gameFiles = [
     "data/games/undercover-words.json",
     "data/games/werewolf-presets.json",
-    "data/games/missions.json",
     "data/games/trivia.json",
   ];
   for (const rel of gameFiles) {

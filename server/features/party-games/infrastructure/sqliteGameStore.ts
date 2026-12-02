@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { GameKind } from "../../../../src/domain/gameViews.js";
+import { GAME_KINDS, type GameKind } from "../../../../src/domain/gameViews.js";
 import { SESSION_VERSION, upgradeSession, type GameSession } from "../domain/session.js";
 
 interface Row {
@@ -8,7 +8,7 @@ interface Row {
 }
 
 /**
- * Multi-game store per room: a room may run several concurrent matches (plus missions), so
+ * Multi-game store per room: a room may run several concurrent matches, so
  * unseated players can start or join other games instead of being forced to watch one table.
  */
 export class SqliteGameStore {
@@ -89,19 +89,9 @@ export class SqliteGameStore {
   listMemberActiveGames(roomId: string): Record<string, GameKind> {
     const map: Record<string, GameKind> = {};
     const sessions = this.listSessions(roomId).filter((s) => s.stage === "playing");
-    // Board games take display priority over side missions if a player is in both.
     for (const s of sessions) {
-      if (s.kind === "missions") {
-        for (const seat of s.seats) {
-          map[seat.userId] = s.kind;
-        }
-      }
-    }
-    for (const s of sessions) {
-      if (s.kind !== "missions") {
-        for (const seat of s.seats) {
-          map[seat.userId] = s.kind;
-        }
+      for (const seat of s.seats) {
+        map[seat.userId] = s.kind;
       }
     }
     return map;
@@ -112,7 +102,11 @@ export class SqliteGameStore {
 function parseSession(json: string): GameSession | null {
   try {
     const parsed = JSON.parse(json) as Partial<GameSession>;
-    return parsed.version === SESSION_VERSION ? upgradeSession(parsed as GameSession) : null;
+    // A match of a game this release no longer has is dropped, not shown.
+    const known = GAME_KINDS.includes(parsed.kind as GameKind);
+    return known && parsed.version === SESSION_VERSION
+      ? upgradeSession(parsed as GameSession)
+      : null;
   } catch {
     return null;
   }

@@ -24,7 +24,7 @@
 
 - `src/domain/` → `@domain/*`（前后端共享的领域类型与视图契约，如 `gameViews.ts`，**零 React/DOM/IO 依赖**）；游戏规则只实现在 `server/features/party-games/domain/`
 - `src/core/` → `@core/*`（主题 token、Localizer、模块注册表）
-- `src/modules/` → `@modules/*`（按功能切分：邀请函与 RSVP、房间大厅、拍立得照片墙、卧底、狼人杀、破冰任务、快问快答、认证、大屏舞台）
+- `src/modules/` → `@modules/*`（按功能切分：邀请函与 RSVP、房间大厅、拍立得照片墙、卧底、狼人杀、快问快答、认证、大屏舞台）
 - `src/app/` → `@app/*`（Shell 装配与路由入口）
 - `server/framework/` → 日志、配置加载、SQLite 底座、Cookie/HMAC 工具、生命周期管理
 - `server/features/<feature>/{domain,application,infrastructure,interface}/` → 后端五层单向依赖模块（`auth`、`invitations`、`rooms`、`photo-wall`、`party-games`）

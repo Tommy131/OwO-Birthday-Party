@@ -16,8 +16,6 @@ export interface StoredPhotoView {
   caption: Record<SupportedLocale, string>;
   wishOriginal: string;
   wishTranslations: WishTranslations;
-  /** Room members the uploader tagged as being in the photo (the uploader is not listed). */
-  participantUserIds: string[];
   takenAtLabel: string;
   x: number;
   y: number;
@@ -46,7 +44,6 @@ interface PhotoRow {
   caption_json: string;
   wish_original: string;
   wish_translations_json: string;
-  participants_json: string;
   x: number;
   y: number;
   z_index: number;
@@ -66,15 +63,6 @@ interface DanmuRow {
   author_name: string;
   locale: SupportedLocale;
   text: string;
-}
-
-function parseIds(json: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(json);
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
 }
 
 export class SqlitePhotoStore {
@@ -123,7 +111,6 @@ export class SqlitePhotoStore {
       caption: JSON.parse(row.caption_json) as Record<SupportedLocale, string>,
       wishOriginal: row.wish_original,
       wishTranslations: JSON.parse(row.wish_translations_json) as WishTranslations,
-      participantUserIds: parseIds(row.participants_json),
       takenAtLabel: row.taken_at_label,
       x: row.x,
       y: row.y,
@@ -146,7 +133,6 @@ export class SqlitePhotoStore {
     caption: Record<SupportedLocale, string>;
     wishOriginal: string;
     wishTranslations: WishTranslations;
-    participantUserIds?: string[] | undefined;
     x: number;
     y: number;
     zIndex: number;
@@ -160,8 +146,8 @@ export class SqlitePhotoStore {
         `INSERT INTO photos (
           id, room_id, author_user_id, author_name, author_locale, filename, mime_type,
           natural_width, natural_height, caption_json, wish_original, wish_translations_json,
-          x, y, z_index, tilt_deg, taken_at_label, created_at, participants_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          x, y, z_index, tilt_deg, taken_at_label, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         id,
@@ -181,8 +167,7 @@ export class SqlitePhotoStore {
         input.zIndex,
         input.tiltDeg,
         input.takenAtLabel,
-        now,
-        JSON.stringify(input.participantUserIds ?? [])
+        now
       );
 
     return {
@@ -198,7 +183,6 @@ export class SqlitePhotoStore {
       caption: input.caption,
       wishOriginal: input.wishOriginal,
       wishTranslations: input.wishTranslations,
-      participantUserIds: input.participantUserIds ?? [],
       takenAtLabel: input.takenAtLabel,
       x: input.x,
       y: input.y,
@@ -206,17 +190,6 @@ export class SqlitePhotoStore {
       tiltDeg: input.tiltDeg,
       reactionUsers: { cake: [], party: [], heart: [], fire: [] },
     };
-  }
-
-  /** Light read for the icebreaker goals: who uploaded and who was tagged, nothing else. */
-  listPhotoParticipants(roomId: string): Array<{ authorId: string; participantIds: string[] }> {
-    const rows = this.db
-      .prepare("SELECT author_user_id, participants_json FROM photos WHERE room_id = ?")
-      .all(roomId) as unknown as Array<{ author_user_id: string; participants_json: string }>;
-    return rows.map((row) => ({
-      authorId: row.author_user_id,
-      participantIds: parseIds(row.participants_json),
-    }));
   }
 
   getMaxZIndex(roomId: string): number {

@@ -51,7 +51,7 @@ describe("Party Games Realistic Textures & Audio Assets", () => {
 
   it("maps game phases to matching backdrops, BGM tracks, and phase-transition SFX", () => {
     expect(resolveBgmForState(null)).toBe("lobby");
-    expect(resolveBackdropForState(null)).toBe("missions_party");
+    expect(resolveBackdropForState(null)).toBe("party_room");
 
     expect(resolveBackdropForState("werewolf", "night_wolf")).toBe("werewolf_night");
     expect(resolveBgmForState("werewolf", "night_wolf")).toBe("werewolf_night");
@@ -69,7 +69,6 @@ describe("Party Games Realistic Textures & Audio Assets", () => {
     expect(resolveBgmForState("undercover", "clue")).toBe("undercover");
     expect(resolveBgmForState("undercover", "vote")).toBe("undercover_vote");
 
-    expect(resolveBackdropForState("missions")).toBe("missions_party");
     expect(resolveBackdropForState("trivia")).toBe("trivia_stage");
     expect(resolveBgmForState("trivia")).toBe("party_upbeat");
 

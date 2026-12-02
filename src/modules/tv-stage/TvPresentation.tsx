@@ -9,19 +9,16 @@ import type { RoomBus } from "@app/useLiveRoom";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { FlipCountdown } from "@core/ui/FlipCountdown";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
-import { Leaderboard } from "@modules/party-games/components/CasualBoards";
 import { CoDrawBoard } from "@modules/party-games/components/CoDrawBoard";
 import { DrawChainBoard } from "@modules/party-games/components/DrawChainBoard";
 import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
 import { GameStage } from "@modules/party-games/components/GameStage";
-import { missionAssetForId } from "@modules/party-games/domain/gameAssets";
 
 interface TvPresentationProps {
   locale: SupportedLocale;
   roomCode: string;
   bus: RoomBus;
   game: GameView | null;
-  side: GameView | null;
   photo: PolaroidPhotoItem | null;
   flying: boolean;
   /** Seconds to the cake; `null` when no time is set. */
@@ -51,7 +48,6 @@ export function TvPresentation({
   roomCode,
   bus,
   game,
-  side,
   photo,
   flying,
   remaining,
@@ -61,7 +57,6 @@ export function TvPresentation({
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
   const trivia = game?.play?.kind === "trivia" ? game.play : null;
-  const board = side?.play?.kind === "missions" ? side.play : null;
   // A canvas needs the whole screen; photos and countdown return with the next game.
   const drawing =
     game?.play?.kind === "draw_guess" ||
@@ -156,43 +151,6 @@ export function TvPresentation({
               <FlipCountdown locale={locale} seconds={remaining} label={t("tv.countdownTitle")} />
             )}
           </section>
-
-          {board ? <Leaderboard locale={locale} entries={board.leaderboard.slice(0, 5)} /> : null}
-          {board ? (
-            <section className="party-card tv-presentation__missions" aria-live="polite">
-              <h2 className="party-h2">{t("games.missions")}</h2>
-              {board.missions.map((mission) => {
-                const progress = board.progress[mission.id];
-                const complete = board.completedIds.includes(mission.id);
-                const goal = board.goals[mission.id];
-                const sentence =
-                  mission.kind === "text_word" && goal ? goal.texts.map((e) => e.text).join(" ") : "";
-                return (
-                  <div key={mission.id} className={complete ? "mission-goal-card--complete" : ""}>
-                    <img src={missionAssetForId(mission.id)} alt="" className="mission-goal-card__art" aria-hidden="true" />
-                    <strong>{defaultLocalizer.pick(mission.title, locale)}</strong>
-                    <p className="party-muted">
-                      {complete ? t("games.missionGoalDone") : t("games.missionProgress", progress)}
-                    </p>
-                    {sentence ? <p className="mission-goal-card__sentence">{sentence}</p> : null}
-                    {mission.kind === "text_wish" && goal && goal.texts.length > 0 ? (
-                      <p className="party-muted">
-                        <strong>{goal.texts[goal.texts.length - 1]!.name}</strong>:{" "}
-                        {goal.texts[goal.texts.length - 1]!.text}
-                      </p>
-                    ) : null}
-                    {goal?.countdownEndsAt && !complete ? (
-                      <p className="party-muted" role="status">
-                        {t("games.missionCountdownRunning", {
-                          seconds: Math.max(0, Math.ceil((goal.countdownEndsAt - Date.now()) / 1000)),
-                        })}
-                      </p>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </section>
-          ) : null}
 
           <section className="party-card tv-presentation__danmu">
             <h2 className="party-h2">{t("tv.danmuTitle")}</h2>

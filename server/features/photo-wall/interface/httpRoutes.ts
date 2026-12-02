@@ -10,8 +10,6 @@ const uploadPhotoSchema = z.object({
   // Any real pixel size is accepted; the service clamps it for layout purposes.
   naturalWidth: z.number().int().positive().max(100_000).default(600),
   naturalHeight: z.number().int().positive().max(100_000).default(450),
-  /** Who is in the photo; feeds the icebreaker photo goals. */
-  participantUserIds: z.array(z.string().min(1).max(100)).max(50).default([]),
 });
 
 const arrangeSchema = z.object({

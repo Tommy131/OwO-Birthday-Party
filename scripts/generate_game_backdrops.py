@@ -229,7 +229,7 @@ def build_undercover_lounge() -> None:
     encode_webp(out, BG_DIR / "undercover-lounge.webp")
 
 
-def build_missions_party() -> None:
+def build_party_room() -> None:
     rng = np.random.default_rng(303)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     xn = xx / W
@@ -281,7 +281,7 @@ def build_missions_party() -> None:
     canvas[:, :, 2] += warm_floor * 38.0
 
     out = add_film_grain_and_vignette(canvas, yy, xx, rng, strength=0.30)
-    encode_webp(out, BG_DIR / "missions-party.webp")
+    encode_webp(out, BG_DIR / "party-room.webp")
 
 
 def build_trivia_stage() -> None:
@@ -345,9 +345,9 @@ def main() -> None:
     print(f"Generating remaining 4 realistic 16:9 game backdrops in {BG_DIR} ...")
     build_werewolf_day()
     build_undercover_lounge()
-    build_missions_party()
+    build_party_room()
     build_trivia_stage()
-    for name in ("werewolf-night.webp", "werewolf-day.webp", "undercover-lounge.webp", "missions-party.webp", "trivia-stage.webp"):
+    for name in ("werewolf-night.webp", "werewolf-day.webp", "undercover-lounge.webp", "party-room.webp", "trivia-stage.webp"):
         p = BG_DIR / name
         size = os.path.getsize(p) if p.exists() else 0
         print(f" - {name}: {size} bytes")

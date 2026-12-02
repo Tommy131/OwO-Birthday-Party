@@ -173,7 +173,6 @@ export function ArtworksPage({ locale, roomCode, bus, onBackToGames }: ArtworksP
         wishOriginal: wish.slice(0, 500),
         naturalWidth: DRAWING_VIRTUAL_WIDTH,
         naturalHeight: DRAWING_VIRTUAL_HEIGHT,
-        participantUserIds: [],
       });
       if (res.ok) {
         setPostedIds((prev) => ({ ...prev, [item.id]: true }));

@@ -13,18 +13,13 @@ import {
   PlayerLimits,
 } from "../../../../src/domain/gameViews.js";
 import type {
-  MissionCardItem,
   SupportedLocale,
   TriviaQuestionItem,
 } from "../../../../src/domain/types.js";
 import {
-  advanceMissions,
   advanceTrivia,
-  applyMissionsAction,
   applyTriviaAction,
-  createMissions,
   createTrivia,
-  type MissionsState,
   type TriviaState,
 } from "./casual.js";
 import { pickRandom, type EngineEnv, type EngineResult } from "./common.js";
@@ -87,13 +82,11 @@ export type EngineState =
   | DrawGuessState
   | DrawChainState
   | CoDrawState
-  | MissionsState
   | TriviaState;
 
 export interface GameContent {
   werewolfPresets: WerewolfPreset[];
   wordPairs: WordPair[];
-  missions: MissionCardItem[];
   trivia: TriviaQuestionItem[];
   drawGuessWords: DrawGuessWordItem[];
   coDrawThemes: CoDrawThemeItem[];
@@ -190,21 +183,16 @@ export function takeSeat(
   return { ok: true, session: withSeats(session, [...session.seats, player]) };
 }
 
-/** Late arrivals may still pick up missions; every other game locks its seats at the start. */
+/** Seats lock when the match starts. */
 function seatsAreOpen(session: GameSession): boolean {
-  return (
-    session.stage === "lobby" || (session.stage === "playing" && session.kind === "missions")
-  );
+  return session.stage === "lobby";
 }
 
 function withSeats(
   session: GameSession,
   players: ReadonlyArray<{ userId: string; name: string }>
 ): GameSession {
-  const seats = renumber(players);
-  const engine =
-    session.engine?.kind === "missions" ? { ...session.engine, players: seats } : session.engine;
-  return { ...session, seats, engine };
+  return { ...session, seats: renumber(players) };
 }
 
 export function leaveSeat(session: GameSession, userId: string): SessionResult {
@@ -247,9 +235,6 @@ export function startSession(
   } else if (kind === "co_draw") {
     if (content.coDrawThemes.length === 0) return { ok: false, reason: "contentMissing" };
     engine = createCoDraw(seats, content.coDrawThemes, env, session.options.speechSeconds);
-  } else if (kind === "missions") {
-    if (content.missions.length === 0) return { ok: false, reason: "contentMissing" };
-    engine = createMissions(seats, content.missions);
   } else {
     if (content.trivia.length === 0) return { ok: false, reason: "contentMissing" };
     engine = createTrivia(seats, content.trivia);
@@ -299,8 +284,6 @@ export function applyEngineAction(
       return applyDrawChainAction(engine, actorId, action, env);
     case "co_draw":
       return applyCoDrawAction(engine, actorId, action);
-    case "missions":
-      return applyMissionsAction(engine, actorId, action, env.now);
     case "trivia":
       return applyTriviaAction(engine, actorId, action);
   }
@@ -309,7 +292,6 @@ export function applyEngineAction(
 /**
  * The players the match is waiting for right now. A phase that waits on somebody who has left
  * (closed the browser, lost the connection) would never end, so the server skips them.
- * Missions never block: they have no phase that waits for a particular player.
  */
 export function awaitedPlayers(engine: EngineState): string[] {
   switch (engine.kind) {
@@ -348,7 +330,6 @@ export function awaitedPlayers(engine: EngineState): string[] {
         .filter((p) => engine.answers[p.userId]?.[question.id] === undefined)
         .map((p) => p.userId);
     }
-    case "missions":
     case "co_draw":
       return [];
     case "draw_guess": {
@@ -400,8 +381,6 @@ export function advanceEngine(engine: EngineState, env: EngineEnv): EngineState 
       return advanceDrawChain(engine, env);
     case "co_draw":
       return advanceCoDraw(engine);
-    case "missions":
-      return advanceMissions(engine, env);
     case "trivia":
       return advanceTrivia(engine, env);
   }

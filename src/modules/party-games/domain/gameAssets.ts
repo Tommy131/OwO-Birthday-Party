@@ -8,7 +8,7 @@ export type GameBackdropId =
   | "draw_guess_studio"
   | "draw_chain_studio"
   | "co_draw_studio"
-  | "missions_party"
+  | "party_room"
   | "trivia_stage";
 
 export type GameBgmTrackId =
@@ -17,8 +17,7 @@ export type GameBgmTrackId =
   | "werewolf_day"
   | "undercover"
   | "undercover_vote"
-  | "party_upbeat"
-  | "missions_party";
+  | "party_upbeat";
 
 export type GameSfxId =
   | "night_fall"
@@ -29,9 +28,6 @@ export type GameSfxId =
   | "card_flip"
   | "clue_turn"
   | "spy_reveal"
-  | "mission_join"
-  | "mission_complete"
-  | "countdown_go"
   | "victory"
   | "suspense"
   | "award_chime"
@@ -45,19 +41,6 @@ export interface RoleVisualMeta {
 }
 
 export const GAME_CARD_BACK_URL = "/assets/games/roles/card-back.webp";
-export const MISSIONS_ASSETS = {
-  photoGoal: "/assets/games/missions/photo-goal.svg",
-  messageGoal: "/assets/games/missions/message-goal.svg",
-  wordGoal: "/assets/games/missions/message-goal.svg",
-  countdownGoal: "/assets/games/missions/photo-goal.svg",
-};
-
-export function missionAssetForId(id: string): string {
-  if (id.includes("photo")) return MISSIONS_ASSETS.photoGoal;
-  if (id.includes("message")) return MISSIONS_ASSETS.messageGoal;
-  if (id.includes("word")) return MISSIONS_ASSETS.wordGoal;
-  return MISSIONS_ASSETS.countdownGoal;
-}
 export const UNDERCOVER_CARD_BACK_URL = "/assets/games/roles/undercover-card-back.webp";
 export const UNDERCOVER_WORD_CARD_URL = "/assets/games/roles/undercover-word-card.webp";
 
@@ -122,7 +105,7 @@ export const GAME_BACKGROUNDS: Record<GameBackdropId, string> = {
   draw_guess_studio: "/assets/games/backgrounds/draw-guess-studio.webp",
   draw_chain_studio: "/assets/games/backgrounds/draw-chain-studio.webp",
   co_draw_studio: "/assets/games/backgrounds/co-draw-studio.webp",
-  missions_party: "/assets/games/backgrounds/missions-party.webp",
+  party_room: "/assets/games/backgrounds/party-room.webp",
   trivia_stage: "/assets/games/backgrounds/trivia-stage.webp",
 };
 
@@ -151,10 +134,6 @@ export const GAME_BGM_TRACKS: Record<GameBgmTrackId, { url: string; titleKey: st
     url: "/assets/games/audio/bgm-party-upbeat.mp3",
     titleKey: "games.track.partyUpbeat",
   },
-  missions_party: {
-    url: "/assets/games/audio/bgm-missions-party.mp3",
-    titleKey: "games.track.missionsParty",
-  },
 };
 
 export const GAME_SFX_CLIPS: Record<GameSfxId, string> = {
@@ -166,9 +145,6 @@ export const GAME_SFX_CLIPS: Record<GameSfxId, string> = {
   card_flip: "/assets/games/audio/sfx-card-flip.mp3",
   clue_turn: "/assets/games/audio/sfx-clue-turn.mp3",
   spy_reveal: "/assets/games/audio/sfx-spy-reveal.mp3",
-  mission_join: "/assets/games/audio/sfx-mission-join.wav",
-  mission_complete: "/assets/games/audio/sfx-mission-complete.wav",
-  countdown_go: "/assets/games/audio/sfx-countdown-go.wav",
   victory: "/assets/games/audio/sfx-victory.mp3",
   suspense: "/assets/games/audio/sfx-reveal-suspense.wav",
   award_chime: "/assets/games/audio/sfx-award-chime.wav",
@@ -203,7 +179,7 @@ export function resolveBackdropForState(
   if (activeGame === "trivia") {
     return "trivia_stage";
   }
-  return "missions_party";
+  return "party_room";
 }
 
 export function resolveBgmForState(
@@ -225,7 +201,7 @@ export function resolveBgmForState(
     }
     return "undercover";
   }
-  return activeGame === "missions" ? "missions_party" : "party_upbeat";
+  return "party_upbeat";
 }
 
 export function resolvePhaseSfx(
@@ -250,7 +226,7 @@ export function resolvePhaseSfx(
   }
   // The chain reveal and the award show bring their own sounds.
   if (activeGame === "draw_guess") {
-    return nextPhase === "round_reveal" ? "mission_complete" : null;
+    return nextPhase === "round_reveal" ? "award_chime" : null;
   }
   if (activeGame === "draw_chain") {
     return null;
@@ -258,9 +234,6 @@ export function resolvePhaseSfx(
   if (activeGame === "co_draw") {
     if (nextPhase === "game_over") return "victory";
     return null;
-  }
-  if (activeGame === "missions" && nextPhase === "game_over") {
-    return "victory";
   }
   if (nextPhase === "game_over") {
     return "victory";
