@@ -4,7 +4,8 @@ import type { DrawChainView, GameAction } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { DrawingCanvas } from "./DrawingCanvas";
-import { chainText, ChainPages, GalleryVote } from "./DrawShared";
+import { ChainStory } from "./ChainStory";
+import { chainText, GalleryVote } from "./DrawShared";
 import { DrawSummary } from "./DrawSummary";
 import { useAutoSubmitText } from "./useAutoSubmitText";
 import { NO_STROKES, useLiveStrokes } from "./useLiveStrokes";
@@ -94,7 +95,7 @@ export function DrawChainBoard({
             <span className="party-badge party-mono">
               {t("games.drawChain.bookOwner", { name: activeBook.ownerName })}
             </span>
-            <ChainPages
+            <ChainStory
               locale={locale}
               play={play}
               bookIndex={activeBook.bookIndex}

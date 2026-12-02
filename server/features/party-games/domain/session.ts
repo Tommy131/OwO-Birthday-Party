@@ -40,6 +40,7 @@ import {
   advanceDrawChain,
   applyDrawChainAction,
   createDrawChain,
+  pageToJudge,
   upgradeDrawChain,
   type DrawChainState,
 } from "./drawChain.js";
@@ -363,6 +364,13 @@ export function awaitedPlayers(engine: EngineState): string[] {
         .filter((id) => id !== drawer && !engine.solvers.some((s) => s.userId === id));
     }
     case "draw_chain": {
+      if (engine.phase === "reveal") {
+        const key = pageToJudge(engine);
+        if (!key || engine.judgeClosed) return [];
+        return engine.players
+          .map((p) => p.userId)
+          .filter((id) => engine.judgeVotes[key]?.[id] === undefined);
+      }
       if (engine.phase === "gallery_vote") {
         return galleryVoters(engine.gallery, engine.players).filter((id) => !engine.votes[id]);
       }

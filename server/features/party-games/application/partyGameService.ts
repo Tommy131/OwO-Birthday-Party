@@ -183,7 +183,6 @@ export class PartyGameService {
         userId: options.audience ? null : user.id,
         godView: sessionCanGodView && Boolean(options.godView),
         canUseGodView: sessionCanGodView,
-        isHost: !options.audience && user.role === "host",
       });
     });
 
@@ -466,10 +465,7 @@ export class PartyGameService {
     if (engine.kind !== "missions" && engine.step !== seq) {
       return gameError("staleAction", 409);
     }
-    const result = applyEngineAction(engine, user.id, action, {
-      ...this.createEnv(),
-      actorIsHost: user.role === "host",
-    });
+    const result = applyEngineAction(engine, user.id, action, this.createEnv());
     if (!result.ok) {
       return gameError(result.reason, ACTION_STATUS[result.reason]);
     }
@@ -573,6 +569,10 @@ export class PartyGameService {
     }
     if (engine.step !== seq) {
       return gameError("staleAction", 409);
+    }
+    // The chain reveal paces itself, so no page can be flipped past an open vote.
+    if (engine.kind === "draw_chain" && engine.phase === "reveal") {
+      return gameError("tooEarly", 409);
     }
     const next = advanceEngine(engine, this.createEnv());
     this.commitEngine(room.id, room.code, session, withEngine(session, next));

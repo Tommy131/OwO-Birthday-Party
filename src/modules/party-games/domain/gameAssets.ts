@@ -32,7 +32,10 @@ export type GameSfxId =
   | "mission_join"
   | "mission_complete"
   | "countdown_go"
-  | "victory";
+  | "victory"
+  | "suspense"
+  | "award_chime"
+  | "award_fanfare";
 
 export interface RoleVisualMeta {
   imageUrl: string;
@@ -167,6 +170,9 @@ export const GAME_SFX_CLIPS: Record<GameSfxId, string> = {
   mission_complete: "/assets/games/audio/sfx-mission-complete.wav",
   countdown_go: "/assets/games/audio/sfx-countdown-go.wav",
   victory: "/assets/games/audio/sfx-victory.mp3",
+  suspense: "/assets/games/audio/sfx-reveal-suspense.wav",
+  award_chime: "/assets/games/audio/sfx-award-chime.wav",
+  award_fanfare: "/assets/games/audio/sfx-award-fanfare.wav",
 };
 
 export function resolveBackdropForState(
@@ -242,14 +248,11 @@ export function resolvePhaseSfx(
         return null;
     }
   }
+  // The chain reveal and the award show bring their own sounds.
   if (activeGame === "draw_guess") {
-    if (nextPhase === "round_reveal") return "mission_complete";
-    if (nextPhase === "game_over") return "victory";
-    return null;
+    return nextPhase === "round_reveal" ? "mission_complete" : null;
   }
   if (activeGame === "draw_chain") {
-    if (nextPhase === "reveal") return "card_flip";
-    if (nextPhase === "game_over") return "victory";
     return null;
   }
   if (activeGame === "co_draw") {

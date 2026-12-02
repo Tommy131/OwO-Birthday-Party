@@ -13,8 +13,6 @@ export interface EngineEnv {
   now: number;
   /** Shortest speaking turn in ms; tests lower it, normally ten seconds. */
   minSpeechMs?: number | undefined;
-  /** The acting player runs the party, whether or not they have a seat. */
-  actorIsHost?: boolean | undefined;
 }
 
 export type ActionError =

@@ -13,7 +13,6 @@ import type { GameSessionApi } from "@modules/party-games/useGameSession";
 import { MissionsBoard, TriviaBoard } from "./CasualBoards";
 import { CoDrawBoard } from "./CoDrawBoard";
 import { DrawChainBoard } from "./DrawChainBoard";
-import { chainNextKey } from "./DrawShared";
 import { DrawGameTable } from "./DrawGameTable";
 import { DrawGuessBoard } from "./DrawGuessBoard";
 import { GameEffectLayer } from "./GameEffectLayer";
@@ -111,16 +110,15 @@ export function MatchPanel({
     void session.generateReport(game.gameId, locale);
   }, [game.gameId, game.stage, reportable, game.reports, locale, session]);
 
-  // The quiz (and Draw Chain reveal) is host-paced, so its next step needs no second tap.
+  // The quiz is host-paced, so its next step needs no second tap.
+  // The Draw Chain reveal runs by itself and offers no skip.
+  const selfPaced = play?.kind === "draw_chain" && play.phase === "reveal";
   const advanceLabel = () => {
     if (play?.kind === "trivia") {
       if (play.phase === "question") return "games.revealBtn";
       return play.questionNumber >= play.questionCount
         ? "games.showResultsBtn"
         : "games.nextBtn";
-    }
-    if (play?.kind === "draw_chain" && play.phase === "reveal") {
-      return chainNextKey(play);
     }
     if (play && "phase" in play && play.phase === "gallery_vote") {
       return "games.vote.closeBtn";
@@ -158,15 +156,13 @@ export function MatchPanel({
   const controls = (
     <>
       {tools}
-      {canControl && game.stage === "playing" ? (
+      {canControl && game.stage === "playing" && !selfPaced ? (
         <button
           type="button"
           className="party-btn"
           disabled={session.busy}
           onClick={() =>
-            game.kind === "trivia" || (play?.kind === "draw_chain" && play.phase === "reveal")
-              ? void session.advance(game.gameId)
-              : setPending("advance")
+            game.kind === "trivia" ? void session.advance(game.gameId) : setPending("advance")
           }
         >
           {t(advanceLabel())}
@@ -342,14 +338,7 @@ export function MatchPanel({
               ? (action) => void session.act(game.gameId, action)
               : undefined
           }
-          onAdvance={
-            game.stage === "playing"
-              ? () =>
-                  play?.kind === "draw_chain" && play.phase === "reveal"
-                    ? void session.advance(game.gameId)
-                    : setPending("advance")
-              : undefined
-          }
+          onAdvance={game.stage === "playing" ? () => setPending("advance") : undefined}
           onOpenArtworks={onOpenArtworks}
           onPlayAgain={() =>
             onOpenPlayAgain
@@ -386,16 +375,12 @@ export function MatchPanel({
               </div>
               {canControl ? (
                 <div className="gt-menu__section gt-menu__section--host">
-                  {game.stage === "playing" ? (
+                  {game.stage === "playing" && !selfPaced ? (
                     <button
                       type="button"
                       className="party-btn"
                       disabled={session.busy}
-                      onClick={() =>
-                        play?.kind === "draw_chain" && play.phase === "reveal"
-                          ? void session.advance(game.gameId)
-                          : setPending("advance")
-                      }
+                      onClick={() => setPending("advance")}
                     >
                       {t(advanceLabel())}
                     </button>

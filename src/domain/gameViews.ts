@@ -437,12 +437,20 @@ export interface DrawChainView {
   totalBooks: number;
   /** Earlier books in full; the current one up to the page being shown. */
   revealedBooks: DrawChainBookView[];
-  /** The current book has more pages to turn. */
-  morePages: boolean;
-  /** `bookIndex:step` → was that guess right? */
+  /** The page of the current book being shown. */
+  revealEntryIndex: number;
+  /** `bookIndex:step` → the majority's answer; absent for a tie. */
   verdicts: Record<string, boolean>;
-  /** The page on show is a guess, and this viewer may judge it. */
-  canJudge: boolean;
+  /** `bookIndex:step` → how the closed votes went. */
+  tallies: Record<string, { yes: number; no: number }>;
+  /** Set while the page on show is a guess. */
+  judging: {
+    key: string;
+    open: boolean;
+    canVote: boolean;
+    myVote: boolean | null;
+    progress: { submitted: number; total: number };
+  } | null;
   gallery: GalleryVoteView | null;
   awards: DrawAwards | null;
   players: GameSeat[];

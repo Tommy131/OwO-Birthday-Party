@@ -7,9 +7,8 @@ import { createPortal } from "react-dom";
 import type { DrawChainView, DrawGuessView, HeadlineAward } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
-import { useGameAudioControls } from "@core/audio/gameAudioChannel";
-import { GameAudioEngine } from "../audio/gameAudioEngine";
 import { DrawingCanvas } from "./DrawingCanvas";
+import { useSfx } from "./useSfx";
 
 export const SLIDE_MS = 4200;
 const CONFETTI = 40;
@@ -57,9 +56,7 @@ export function AwardsCeremony({
   const last = step >= slides.length - 1;
   const slide = slides[Math.min(step, slides.length - 1)]!;
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const engineRef = useRef<GameAudioEngine | null>(null);
-  const audio = useGameAudioControls();
-  const sound = Boolean(audio && audio.sfxEnabled && !audio.muted);
+  const playSfx = useSfx();
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -83,10 +80,8 @@ export function AwardsCeremony({
   }, [step, last]);
 
   useEffect(() => {
-    if (!sound || step === 0) return;
-    engineRef.current ??= new GameAudioEngine();
-    engineRef.current.playSfx(slides[step]?.kind === "headline" ? "victory" : "card_flip");
-  }, [step, slides, sound]);
+    playSfx(slides[step]?.kind === "title" ? "award_chime" : "award_fanfare");
+  }, [step, slides, playSfx]);
 
   let body;
   if (slide.kind === "intro") {

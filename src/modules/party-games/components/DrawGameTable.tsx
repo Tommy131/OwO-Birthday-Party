@@ -25,14 +25,13 @@ import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { DrawingCanvas } from "./DrawingCanvas";
 import { PlayerAvatar } from "./PlayerAvatar";
 import {
-  chainNextKey,
   chainText,
-  ChainPages,
   GalleryVote,
   GuessFeed,
   WordChoices,
   WordShape,
 } from "./DrawShared";
+import { ChainStory } from "./ChainStory";
 import { DrawSummary } from "./DrawSummary";
 import { useAutoSubmitText } from "./useAutoSubmitText";
 import { NO_STROKES, useLiveStrokes } from "./useLiveStrokes";
@@ -387,7 +386,7 @@ export function DrawGameTable({
                             {t("games.drawChain.bookOwner", { name: activeBook.ownerName })}
                           </span>
                         </div>
-                        <ChainPages
+                        <ChainStory
                           locale={locale}
                           play={drawChain}
                           bookIndex={activeBook.bookIndex}
@@ -559,15 +558,6 @@ export function DrawGameTable({
           >
             {t("games.drawChain.submitDrawingBtn")}
           </button>
-        ) : drawChain?.phase === "reveal" && canControl && onAdvance ? (
-          <button
-            type="button"
-            className="party-btn party-btn--primary dgt-full-btn"
-            disabled={busy}
-            onClick={onAdvance}
-          >
-            {t(chainNextKey(drawChain))}
-          </button>
         ) : coDraw?.phase === "creating" && canControl && onAdvance ? (
           <button
             type="button"
@@ -619,6 +609,8 @@ export function DrawGameTable({
                 ? t("games.guide.co_draw.creating")
                 : play.phase === "gallery_vote"
                   ? t("games.guide.gallery_vote")
+                  : drawChain?.phase === "reveal"
+                    ? t("games.guide.draw_chain.reveal")
                 : drawGuess?.solvers.some((s) => s.userId === userId)
                   ? t("games.guide.draw_guess.solved")
                 : t("games.guide.waitOthers")}

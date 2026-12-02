@@ -5,7 +5,7 @@ import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { AwardsCeremony } from "./AwardsCeremony";
 import { Leaderboard } from "./CasualBoards";
-import { ChainPages } from "./DrawShared";
+import { ChainStory } from "./ChainStory";
 import { DrawingCanvas } from "./DrawingCanvas";
 
 /** The show runs once per match and device; a reload goes straight to the summary. */
@@ -160,7 +160,7 @@ export function DrawSummary({
                 })}{" "}
                 · {book.ownerName}
               </h3>
-              <ChainPages
+              <ChainStory
                 locale={locale}
                 play={play}
                 bookIndex={book.bookIndex}

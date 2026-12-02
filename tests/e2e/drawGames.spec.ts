@@ -112,3 +112,62 @@ test.describe("Draw & Guess", () => {
     expect(box.y + box.height).toBeLessThanOrEqual(1080);
   });
 });
+
+test.describe("Draw Chain reveal", () => {
+  test("pages turn by themselves and everybody judges the guess quoted under its drawing", async ({
+    app,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    const players = app.party.guests.slice(0, 3);
+    const code = await app.party.openRoom(players);
+    const url = `/api/rooms/${code}/game`;
+    await app.party.call(app.party.host, "POST", `${url}/lobby`, { kind: "draw_chain" });
+    for (const user of players) await app.party.call(user, "POST", `${url}/seat`);
+    await app.party.call(app.party.host, "POST", `${url}/start`);
+    const view = async (user = players[0]!) =>
+      (await app.party.call(user, "GET", url)).json().data.game;
+    const act = async (user: (typeof players)[number], action: object) => {
+      const game = await view(user);
+      await app.party.call(user, "POST", `${url}/actions`, { seq: game.seq, action });
+    };
+    const stroke = {
+      id: "s1",
+      color: "#C2185B",
+      width: 0.02,
+      points: [
+        { x: 0.2, y: 0.2 },
+        { x: 0.8, y: 0.7 },
+      ],
+    };
+    for (const user of players) {
+      await act(user, { type: "draw_chain_submit_text", text: `A cake for ${user.name}` });
+    }
+    for (const user of players) {
+      await act(user, { type: "draw_chain_submit_drawing", strokes: [stroke] });
+    }
+    for (const user of players) {
+      await act(user, { type: "draw_chain_submit_text", text: "Looks like a rocket" });
+    }
+
+    const page = await app.openAs(players[0]!, { path: "/games" });
+    await expect(page.locator(".chain-msg__bubble").first()).toBeVisible();
+    // No tap needed: the drawing and then the guess arrive on their own.
+    const judge = page.getByRole("button", { name: "Got it right" });
+    await expect(judge).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".chain-quote .drawing-canvas")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Turn the page|Reveal next/ })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("judge.png") });
+    const scan = await new AxeBuilder({ page }).include(".chain-story").analyze();
+    expect(scan.violations).toEqual([]);
+
+    await judge.click();
+    await expect(page.getByText("Voted: 1 / 3")).toBeVisible();
+    expect((await view()).play.revealEntryIndex).toBe(2);
+    await act(players[1]!, { type: "draw_chain_judge", matched: false });
+    await act(players[2]!, { type: "draw_chain_judge", matched: false });
+    await expect(page.getByText("Right 1 · Off 2")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("verdict.png") });
+    await expect.poll(async () => (await view()).play.revealBookIndex, { timeout: 15_000 }).toBe(1);
+    expect(app.errors).toEqual([]);
+  });
+});

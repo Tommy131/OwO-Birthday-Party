@@ -39,8 +39,6 @@ export interface Viewer {
   userId: string | null;
   /** Referee view; the caller guarantees the viewer is an unseated host. */
   godView: boolean;
-  /** Runs the party: may stand in where a player is missing. */
-  isHost?: boolean;
   /** Whether this viewer may toggle referee view for this specific match. */
   canUseGodView?: boolean;
 }
@@ -458,6 +456,18 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
         ? state.books
         : [];
   const page = pageToJudge(state);
+  const answers = page ? (state.judgeVotes[page] ?? {}) : {};
+  const myAnswer = viewer.userId ? answers[viewer.userId] : undefined;
+  const seated = state.players.some((p) => p.userId === viewer.userId);
+  // Counts are only told once a page's vote has closed.
+  const tallies = Object.fromEntries(
+    Object.entries(state.judgeVotes)
+      .filter(([key]) => key !== page || state.judgeClosed)
+      .map(([key, votes]) => {
+        const yes = Object.values(votes).filter(Boolean).length;
+        return [key, { yes, no: Object.keys(votes).length - yes }];
+      })
+  );
 
   return {
     kind: "draw_chain",
@@ -469,11 +479,18 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
     revealBookIndex: state.revealBookIndex,
     totalBooks: state.books.length,
     revealedBooks,
-    morePages:
-      state.phase === "reveal" && state.revealEntryIndex + 1 < (current?.entries.length ?? 0),
+    revealEntryIndex: state.revealEntryIndex,
     verdicts: state.verdicts,
-    canJudge:
-      page !== null && (viewer.userId === page.bookOwnerId || Boolean(viewer.isHost)),
+    tallies,
+    judging: page
+      ? {
+          key: page,
+          open: !state.judgeClosed,
+          canVote: !state.judgeClosed && seated,
+          myVote: myAnswer ?? null,
+          progress: { submitted: Object.keys(answers).length, total: state.players.length },
+        }
+      : null,
     players: state.players,
     gallery: projectGallery(state.gallery, state.votes, state, viewer),
     awards: state.phase === "game_over" ? drawChainAwards(state) : null,

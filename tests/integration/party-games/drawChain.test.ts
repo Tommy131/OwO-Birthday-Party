@@ -12,7 +12,7 @@ describe("Draw Chain + Artworks API integration", () => {
   });
 
   it("runs a full 3-player Draw Chain match and archives all drawings into the room gallery", async () => {
-    const now = 1_000_000;
+    let now = 1_000_000;
     party = await createTestParty({
       guests: 3,
       deps: {
@@ -105,20 +105,27 @@ describe("Draw Chain + Artworks API integration", () => {
       expect(res.statusCode).toBe(200);
     }
 
-    // Host turns every page of the reveal, then closes the gallery vote.
-    for (let i = 0; i < 10; i += 1) {
-      const g = await party.call(
-        party.host,
-        "GET",
-        `/api/rooms/${roomCode}/game?audience=1&gameId=${gameId}`
-      );
-      const game = (g.json().data as GameEnvelope).game!;
-      expect((game.play as DrawChainView).phase).toBe(i < 9 ? "reveal" : "gallery_vote");
-      const adv = await party.call(party.host, "POST", `/api/rooms/${roomCode}/game/advance`, {
-        seq: game.seq,
-      });
-      expect(adv.statusCode).toBe(200);
+    // The reveal needs no host: pages turn as their time runs out.
+    const stage = async () => {
+      const g = await party!.call(alice, "GET", `/api/rooms/${roomCode}/game?gameId=${gameId}`);
+      return (g.json().data as GameEnvelope).game!;
+    };
+    const first = await stage();
+    const skipped = await party.call(party.host, "POST", `/api/rooms/${roomCode}/game/advance`, {
+      seq: first.seq,
+    });
+    expect(skipped.statusCode).toBe(409);
+
+    for (let i = 0; i < 40 && (await stage()).play!.kind === "draw_chain"; i += 1) {
+      if (((await stage()).play as DrawChainView).phase !== "reveal") break;
+      now += 60_000;
+      party.built.partyGameService.sweep();
     }
+    const voting = await stage();
+    expect((voting.play as DrawChainView).phase).toBe("gallery_vote");
+    await party.call(party.host, "POST", `/api/rooms/${roomCode}/game/advance`, {
+      seq: voting.seq,
+    });
 
     const finalRes = await party.call(
       alice,

@@ -1,7 +1,5 @@
 /** Pieces of the drawing games that the phone table, the page and the TV all show. */
 import type {
-  DrawChainEntry,
-  DrawChainView,
   DrawGuessView,
   GalleryVoteView,
   GameAction,
@@ -156,83 +154,4 @@ export function chainText(
   localized: LocalizedTextMap | null | undefined
 ): string {
   return localized ? defaultLocalizer.pick(localized, locale) : (text ?? "");
-}
-
-/** The pages of one chain book, with the owner's verdict on the guesses. */
-export function ChainPages({
-  locale,
-  play,
-  bookIndex,
-  entries,
-  busy = false,
-  onAct,
-}: {
-  locale: SupportedLocale;
-  play: DrawChainView;
-  bookIndex: number;
-  entries: DrawChainEntry[];
-  busy?: boolean;
-  onAct?: Act;
-}) {
-  const t = translator(locale);
-  const revealing = play.phase === "reveal" && play.revealBookIndex === bookIndex;
-  return (
-    <ol className="draw-chain-timeline">
-      {entries.map((entry, index) => {
-        const verdict = play.verdicts[`${bookIndex}:${entry.step}`];
-        const judging = revealing && play.canJudge && index === entries.length - 1;
-        return (
-          <li key={`${bookIndex}-${entry.step}`} className="draw-chain-entry">
-            <div className="party-row party-row--between">
-              <span className="party-badge party-mono">
-                {t("games.drawChain.stepTag", { step: entry.step })}
-              </span>
-              <strong>{entry.authorName}</strong>
-            </div>
-            {entry.kind === "text" ? (
-              <p className="draw-chain-entry__text">
-                {chainText(locale, entry.text, entry.localized)}
-              </p>
-            ) : (
-              <DrawingCanvas
-                locale={locale}
-                strokes={entry.strokes}
-                editable={false}
-                compact
-                ariaLabel={t("games.drawGuess.canvasAria", { name: entry.authorName })}
-              />
-            )}
-            {verdict !== undefined ? (
-              <span className={`party-badge ${verdict ? "party-badge--ok" : "party-badge--warn"}`}>
-                {t(verdict ? "games.drawChain.matched" : "games.drawChain.derailed")}
-              </span>
-            ) : null}
-            {judging ? (
-              <div className="party-row" role="group" aria-label={t("games.drawChain.judgeLabel")}>
-                {[true, false].map((matched) => (
-                  <button
-                    key={String(matched)}
-                    type="button"
-                    className={`party-btn ${verdict === matched ? "party-btn--primary" : ""}`}
-                    aria-pressed={verdict === matched}
-                    disabled={busy || !onAct}
-                    onClick={() => onAct?.({ type: "draw_chain_judge", matched })}
-                  >
-                    {t(matched ? "games.drawChain.matched" : "games.drawChain.derailed")}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-export function chainNextKey(play: DrawChainView): string {
-  if (play.morePages) return "games.drawChain.nextPageBtn";
-  return play.revealBookIndex + 1 >= play.totalBooks
-    ? "games.drawChain.finishRevealBtn"
-    : "games.drawChain.nextBookBtn";
 }

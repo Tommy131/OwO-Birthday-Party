@@ -27,6 +27,14 @@ import {
 
 const MAX_CHAIN_STEPS = 8;
 
+/** The reveal runs by itself; every page first keeps the room guessing for a moment. */
+export const REVEAL_SUSPENSE_MS = 2_500;
+export const REVEAL_PROMPT_MS = 4_000;
+export const REVEAL_DRAWING_MS = 6_000;
+/** How long everybody has to say whether a guess was right; silence is an abstention. */
+export const JUDGE_VOTE_MS = 20_000;
+export const JUDGE_RESULT_MS = 4_000;
+
 export interface DrawChainState {
   kind: "draw_chain";
   step: number;
@@ -42,7 +50,11 @@ export interface DrawChainState {
   revealBookIndex: number;
   /** The reveal turns one page at a time. */
   revealEntryIndex: number;
-  /** `bookIndex:step` → did this guess get it right? Decided during the reveal. */
+  /** `bookIndex:step` → userId → did this guess get it right? */
+  judgeVotes: Record<string, Record<string, boolean>>;
+  /** The vote on the guess currently on show has closed. */
+  judgeClosed: boolean;
+  /** The majority's answer; a tie or no vote at all decides nothing. */
   verdicts: Record<string, boolean>;
   gallery: GalleryEntry[];
   votes: GalleryVotes;
@@ -91,6 +103,8 @@ export function createDrawChain(
     draftDrawings: {},
     revealBookIndex: 0,
     revealEntryIndex: 0,
+    judgeVotes: {},
+    judgeClosed: false,
     verdicts: {},
     gallery: [],
     votes: {},
@@ -170,8 +184,8 @@ function finalizeStep(state: DrawChainState, env: EngineEnv): DrawChainState {
       draftDrawings: {},
       revealBookIndex: 0,
       revealEntryIndex: 0,
-      autoAdvanceAt: null,
-      timerEndsAt: null,
+      judgeClosed: false,
+      ...pageTimer(books, 0, 0, env.now),
     };
   }
 
@@ -192,13 +206,42 @@ function finalizeStep(state: DrawChainState, env: EngineEnv): DrawChainState {
   };
 }
 
-/** The guess shown last in the reveal, if that page is a guess somebody can judge. */
-export function pageToJudge(state: DrawChainState): { key: string; bookOwnerId: string } | null {
+/** The page on show, if it is a guess the room has to judge. */
+export function pageToJudge(state: DrawChainState): string | null {
   if (state.phase !== "reveal") return null;
   const book = state.books[state.revealBookIndex];
   const entry = book?.entries[state.revealEntryIndex];
   if (!book || !entry || entry.kind !== "text" || entry.step === 1) return null;
-  return { key: `${book.bookIndex}:${entry.step}`, bookOwnerId: book.ownerUserId };
+  return `${book.bookIndex}:${entry.step}`;
+}
+
+function pageTimer(
+  books: readonly DrawChainBookView[],
+  bookIndex: number,
+  entryIndex: number,
+  now: number
+): { autoAdvanceAt: number; timerEndsAt: number | null } {
+  const entry = books[bookIndex]?.entries[entryIndex];
+  const judged = entry?.kind === "text" && entry.step > 1;
+  const shown = entry?.kind === "drawing" ? REVEAL_DRAWING_MS : REVEAL_PROMPT_MS;
+  const until = now + REVEAL_SUSPENSE_MS + (judged ? JUDGE_VOTE_MS : shown);
+  // Only a vote has a deadline worth showing.
+  return { autoAdvanceAt: until, timerEndsAt: judged ? until : null };
+}
+
+/** Counts the room's answer and keeps it on screen for a moment. */
+function closeJudging(state: DrawChainState, key: string, env: EngineEnv): DrawChainState {
+  const answers = Object.values(state.judgeVotes[key] ?? {});
+  const yes = answers.filter(Boolean).length;
+  const no = answers.length - yes;
+  return {
+    ...state,
+    step: state.step + 1,
+    judgeClosed: true,
+    verdicts: yes === no ? state.verdicts : { ...state.verdicts, [key]: yes > no },
+    autoAdvanceAt: env.now + JUDGE_RESULT_MS,
+    timerEndsAt: null,
+  };
 }
 
 export function applyDrawChainAction(
@@ -207,19 +250,17 @@ export function applyDrawChainAction(
   action: GameAction,
   env: EngineEnv
 ): EngineResult<DrawChainState> {
-  // The book's owner knows what was meant; the host steps in if the owner cannot.
-  if (action.type === "draw_chain_judge") {
-    const page = pageToJudge(state);
-    if (!page) return reject("wrongPhase");
-    if (actorId !== page.bookOwnerId && !env.actorIsHost) return reject("notYourTurn");
-    return accept({
-      ...state,
-      verdicts: { ...state.verdicts, [page.key]: action.matched },
-    });
-  }
-
   if (!state.players.some((p) => p.userId === actorId)) {
     return reject("notPlayer");
+  }
+
+  if (action.type === "draw_chain_judge") {
+    const key = pageToJudge(state);
+    if (!key || state.judgeClosed) return reject("wrongPhase");
+    const answers = { ...state.judgeVotes[key], [actorId]: action.matched };
+    const next = { ...state, judgeVotes: { ...state.judgeVotes, [key]: answers } };
+    const everyone = next.players.every((p) => answers[p.userId] !== undefined);
+    return accept(everyone ? closeJudging(next, key, env) : next);
   }
 
   if (action.type === "gallery_vote") {
@@ -309,16 +350,21 @@ export function advanceDrawChain(state: DrawChainState, env: EngineEnv): DrawCha
     return finalizeStep(state, env);
   }
   if (state.phase === "reveal") {
+    const key = pageToJudge(state);
+    if (key && !state.judgeClosed) return closeJudging(state, key, env);
+
     const pages = state.books[state.revealBookIndex]?.entries.length ?? 0;
-    if (state.revealEntryIndex + 1 < pages) {
-      return { ...state, step: state.step + 1, revealEntryIndex: state.revealEntryIndex + 1 };
-    }
-    if (state.revealBookIndex + 1 < state.books.length) {
+    const sameBook = state.revealEntryIndex + 1 < pages;
+    if (sameBook || state.revealBookIndex + 1 < state.books.length) {
+      const bookIndex = sameBook ? state.revealBookIndex : state.revealBookIndex + 1;
+      const entryIndex = sameBook ? state.revealEntryIndex + 1 : 0;
       return {
         ...state,
         step: state.step + 1,
-        revealBookIndex: state.revealBookIndex + 1,
-        revealEntryIndex: 0,
+        revealBookIndex: bookIndex,
+        revealEntryIndex: entryIndex,
+        judgeClosed: false,
+        ...pageTimer(state.books, bookIndex, entryIndex, env.now),
       };
     }
     const gallery = galleryOf(state.books);
@@ -338,7 +384,10 @@ export function advanceDrawChain(state: DrawChainState, env: EngineEnv): DrawCha
 
 /** A chain stored by an older release lacks the reveal and vote records. */
 export function upgradeDrawChain(state: DrawChainState): DrawChainState {
-  if (state.verdicts) return state;
+  if (state.judgeVotes) return state;
+  // A reveal that was waiting for the host's tap starts moving by itself.
+  const resume = state.phase === "reveal" ? { autoAdvanceAt: 1 } : {};
+  if (state.verdicts) return { ...state, judgeVotes: {}, judgeClosed: false, ...resume };
   return {
     ...state,
     fallbackPrompts: (state.fallbackPrompts as unknown as string[]).map((text) => ({
@@ -349,8 +398,11 @@ export function upgradeDrawChain(state: DrawChainState): DrawChainState {
     })),
     // Books already on show stay open.
     revealEntryIndex: Math.max(0, (state.books[state.revealBookIndex]?.entries.length ?? 1) - 1),
+    judgeVotes: {},
+    judgeClosed: false,
     verdicts: {},
     gallery: [],
     votes: {},
+    ...resume,
   };
 }
