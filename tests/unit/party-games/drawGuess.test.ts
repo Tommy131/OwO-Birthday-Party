@@ -161,18 +161,20 @@ describe("Draw & Guess domain engine", () => {
     expect(state.phase).toBe("round_reveal");
     expect(state.history[1]?.solved).toBe(false);
 
-    // Round 3
-    state = advanceDrawGuess(state, makeEnv(88_000));
-    expect(state.round).toBe(3);
-    state = advanceDrawGuess(state, makeEnv(148_000));
-    state = advanceDrawGuess(state, makeEnv(156_000));
+    // Let the remaining rounds time out.
+    for (let now = 88_000; state.phase !== "game_over" && now < 2_000_000; now += 60_000) {
+      state = advanceDrawGuess(state, makeEnv(now));
+    }
     expect(state.phase).toBe("game_over");
     expect(state.teamScore).toBe(1);
-    expect(state.history).toHaveLength(3);
+    expect(state.history).toHaveLength(6);
   });
 
-  it("repeats drawers once for 2-player matches so each person draws twice", () => {
+  it("lets small groups draw twice and gives every seat of a full table a turn", () => {
     const state = createDrawGuess(SEATS.slice(0, 2), WORDS, makeEnv(), 45);
     expect(state.totalRounds).toBe(4);
+    expect(createDrawGuess(SEATS, WORDS, makeEnv(), 45).totalRounds).toBe(6);
+    const full = Array.from({ length: 15 }, (_, i) => ({ userId: `p${i}`, name: `P${i}`, seat: i + 1 }));
+    expect(createDrawGuess(full, WORDS, makeEnv(), 45).drawerOrder).toHaveLength(15);
   });
 });

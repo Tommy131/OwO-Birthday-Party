@@ -4119,6 +4119,10 @@ body {
   font-weight: var(--font-weight-bold);
 }
 
+.dgt-error {
+  margin: 0 0 6px;
+}
+
 .dgt-footer {
   flex-shrink: 0;
   padding: 6px 10px max(8px, env(safe-area-inset-bottom));

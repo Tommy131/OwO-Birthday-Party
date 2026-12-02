@@ -5,6 +5,7 @@ import {
   DRAWING_PALETTE,
   DRAWING_VIRTUAL_HEIGHT,
   DRAWING_VIRTUAL_WIDTH,
+  ERASER_COLOR,
   type CanvasOp,
   type DrawingPoint,
   type DrawingStroke,
@@ -254,7 +255,7 @@ export function DrawingCanvas({
   /** A colour is named, never read out as a hex code; the chosen one says so as well. */
   const swatchLabel = (swatch: string, selected: boolean): string => {
     const name =
-      swatch === "#FFFFFF"
+      swatch === ERASER_COLOR
         ? t("games.drawGuess.eraser")
         : t(`games.drawGuess.color.${swatch.slice(1).toUpperCase()}`);
     return selected ? `${name}, ${t("games.drawGuess.colorSelected")}` : name;
@@ -284,7 +285,7 @@ export function DrawingCanvas({
           aria-label={t("games.drawGuess.toolbarLabel")}
         >
           {DRAWING_PALETTE.map((swatch) => {
-            const isEraser = swatch === "#FFFFFF";
+            const isEraser = swatch === ERASER_COLOR;
             const selected = color === swatch;
             return (
               <button
@@ -337,7 +338,7 @@ export function DrawingCanvas({
         <div className="drawing-toolbar" role="toolbar" aria-label={t("games.drawGuess.toolbarLabel")}>
           <div className="drawing-toolbar__group" role="group" aria-label={t("games.drawGuess.colorsLabel")}>
             {DRAWING_PALETTE.map((swatch) => {
-              const isEraser = swatch === "#FFFFFF";
+              const isEraser = swatch === ERASER_COLOR;
               const selected = color === swatch;
               return (
                 <button

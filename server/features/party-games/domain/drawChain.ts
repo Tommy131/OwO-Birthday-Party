@@ -51,7 +51,7 @@ export function createDrawChain(
   roundSeconds: number
 ): DrawChainState {
   const players = shuffle(seats, env.rng);
-  const totalSteps = players.length === 2 ? 4 : Math.min(players.length, MAX_CHAIN_STEPS);
+  const totalSteps = Math.min(players.length, MAX_CHAIN_STEPS);
   const books: DrawChainBookView[] = players.map((seat, idx) => ({
     bookIndex: idx,
     ownerUserId: seat.userId,

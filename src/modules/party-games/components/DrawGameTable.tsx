@@ -4,12 +4,7 @@
  * outer scrolling.
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import {
-  applyCanvasOp,
-  CO_DRAW_MAX_STROKES,
-  type CanvasOp,
-  type DrawingStroke,
-} from "@domain/drawing";
+import { CO_DRAW_MAX_STROKES } from "@domain/drawing";
 import type {
   CoDrawView,
   DrawChainView,
@@ -18,7 +13,6 @@ import type {
   GameView,
 } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
-import { apiSend } from "@app/apiClient";
 import type { RoomBus } from "@app/useLiveRoom";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { formatClock, useCountdown } from "@core/ui/useCountdown";
@@ -29,6 +23,7 @@ import {
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { DrawingCanvas } from "./DrawingCanvas";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { NO_STROKES, useLiveStrokes } from "./useLiveStrokes";
 import "../gameTable.css";
 
 type DrawPlay = DrawGuessView | DrawChainView | CoDrawView;
@@ -42,6 +37,8 @@ interface DrawGameTableProps {
   play: DrawPlay;
   busy: boolean;
   canControl: boolean;
+  /** The page's error banner is behind this full-screen table, so it is repeated here. */
+  error?: string | null | undefined;
   onAct?: ((action: GameAction) => void) | undefined;
   onAdvance?: (() => void) | undefined;
   onOpenArtworks?: (() => void) | undefined;
@@ -61,13 +58,6 @@ const SEAT_COLORS = [
   "#2e7d32",
 ];
 
-function tagLocalOp(op: CanvasOp, userId: string): CanvasOp {
-  if (op.op === "upsert_stroke") {
-    return { op: "upsert_stroke", stroke: { ...op.stroke, authorUserId: userId } };
-  }
-  return { op: op.op, authorUserId: userId };
-}
-
 export function DrawGameTable({
   locale,
   userId,
@@ -77,6 +67,7 @@ export function DrawGameTable({
   play,
   busy,
   canControl,
+  error,
   onAct,
   onAdvance,
   onOpenArtworks,
@@ -95,12 +86,11 @@ export function DrawGameTable({
   const drawChain = play.kind === "draw_chain" ? play : null;
   const coDraw = play.kind === "co_draw" ? play : null;
 
-  const initialStrokes = drawGuess
+  const serverStrokes = drawGuess
     ? drawGuess.strokes
     : coDraw
       ? coDraw.strokes
-      : drawChain?.myAssignment?.myStrokes ?? [];
-  const [liveStrokes, setLiveStrokes] = useState<DrawingStroke[]>(initialStrokes);
+      : (drawChain?.myAssignment?.myStrokes ?? NO_STROKES);
 
   const syncKey = drawGuess
     ? `dg:${drawGuess.round}:${drawGuess.phase}`
@@ -108,13 +98,26 @@ export function DrawGameTable({
       ? `dc:${drawChain.stepNumber}:${drawChain.phase}:${drawChain.myAssignment?.bookIndex ?? -1}`
       : `cd:${coDraw?.phase ?? ""}`;
 
+  const {
+    strokes: liveStrokes,
+    applyOp: handleCanvasOp,
+    failed: drawFailed,
+  } = useLiveStrokes({
+    roomCode,
+    gameId: game.gameId,
+    userId,
+    role: drawChain || drawGuess?.canDraw ? "owner" : coDraw?.canDraw ? "shared" : "viewer",
+    serverStrokes,
+    syncKey,
+    bus: drawChain ? undefined : bus,
+    round: drawGuess?.round,
+    maxStrokes: coDraw ? CO_DRAW_MAX_STROKES : undefined,
+    tagAuthor: Boolean(coDraw),
+  });
+
   useEffect(() => {
     setTextInput("");
   }, [syncKey]);
-
-  useEffect(() => {
-    setLiveStrokes(initialStrokes);
-  }, [initialStrokes]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -134,32 +137,10 @@ export function DrawGameTable({
   }, [menuOpen]);
 
   useEffect(() => {
-    if (!drawGuess && !coDraw) return;
-    return bus.subscribe((frame) => {
-      if (frame.type !== "game.canvas.updated") return;
-      const payload = frame.payload as { gameId?: string; round?: number; op?: CanvasOp };
-      if (payload.gameId !== game.gameId || !payload.op) return;
-      if (drawGuess && payload.round !== drawGuess.round) return;
-      const maxStrokes = coDraw ? CO_DRAW_MAX_STROKES : undefined;
-      setLiveStrokes((prev) => applyCanvasOp(prev, payload.op!, maxStrokes));
-    });
-  }, [bus, game.gameId, drawGuess, coDraw]);
-
-  useEffect(() => {
     if (feedRef.current) {
       feedRef.current.scrollTop = feedRef.current.scrollHeight;
     }
   }, [drawGuess?.guesses.length]);
-
-  const handleCanvasOp = (op: CanvasOp) => {
-    const applied = coDraw && userId ? tagLocalOp(op, userId) : op;
-    const maxStrokes = coDraw ? CO_DRAW_MAX_STROKES : undefined;
-    setLiveStrokes((prev) => applyCanvasOp(prev, applied, maxStrokes));
-    void apiSend(`/api/rooms/${encodeURIComponent(roomCode)}/game/draw`, "POST", {
-      op,
-      gameId: game.gameId,
-    });
-  };
 
   const handleSubmitText = (evt: FormEvent) => {
     evt.preventDefault();
@@ -496,6 +477,11 @@ export function DrawGameTable({
 
       {/* Zone 5: Sticky Bottom Input / Action Bar */}
       <footer className="dgt-footer">
+        {error || drawFailed ? (
+          <p className="party-banner party-banner--error dgt-error" role="alert">
+            {error ?? t("games.drawGuess.syncFailed")}
+          </p>
+        ) : null}
         {drawGuess?.canGuess && onAct ? (
           <form className="dgt-form" onSubmit={handleSubmitText}>
             <input

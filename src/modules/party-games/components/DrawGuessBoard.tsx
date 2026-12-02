@@ -1,11 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { applyCanvasOp, type CanvasOp, type DrawingStroke } from "@domain/drawing";
+import { useState, type FormEvent } from "react";
 import type { DrawGuessView, GameAction } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
-import { apiSend } from "@app/apiClient";
 import type { RoomBus } from "@app/useLiveRoom";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { DrawingCanvas } from "./DrawingCanvas";
+import { useLiveStrokes } from "./useLiveStrokes";
 
 interface DrawGuessBoardProps {
   locale: SupportedLocale;
@@ -30,37 +29,21 @@ export function DrawGuessBoard({
 }: DrawGuessBoardProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
-  const [liveStrokes, setLiveStrokes] = useState<DrawingStroke[]>(play.strokes);
   const [guessText, setGuessText] = useState("");
-
-  useEffect(() => {
-    setLiveStrokes(play.strokes);
-  }, [play.strokes, play.round, play.phase]);
-
-  useEffect(
-    () =>
-      bus.subscribe((frame) => {
-        if (frame.type !== "game.canvas.updated") return;
-        const payload = frame.payload as {
-          gameId?: string;
-          round?: number;
-          op?: CanvasOp;
-        };
-        if (payload.gameId !== gameId || payload.round !== play.round || !payload.op) {
-          return;
-        }
-        setLiveStrokes((prev) => applyCanvasOp(prev, payload.op!));
-      }),
-    [bus, gameId, play.round]
-  );
-
-  const handleCanvasOp = (op: CanvasOp) => {
-    setLiveStrokes((prev) => applyCanvasOp(prev, op));
-    void apiSend(`/api/rooms/${encodeURIComponent(roomCode)}/game/draw`, "POST", {
-      op,
-      gameId,
-    });
-  };
+  const {
+    strokes: liveStrokes,
+    applyOp: handleCanvasOp,
+    failed: drawFailed,
+  } = useLiveStrokes({
+    roomCode,
+    gameId,
+    userId: "",
+    role: play.canDraw ? "owner" : "viewer",
+    serverStrokes: play.strokes,
+    syncKey: `${play.round}:${play.phase}`,
+    bus,
+    round: play.round,
+  });
 
   const handleGuessSubmit = (evt: FormEvent) => {
     evt.preventDefault();
@@ -178,6 +161,11 @@ export function DrawGuessBoard({
           </div>
         ) : null}
 
+        {drawFailed ? (
+          <p className="party-banner party-banner--error" role="alert">
+            {t("games.drawGuess.syncFailed")}
+          </p>
+        ) : null}
         <DrawingCanvas
           locale={locale}
           strokes={liveStrokes}

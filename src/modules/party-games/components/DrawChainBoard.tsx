@@ -1,10 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { applyCanvasOp, type CanvasOp, type DrawingStroke } from "@domain/drawing";
 import type { DrawChainBookView, DrawChainView, GameAction } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
-import { apiSend } from "@app/apiClient";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { DrawingCanvas } from "./DrawingCanvas";
+import { NO_STROKES, useLiveStrokes } from "./useLiveStrokes";
 
 interface DrawChainBoardProps {
   locale: SupportedLocale;
@@ -76,20 +75,23 @@ export function DrawChainBoard({
     defaultLocalizer.t(locale, key, params);
   const assignment = play.myAssignment;
   const [textInput, setTextInput] = useState("");
-  const [strokes, setStrokes] = useState<DrawingStroke[]>(assignment?.myStrokes ?? []);
+  const syncKey = `${play.stepNumber}:${play.phase}:${assignment?.bookIndex ?? -1}`;
+  const {
+    strokes,
+    applyOp: handleCanvasOp,
+    failed: drawFailed,
+  } = useLiveStrokes({
+    roomCode,
+    gameId,
+    userId: "",
+    role: "owner",
+    serverStrokes: assignment?.myStrokes ?? NO_STROKES,
+    syncKey,
+  });
 
   useEffect(() => {
     setTextInput("");
-    setStrokes(assignment?.myStrokes ?? []);
-  }, [play.stepNumber, play.phase, assignment?.bookIndex, assignment?.myStrokes]);
-
-  const handleCanvasOp = (op: CanvasOp) => {
-    setStrokes((prev) => applyCanvasOp(prev, op));
-    void apiSend(`/api/rooms/${encodeURIComponent(roomCode)}/game/draw`, "POST", {
-      op,
-      gameId,
-    });
-  };
+  }, [syncKey]);
 
   const handleTextSubmit = (evt: FormEvent) => {
     evt.preventDefault();
@@ -209,6 +211,11 @@ export function DrawChainBoard({
           <p className="party-banner party-banner--success draw-guess-word" role="status">
             {t("games.drawChain.drawThis", { text: assignment.previousText ?? "" })}
           </p>
+          {drawFailed ? (
+            <p className="party-banner party-banner--error" role="alert">
+              {t("games.drawGuess.syncFailed")}
+            </p>
+          ) : null}
           <DrawingCanvas
             locale={locale}
             strokes={strokes}

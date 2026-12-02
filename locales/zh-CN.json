@@ -789,6 +789,7 @@
   "games.drawGuess.brush.thin": "细笔",
   "games.drawGuess.brush.medium": "中笔",
   "games.drawGuess.brush.thick": "粗笔",
+  "games.drawGuess.syncFailed": "画作没能发出去，请检查网络。",
   "games.drawGuess.undo": "撤销",
   "games.drawGuess.clear": "清空",
   "games.drawGuess.roundOf": "第 {{round}} / {{total}} 轮",

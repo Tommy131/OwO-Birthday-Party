@@ -68,6 +68,13 @@ import {
 
 export const SESSION_VERSION = 4;
 
+/** Drawing takes longer than speaking. */
+const DEFAULT_SECONDS: Partial<Record<GameKind, number>> = {
+  draw_guess: 80,
+  draw_chain: 90,
+  co_draw: SPEECH_SECONDS_RANGE.max,
+};
+
 export type EngineState =
   | WerewolfState
   | UndercoverState
@@ -122,7 +129,8 @@ export function playerLimits(kind: GameKind, content: GameContent): PlayerLimits
     case "draw_guess":
       return { min: 2, max: 15 };
     case "draw_chain":
-      return { min: 2, max: 12 };
+      // With two players, step three would hand everybody their own book back.
+      return { min: 3, max: 12 };
     case "co_draw":
       return { min: 1, max: 20 };
     default:
@@ -143,7 +151,7 @@ export function openLobby(
     kind,
     stage: "lobby",
     ...(createdByUserId ? { createdByUserId } : {}),
-    options: { speechSeconds: DEFAULT_SPEECH_SECONDS },
+    options: { speechSeconds: DEFAULT_SECONDS[kind] ?? DEFAULT_SPEECH_SECONDS },
     seats: renumber(previous),
     startedAt: null,
     engine: null,

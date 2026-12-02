@@ -12,7 +12,8 @@ import { accept, reject, shuffle, type EngineEnv, type EngineResult } from "./co
 
 export const DRAW_GUESS_REVEAL_MS = 8_000;
 const MAX_GUESSES_LOG = 40;
-const MAX_ROUNDS = 12;
+/** One turn per seat, up to the most players the game takes. */
+const MAX_ROUNDS = 15;
 
 export interface DrawGuessWordItem {
   id: string;
@@ -78,7 +79,8 @@ export function createDrawGuess(
 ): DrawGuessState {
   const shuffledSeats = shuffle(seats, env.rng);
   const ids = shuffledSeats.map((s) => s.userId);
-  const drawerOrder = ids.length === 2 ? [...ids, ...ids] : ids.slice(0, MAX_ROUNDS);
+  // Small groups draw twice, otherwise the match is over after a couple of turns.
+  const drawerOrder = ids.length <= 3 ? [...ids, ...ids] : ids.slice(0, MAX_ROUNDS);
   const totalRounds = Math.max(1, drawerOrder.length);
   const wordPool = shuffle(words, env.rng);
   const currentWord = wordPool[0]!;

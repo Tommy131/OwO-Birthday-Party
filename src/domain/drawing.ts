@@ -9,6 +9,9 @@ export const DRAWING_VIRTUAL_WIDTH = 800;
 export const DRAWING_VIRTUAL_HEIGHT = 600;
 export const DRAWING_BACKGROUND = "#FFFDF9";
 
+/** Erasing paints with the paper colour, so it leaves no trace. */
+export const ERASER_COLOR = DRAWING_BACKGROUND;
+
 export const DRAWING_PALETTE = [
   "#1F2937", // charcoal ink
   "#C2185B", // warm berry
@@ -18,7 +21,7 @@ export const DRAWING_PALETTE = [
   "#0284C7", // sky blue
   "#7C3AED", // violet
   "#92400E", // cocoa brown
-  "#FFFFFF", // eraser / paper white
+  ERASER_COLOR,
 ] as const;
 
 export const DRAWING_MAX_STROKES = 200;

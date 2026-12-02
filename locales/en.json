@@ -789,6 +789,7 @@
   "games.drawGuess.brush.thin": "Thin brush",
   "games.drawGuess.brush.medium": "Medium brush",
   "games.drawGuess.brush.thick": "Thick brush",
+  "games.drawGuess.syncFailed": "Your drawing could not be sent. Check your connection.",
   "games.drawGuess.undo": "Undo",
   "games.drawGuess.clear": "Clear",
   "games.drawGuess.roundOf": "Round {{round}} / {{total}}",

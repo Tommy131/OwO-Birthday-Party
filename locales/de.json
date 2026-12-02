@@ -789,6 +789,7 @@
   "games.drawGuess.brush.thin": "Dünner Pinsel",
   "games.drawGuess.brush.medium": "Mittlerer Pinsel",
   "games.drawGuess.brush.thick": "Dicker Pinsel",
+  "games.drawGuess.syncFailed": "Deine Zeichnung konnte nicht gesendet werden. Prüfe die Verbindung.",
   "games.drawGuess.undo": "Rückgängig",
   "games.drawGuess.clear": "Leeren",
   "games.drawGuess.roundOf": "Runde {{round}} / {{total}}",

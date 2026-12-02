@@ -4,6 +4,7 @@ import type { GameKind, GameView } from "@domain/gameViews";
 import { slotFor } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { errorText } from "@core/i18n/errorText";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
 import type { WakeCue } from "@app/useWakeCue";
 import type { RoomBus } from "@app/useLiveRoom";
@@ -333,6 +334,7 @@ export function MatchPanel({
           play={drawTablePlay}
           busy={session.busy}
           canControl={canControl}
+          error={session.error ? errorText(locale, session.error) : null}
           onAct={
             game.stage === "playing"
               ? (action) => void session.act(game.gameId, action)

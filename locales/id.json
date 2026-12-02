@@ -789,6 +789,7 @@
   "games.drawGuess.brush.thin": "Kuas tipis",
   "games.drawGuess.brush.medium": "Kuas sedang",
   "games.drawGuess.brush.thick": "Kuas tebal",
+  "games.drawGuess.syncFailed": "Gambarmu gagal terkirim. Periksa koneksimu.",
   "games.drawGuess.undo": "Urungkan",
   "games.drawGuess.clear": "Hapus semua",
   "games.drawGuess.roundOf": "Ronde {{round}} / {{total}}",
