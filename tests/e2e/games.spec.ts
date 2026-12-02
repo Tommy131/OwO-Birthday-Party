@@ -1,9 +1,12 @@
 import type { Page } from "@playwright/test";
 import { createRoom, expect, openModule, test, type App } from "./support/fixtures.js";
 
-async function openArena(app: App, guests: number): Promise<{ host: Page; players: Page[] }> {
+async function openArena(
+  app: App,
+  guests: number
+): Promise<{ host: Page; players: Page[]; code: string }> {
   const host = await app.openAs(app.party.host);
-  await createRoom(host);
+  const code = await createRoom(host);
   await openModule(host, "Party Games");
   const players: Page[] = [];
   for (const user of app.party.guests.slice(0, guests)) {
@@ -12,7 +15,7 @@ async function openArena(app: App, guests: number): Promise<{ host: Page; player
     await openModule(page, "Party Games");
     players.push(page);
   }
-  return { host, players };
+  return { host, players, code };
 }
 
 async function openLobby(host: Page, game: "werewolf" | "undercover"): Promise<void> {
@@ -299,4 +302,35 @@ test("a waiting room is announced on other tabs and listed after leaving the lob
   await expect(guest.getByText(/waiting room/i).first()).toBeVisible();
   await guest.getByRole("button", { name: "Join", exact: true }).click();
   await expect(guest.getByRole("button", { name: "Join the game" })).toBeVisible();
+});
+
+test("a waiting room that opens while a player looks at another game is offered to them", async ({
+  app,
+}) => {
+  await app.party.call(app.party.host, "PATCH", "/api/setup/settings", {
+    firstUserOnlyAdmin: true,
+    roomCreationPolicy: "admin_only",
+    gameControlPolicy: "all_members",
+  });
+  const { host, players, code } = await openArena(app, 2);
+  const [viewer, opener] = [players[0]!, app.party.guests[1]!];
+  await openLobby(host, "undercover");
+  const lobby = `/api/rooms/${code}/game/lobby`;
+  const second = await app.party.call(opener, "POST", lobby, { kind: "werewolf" });
+  expect(second.statusCode).toBe(201);
+
+  // Two waiting rooms: the viewer picks one and stays on it.
+  await viewer.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+  await viewer
+    .getByRole("listitem")
+    .filter({ hasText: "Who Is the Undercover?" })
+    .getByRole("button", { name: "View lobby" })
+    .click();
+  await expect(viewer.getByRole("button", { name: "Join the game" })).toBeVisible();
+
+  const secondId = second.json().data.games.find((g: { kind: string }) => g.kind === "werewolf").gameId;
+  await app.party.call(opener, "POST", `/api/rooms/${code}/game/end?gameId=${secondId}`);
+  await app.party.call(opener, "POST", lobby, { kind: "werewolf" });
+
+  await expect(viewer.getByText(/waiting room for .* is open/i)).toBeVisible();
 });

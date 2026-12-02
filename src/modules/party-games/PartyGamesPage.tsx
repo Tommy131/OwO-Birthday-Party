@@ -421,6 +421,19 @@ export function PartyGamesPage({
     setSelectedGameId(null);
   };
 
+  // Looking at one game must not hide a waiting room that opened elsewhere (the app-wide
+  // notice is not shown on this page). Without a focused game the hub already lists them.
+  const newLobbies =
+    focusedGame && !(focusedGame.seated && focusedGame.stage === "playing")
+      ? boardGames.filter(
+          (g) =>
+            g.stage === "lobby" &&
+            !g.seated &&
+            g.gameId !== focusedGame.gameId &&
+            !isDismissed(g)
+        )
+      : [];
+
   // Unseated players (or seated players whose match finished) can browse/open other games.
   const showCatalog =
     !(focusedGame?.seated && focusedGame.stage !== "finished") &&
@@ -447,6 +460,18 @@ export function PartyGamesPage({
       )}
 
       {activeHubCards}
+      {newLobbies.map((g) => (
+        <div key={g.gameId} className="party-banner party-row party-row--between" role="status">
+          <span>🎲 {t("app.lobbyOpen", { game: t(GAME_TITLE_KEYS[g.kind]) })}</span>
+          <button
+            type="button"
+            className="party-btn party-btn--accent"
+            onClick={() => setSelectedGameId(g.gameId)}
+          >
+            {t("games.viewLobby")}
+          </button>
+        </div>
+      ))}
       {focusedGame ? panel(focusedGame) : null}
       {side && focusedGame?.gameId !== side.gameId ? panel(side) : null}
 
