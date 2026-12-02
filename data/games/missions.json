@@ -2,23 +2,6 @@
   "schemaVersion": 3,
   "missions": [
     {
-      "id": "team-photo-all",
-      "kind": "photo_cover",
-      "title": {
-        "en": "Everyone in the Photo",
-        "zh-CN": "全员入镜",
-        "de": "Alle aufs Foto",
-        "id": "Semua Masuk Foto"
-      },
-      "detail": {
-        "en": "Take a Polaroid together and tick everyone who is in the frame when you upload it. The goal completes when every player has been in at least one photo.",
-        "zh-CN": "一起拍一张拍立得，上传时勾选同框的玩家。每位玩家至少出现在一张照片里，目标即自动完成。",
-        "de": "Macht gemeinsam ein Polaroid und hakt beim Hochladen alle ab, die im Bild sind. Das Ziel ist erreicht, sobald jede Person auf mindestens einem Foto ist.",
-        "id": "Ambil Polaroid bersama dan centang semua yang ada di foto saat mengunggah. Target selesai saat setiap pemain muncul di minimal satu foto."
-      },
-      "points": 20
-    },
-    {
       "id": "birthday-message-chain",
       "kind": "text_wish",
       "title": {
@@ -34,23 +17,6 @@
         "id": "Ketik satu ucapan ulang tahun singkat dalam bahasa Inggris. Setelah semua mengirim ucapan berbeda, target selesai otomatis."
       },
       "points": 20
-    },
-    {
-      "id": "three-person-teams",
-      "kind": "photo_trio",
-      "title": {
-        "en": "Three-Person Team Photo",
-        "zh-CN": "三人组合合照",
-        "de": "Dreiergruppen-Foto",
-        "id": "Foto Tim Bertiga"
-      },
-      "detail": {
-        "en": "Take photos of at least three players together and tick them on upload. The goal completes when every player is in a photo of three or more.",
-        "zh-CN": "三人及以上合拍照片，并在上传时勾选同框玩家。每位玩家都出现在一张三人以上的合照里，目标自动完成。",
-        "de": "Fotografiert mindestens drei Personen zusammen und hakt sie beim Hochladen ab. Das Ziel ist erreicht, wenn jede Person auf einem Foto mit drei oder mehr zu sehen ist.",
-        "id": "Foto minimal tiga pemain bersama dan centang mereka saat mengunggah. Target selesai saat setiap pemain ada di foto berisi tiga orang atau lebih."
-      },
-      "points": 15
     },
     {
       "id": "one-word-everyone",
