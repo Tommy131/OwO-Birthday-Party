@@ -77,6 +77,16 @@
     transparent 16px
   );
 
+  /* —— Seat colours: avatar backgrounds behind white initials, same in both themes —— */
+  --color-seat-1: #c2185b;
+  --color-seat-2: #6a1b9a;
+  --color-seat-3: #1565c0;
+  --color-seat-4: #00796b;
+  --color-seat-5: #b45309;
+  --color-seat-6: #455a64;
+  --color-seat-7: #ad1457;
+  --color-seat-8: #2e7d32;
+
   /* —— Spacing (8-pt grid) —— */
   --space-xs: 4px;
   --space-sm: 8px;

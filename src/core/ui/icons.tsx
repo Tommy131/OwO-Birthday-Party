@@ -33,7 +33,9 @@ export type IconName =
   | "check"
   | "chevron-left"
   | "chevron-right"
-  | "more";
+  | "more"
+  | "menu"
+  | "pencil";
 
 export function PartyIcon({ name, size }: { name: IconName; size?: number | undefined }) {
   switch (name) {
@@ -110,6 +112,19 @@ export function PartyIcon({ name, size }: { name: IconName; size?: number | unde
       return (
         <Icon size={size}>
           <path d="M5 12h.01M12 12h.01M19 12h.01" />
+        </Icon>
+      );
+    case "menu":
+      return (
+        <Icon size={size}>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </Icon>
+      );
+    case "pencil":
+      return (
+        <Icon size={size}>
+          <path d="M4 20l4-1 11-11-3-3L5 16l-1 4Z" />
+          <path d="m14 7 3 3" />
         </Icon>
       );
     case "check":

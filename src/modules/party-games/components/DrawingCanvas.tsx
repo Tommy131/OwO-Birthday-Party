@@ -250,8 +250,6 @@ export function DrawingCanvas({
     setRenderTick((n) => n + 1);
   };
 
-  const activeBrush = BRUSH_WIDTHS[brushIndex] ?? BRUSH_WIDTHS[1];
-
   /** A colour is named, never read out as a hex code; the chosen one says so as well. */
   const swatchLabel = (swatch: string, selected: boolean): string => {
     const name =
@@ -303,18 +301,24 @@ export function DrawingCanvas({
               </button>
             );
           })}
-          <button
-            type="button"
-            className="drawing-tool-btn drawing-tool-btn--compact"
-            aria-label={t(`games.drawGuess.brush.${activeBrush.id}`)}
-            onClick={() => setBrushIndex((i) => (i + 1) % BRUSH_WIDTHS.length)}
-          >
-            <span
-              className="drawing-brush-dot"
-              style={{ width: activeBrush.sizePx, height: activeBrush.sizePx }}
-              aria-hidden="true"
-            />
-          </button>
+          {BRUSH_WIDTHS.map((brush, idx) => (
+            <button
+              key={brush.id}
+              type="button"
+              className={`drawing-tool-btn drawing-tool-btn--compact ${
+                brushIndex === idx ? "drawing-tool-btn--active" : ""
+              }`}
+              aria-label={t(`games.drawGuess.brush.${brush.id}`)}
+              aria-pressed={brushIndex === idx}
+              onClick={() => setBrushIndex(idx)}
+            >
+              <span
+                className="drawing-brush-dot"
+                style={{ width: brush.sizePx, height: brush.sizePx }}
+                aria-hidden="true"
+              />
+            </button>
+          ))}
           <button
             type="button"
             className="drawing-tool-btn drawing-tool-btn--compact"

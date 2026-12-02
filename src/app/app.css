@@ -3348,6 +3348,32 @@ body {
   gap: clamp(4px, 0.8vh, 12px);
 }
 
+.tv-presentation--drawing .tv-presentation__body {
+  display: none;
+}
+
+.tv-presentation--drawing .tv-presentation__game {
+  grid-row: 1 / -1;
+  align-content: start;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tv-presentation--drawing .drawing-canvas {
+  width: min(100%, calc(66vh * 4 / 3));
+  margin-inline: auto;
+}
+
+.tv-presentation--drawing .draw-chain-timeline,
+.tv-presentation--drawing .draw-vote__grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.tv-presentation--drawing .draw-chain-timeline .drawing-canvas,
+.tv-presentation--drawing .draw-vote__grid .drawing-canvas {
+  width: 100%;
+}
+
 .tv-presentation__seats {
   display: flex;
   flex-wrap: wrap;
@@ -3801,6 +3827,11 @@ body {
 }
 
 /* —— Drawing games: word, scores and the gallery vote —— */
+.dgt .draw-shape {
+  padding: var(--space-xs);
+  background: var(--color-surface-solid);
+}
+
 .draw-shape {
   margin: 0;
   text-align: center;
@@ -3909,27 +3940,21 @@ body {
   max-height: 100%;
 }
 
+/* Every tool is visible: two rows of seven, nothing hidden behind a sideways scroll. */
 .drawing-toolbar--compact {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  overflow-x: auto;
-  scrollbar-width: none;
-  gap: 5px;
-  padding: 5px 6px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
   flex-shrink: 0;
-}
-
-.drawing-toolbar--compact::-webkit-scrollbar {
-  display: none;
 }
 
 .drawing-swatch--compact,
 .drawing-tool-btn--compact {
-  flex: 0 0 auto;
-  min-width: 34px;
-  min-height: 34px;
-  width: 34px;
-  height: 34px;
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  height: 44px;
   font-size: 0.9rem;
 }
 
@@ -4008,8 +4033,8 @@ body {
 .dgt-iconbtn {
   display: inline-grid;
   place-items: center;
-  min-width: 38px;
-  min-height: 38px;
+  min-width: 48px;
+  min-height: 48px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-strong);
   background: var(--color-surface);
@@ -4175,7 +4200,7 @@ body {
 
 .dgt-feed {
   flex-shrink: 0;
-  max-height: 76px;
+  max-height: min(18dvh, 140px);
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
@@ -4221,14 +4246,14 @@ body {
 }
 
 .dgt-input {
-  min-height: 42px;
+  min-height: 48px;
   padding: 6px 10px;
 }
 
 .dgt-form .party-btn,
 .dgt-full-btn,
 .dgt-row .party-btn {
-  min-height: 42px;
+  min-height: 48px;
 }
 
 .dgt-full-btn {

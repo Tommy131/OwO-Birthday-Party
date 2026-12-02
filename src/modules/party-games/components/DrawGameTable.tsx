@@ -16,6 +16,7 @@ import type { SupportedLocale } from "@domain/types";
 import type { RoomBus } from "@app/useLiveRoom";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { formatClock, useCountdown } from "@core/ui/useCountdown";
+import { PartyIcon } from "@core/ui/icons";
 import {
   GAME_BACKGROUNDS,
   resolveBackdropForState,
@@ -58,16 +59,8 @@ interface DrawGameTableProps {
   onClose: () => void;
 }
 
-const SEAT_COLORS = [
-  "#c2185b",
-  "#6a1b9a",
-  "#1565c0",
-  "#00796b",
-  "#ef6c00",
-  "#455a64",
-  "#ad1457",
-  "#2e7d32",
-];
+/** Seat colours live in the theme tokens. */
+const SEAT_COLOR_COUNT = 8;
 
 export function DrawGameTable({
   locale,
@@ -193,12 +186,14 @@ export function DrawGameTable({
     });
     const word = drawGuess.revealedWord ?? drawGuess.secretWord;
     if (drawGuess.phase === "drawing" && word) {
-      topCenter = `🎨 ${defaultLocalizer.pick(word, locale)}`;
+      topCenter = defaultLocalizer.pick(word, locale);
     } else if (drawGuess.phase === "drawing" && drawGuess.category) {
       topCenter = `${defaultLocalizer.pick(drawGuess.category, locale)} · ${topCenter}`;
     } else if (drawGuess.phase === "round_reveal" && word) {
       topCenter = `${drawGuess.solvers.length > 0 ? "✓" : "⏱"} ${defaultLocalizer.pick(word, locale)}`;
     }
+    if (drawGuess.phase === "gallery_vote") topCenter = t("games.vote.title");
+    if (drawGuess.phase === "game_over") topCenter = t("games.drawGuess.gameOverTitle");
   } else if (drawChain) {
     topBadge =
       drawChain.phase === "reveal"
@@ -206,13 +201,15 @@ export function DrawGameTable({
         : `${drawChain.progress.submitted}/${drawChain.progress.total}`;
     const assignment = drawChain.myAssignment;
     if (drawChain.phase === "draw_step" && assignment?.previousText) {
-      topCenter = `🎨 ${chainText(locale, assignment.previousText, assignment.previousLocalized)}`;
+      topCenter = chainText(locale, assignment.previousText, assignment.previousLocalized);
     } else if (drawChain.phase === "reveal") {
       topCenter = t("games.drawChain.revealTitle");
     } else if (drawChain.phase === "gallery_vote") {
       topCenter = t("games.vote.title");
       topBadge = "";
-    } else if (drawChain.phase !== "game_over") {
+    } else if (drawChain.phase === "game_over") {
+      topBadge = "";
+    } else {
       topCenter = t("games.drawChain.stepOf", {
         step: drawChain.stepNumber,
         total: drawChain.totalSteps,
@@ -275,7 +272,7 @@ export function DrawGameTable({
             aria-label={t("games.table.classic")}
             onClick={onClose}
           >
-            ←
+            <PartyIcon name="chevron-left" />
           </button>
           {remaining !== null ? (
             <span className="gt-timer party-mono" role="timer">
@@ -295,7 +292,7 @@ export function DrawGameTable({
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
           >
-            ☰
+            <PartyIcon name="menu" />
           </button>
         </div>
       </header>
@@ -363,11 +360,10 @@ export function DrawGameTable({
               </div>
             ) : null}
 
-            {drawGuess?.phase === "game_over" ? (
-              <DrawSummary locale={locale} gameId={game.gameId} play={drawGuess} />
-            ) : null}
-            {drawChain?.phase === "game_over" ? (
-              <DrawSummary locale={locale} gameId={game.gameId} play={drawChain} />
+            {(drawGuess ?? drawChain)?.phase === "game_over" ? (
+              <div className="dgt-summary-card">
+                <DrawSummary locale={locale} gameId={game.gameId} play={(drawGuess ?? drawChain)!} />
+              </div>
             ) : null}
 
             {drawChain &&
@@ -421,8 +417,14 @@ export function DrawGameTable({
       <ul className="dgt-players" aria-label={t("games.playersTitle")}>
         {play.players.map((p, idx) => {
           const isMe = p.userId === userId;
-          const isDrawer = drawGuess?.drawerUserId === p.userId;
-          const isSolver = drawGuess?.solvers.some((s) => s.userId === p.userId);
+          // Between turns and after the match nobody is "the artist".
+          const isDrawer =
+            drawGuess?.drawerUserId === p.userId &&
+            drawGuess.phase !== "gallery_vote" &&
+            drawGuess.phase !== "game_over";
+          const isSolver =
+            (drawGuess?.phase === "drawing" || drawGuess?.phase === "round_reveal") &&
+            drawGuess.solvers.some((s) => s.userId === p.userId);
           const isContributor = coAuthors.has(p.userId);
           return (
             <li
@@ -437,12 +439,22 @@ export function DrawGameTable({
                   userId={p.userId}
                   name={p.name}
                   locale={locale}
-                  color={SEAT_COLORS[idx % SEAT_COLORS.length]}
+                  color={`var(--color-seat-${(idx % SEAT_COLOR_COUNT) + 1})`}
                 />
-                {isDrawer ? <span className="dgt-player__badge">✏️</span> : null}
-                {isSolver ? <span className="dgt-player__badge">✓</span> : null}
+                {isDrawer ? (
+                  <span className="dgt-player__badge">
+                    <PartyIcon name="pencil" size={11} />
+                  </span>
+                ) : null}
+                {isSolver ? (
+                  <span className="dgt-player__badge">
+                    <PartyIcon name="check" size={11} />
+                  </span>
+                ) : null}
                 {!isDrawer && !isSolver && isContributor ? (
-                  <span className="dgt-player__badge">🎨</span>
+                  <span className="dgt-player__badge">
+                    <PartyIcon name="pencil" size={11} />
+                  </span>
                 ) : null}
               </div>
               <span className="dgt-player__name">{p.name}</span>
@@ -605,6 +617,8 @@ export function DrawGameTable({
               ? t("games.guide.draw_guess.draw")
               : coDraw?.canDraw
                 ? t("games.guide.co_draw.creating")
+                : play.phase === "gallery_vote"
+                  ? t("games.guide.gallery_vote")
                 : drawGuess?.solvers.some((s) => s.userId === userId)
                   ? t("games.guide.draw_guess.solved")
                 : t("games.guide.waitOthers")}

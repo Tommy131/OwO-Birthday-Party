@@ -62,9 +62,17 @@ export function TvPresentation({
     defaultLocalizer.t(locale, key, params);
   const trivia = game?.play?.kind === "trivia" ? game.play : null;
   const board = side?.play?.kind === "missions" ? side.play : null;
+  // A canvas needs the whole screen; photos and countdown return with the next game.
+  const drawing =
+    game?.play?.kind === "draw_guess" ||
+    game?.play?.kind === "draw_chain" ||
+    game?.play?.kind === "co_draw";
 
   return (
-    <div className="tv-presentation" data-testid="tv-presentation">
+    <div
+      className={`tv-presentation ${drawing ? "tv-presentation--drawing" : ""}`}
+      data-testid="tv-presentation"
+    >
       <div className="tv-presentation__exit">{exit}</div>
 
       {game?.play ? (
