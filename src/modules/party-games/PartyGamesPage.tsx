@@ -250,7 +250,7 @@ export function PartyGamesPage({
           <>
             {howToButton(match.kind)}
             {/* Missions can start while a board game is running. */}
-            {match === focusedGame &&
+            {match.kind !== "missions" && match === focusedGame &&
             !side &&
             !myOpenLobby &&
             envelope.canControl &&
@@ -302,7 +302,7 @@ export function PartyGamesPage({
         </section>
       ) : null}
       <div className="party-grid">
-        {envelope.catalog.map(({ kind, limits }) => {
+        {envelope.catalog.filter(({ kind }) => kind !== "missions").map(({ kind, limits }) => {
           const occupied = Boolean(myOpenLobby) || (kind === "missions" && isMissionsOccupied);
           return (
             <section key={kind} className="party-card game-lobby-card" data-game={kind}>
