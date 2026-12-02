@@ -908,5 +908,11 @@
   "tutorial.co_draw.save.body": "Saat selesai, karya bersama otomatis tersimpan di Karya Gambar dan siap ditempel ke Dinding Polaroid.",
   "games.error.lobbyAlreadyOpen": "Kamu sudah membuka satu ruang tunggu. Mulai atau tutup dulu sebelum membuka yang baru.",
   "games.lobbyAlreadyOpenHint": "Ruang tunggu untuk {{game}} sudah terbuka. Mulai atau tutup dulu sebelum membuka yang lain.",
-  "games.goToMyLobbyBtn": "Buka ruang tungguku"
+  "games.goToMyLobbyBtn": "Buka ruang tungguku",
+  "games.drawGuess.clearConfirmTitle": "Hapus semua gambarmu?",
+  "games.drawGuess.clearConfirmDesc": "Semua goresanmu akan dihapus dan tidak bisa dibatalkan.",
+  "games.peekKeyboardHint": "Papan ketik atau pembaca layar: tekan Enter untuk menampilkan selama 5 detik.",
+  "nav.more": "Lainnya",
+  "nav.moreLabel": "Halaman lainnya",
+  "topbar.menu": "Bahasa, tema & akun"
 }

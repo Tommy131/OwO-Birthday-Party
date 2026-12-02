@@ -76,3 +76,39 @@ test("the side navigation keeps its height and place while the page scrolls", as
   expect(Math.round(after.height)).toBe(720);
   await expect(nav.getByRole("button", { name: "Invitations" })).toBeInViewport();
 });
+
+test.describe("Phone chrome", () => {
+  test("the bottom bar keeps four pages and a More sheet, and the top bar is one row", async ({
+    app,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "phone layout only");
+    const host = await app.openAs(app.party.host);
+    const nav = host.locator("nav.party-sidebar");
+
+    // One slim row; language, theme and account sit behind the menu button.
+    const topbar = (await host.locator("header.party-topbar").boundingBox())!;
+    expect(topbar.height).toBeLessThan(72);
+    await expect(host.locator("#global-locale-select")).toBeHidden();
+    const menu = host.getByRole("button", { name: "Language, theme & account" });
+    await menu.click();
+    await expect(host.locator("#global-locale-select")).toBeVisible();
+    await expect(host.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await host.keyboard.press("Escape");
+    await expect(host.locator("#global-locale-select")).toBeHidden();
+    await expect(menu).toBeFocused();
+
+    // Four pages plus More: nothing scrolls sideways out of sight.
+    await expect(nav.locator(".party-nav-list > li")).toHaveCount(5);
+    const more = nav.getByRole("button", { name: "More", exact: true });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    const sheet = host.getByRole("list", { name: "More pages" });
+    await expect(sheet.getByRole("button", { name: "Platform Settings" })).toBeVisible();
+    await sheet.getByRole("button", { name: "Feedback" }).click();
+    await expect(host).toHaveURL(/feedback/);
+    await expect(sheet).toBeHidden();
+    await expect(more).toHaveAttribute("aria-current", "page");
+  });
+});

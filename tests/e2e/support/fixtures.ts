@@ -81,7 +81,13 @@ export async function openModule(page: Page, name: string): Promise<void> {
   if (await table.count()) {
     await table.getByRole("button", { name: "Leave the table view" }).click();
   }
-  await page.locator("nav").getByRole("button", { name }).click();
+  const nav = page.locator("nav");
+  const target = nav.getByRole("button", { name, exact: true });
+  // On phones the less-used pages sit behind the "More" button.
+  if (!(await target.count())) {
+    await nav.getByRole("button", { name: "More", exact: true }).click();
+  }
+  await target.click();
 }
 
 /** The host creates the party room through the UI and returns its code. */

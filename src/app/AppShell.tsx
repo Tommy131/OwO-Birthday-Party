@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { SupportedLocale, ThemePreference, UserProfile } from "@domain/types";
 import { defaultLocalizer, SUPPORTED_LOCALES } from "@core/i18n/localizer";
 import { getRegisteredModules, type ModuleId } from "@core/registry/moduleRegistry";
@@ -69,6 +69,43 @@ function ModuleNavIcon({ id }: { id: ModuleId }) {
   }
 }
 
+/** Keep in step with the `max-width: 649px` shell breakpoint in app.css. */
+const MOBILE_QUERY = "(max-width: 649px)";
+/** More pages than this on a phone: the rest move behind a "More" button. */
+const MOBILE_NAV_MAX = 5;
+
+function subscribeMobile(onChange: () => void): () => void {
+  const mql = window.matchMedia(MOBILE_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+function useIsMobile(): boolean {
+  return useSyncExternalStore(
+    subscribeMobile,
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false
+  );
+}
+
+function MoreIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="5" cy="12" r="1.2" />
+      <circle cx="12" cy="12" r="1.2" />
+      <circle cx="19" cy="12" r="1.2" />
+    </svg>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}
+
 interface AppShellProps {
   locale: SupportedLocale;
   onLocaleChange: (locale: SupportedLocale) => void;
@@ -110,6 +147,75 @@ export function AppShell({
   const modules = getRegisteredModules(user?.role ?? null).filter(
     (mod) => !hiddenModules.includes(mod.id)
   );
+  const isMobile = useIsMobile();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const topbarRef = useRef<HTMLElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const menuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const moreBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const collapseNav = isMobile && modules.length > MOBILE_NAV_MAX;
+  const primaryModules = collapseNav ? modules.slice(0, MOBILE_NAV_MAX - 1) : modules;
+  const overflowModules = collapseNav ? modules.slice(MOBILE_NAV_MAX - 1) : [];
+  const overflowActive = overflowModules.some((mod) => mod.id === activeModule);
+  const menuVisible = isMobile && menuOpen;
+  const moreVisible = collapseNav && moreOpen && !sidebarLocked;
+
+  // Popovers close on Escape (focus returns to their button) and on a press outside them.
+  useEffect(() => {
+    if (!menuVisible && !moreVisible) {
+      return;
+    }
+    const onKey = (evt: KeyboardEvent) => {
+      if (evt.key !== "Escape") return;
+      if (menuVisible) {
+        setMenuOpen(false);
+        menuBtnRef.current?.focus();
+      }
+      if (moreVisible) {
+        setMoreOpen(false);
+        moreBtnRef.current?.focus();
+      }
+    };
+    const onPress = (evt: PointerEvent) => {
+      const target = evt.target as Node;
+      if (menuVisible && !topbarRef.current?.contains(target)) setMenuOpen(false);
+      if (moreVisible && !navRef.current?.contains(target)) setMoreOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPress);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPress);
+    };
+  }, [menuVisible, moreVisible]);
+
+  const renderNavButton = (mod: (typeof modules)[number], idx: number, inSheet: boolean) => (
+    <button
+      type="button"
+      className={`party-nav-btn ${inSheet ? "party-nav-btn--sheet" : ""}`}
+      disabled={sidebarLocked}
+      tabIndex={sidebarLocked ? -1 : undefined}
+      aria-current={!sidebarLocked && activeModule === mod.id ? "page" : undefined}
+      onClick={() => {
+        if (!sidebarLocked) {
+          setMoreOpen(false);
+          onSelectModule(mod.id);
+        }
+      }}
+    >
+      <span className="party-nav-btn__inner">
+        <span className="party-nav-btn__icon">
+          <ModuleNavIcon id={mod.id} />
+        </span>
+        <span className="party-mono party-nav-btn__idx" aria-hidden="true">
+          {String(idx + 1).padStart(2, "0")}
+        </span>
+        <span className="party-nav-btn__text">{defaultLocalizer.t(locale, mod.navLabelKey)}</span>
+      </span>
+    </button>
+  );
 
   return (
     <div className="party-shell">
@@ -119,7 +225,7 @@ export function AppShell({
       <div className="party-ambient-orb party-ambient-orb--primary" aria-hidden="true" />
       <div className="party-ambient-orb party-ambient-orb--amber" aria-hidden="true" />
 
-      <header className="party-topbar">
+      <header className="party-topbar" ref={topbarRef}>
         <div className="party-topbar__brand">
           <span className="party-emblem party-mono" aria-hidden="true">
             OWO
@@ -136,7 +242,22 @@ export function AppShell({
           ) : null}
         </div>
 
-        <div className="party-topbar__controls">
+        <button
+          ref={menuBtnRef}
+          type="button"
+          className="party-btn party-topbar__menu-btn"
+          aria-expanded={menuVisible}
+          aria-controls="party-topbar-controls"
+          aria-label={defaultLocalizer.t(locale, "topbar.menu")}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <MenuIcon />
+        </button>
+
+        <div
+          id="party-topbar-controls"
+          className={`party-topbar__controls ${menuVisible ? "party-topbar__controls--open" : ""}`}
+        >
           <label htmlFor="global-locale-select" className="party-label party-topbar__label">
             {defaultLocalizer.t(locale, "common.language")}
           </label>
@@ -182,6 +303,7 @@ export function AppShell({
       </header>
 
       <nav
+        ref={navRef}
         className={`party-sidebar ${sidebarLocked ? "party-sidebar--locked" : ""}`}
         aria-label={defaultLocalizer.t(locale, "app.title")}
         aria-disabled={sidebarLocked ? "true" : undefined}
@@ -193,35 +315,43 @@ export function AppShell({
           </p>
         ) : null}
         <ul className="party-nav-list">
-          {modules.map((mod, idx) => (
-            <li key={mod.id}>
+          {primaryModules.map((mod, idx) => (
+            <li key={mod.id}>{renderNavButton(mod, idx, false)}</li>
+          ))}
+          {collapseNav ? (
+            <li>
               <button
+                ref={moreBtnRef}
                 type="button"
                 className="party-nav-btn"
                 disabled={sidebarLocked}
                 tabIndex={sidebarLocked ? -1 : undefined}
-                aria-current={!sidebarLocked && activeModule === mod.id ? "page" : undefined}
-                onClick={() => {
-                  if (!sidebarLocked) {
-                    onSelectModule(mod.id);
-                  }
-                }}
+                aria-expanded={moreVisible}
+                aria-controls="party-more-sheet"
+                aria-current={!sidebarLocked && overflowActive ? "page" : undefined}
+                onClick={() => setMoreOpen((open) => !open)}
               >
                 <span className="party-nav-btn__inner">
                   <span className="party-nav-btn__icon">
-                    <ModuleNavIcon id={mod.id} />
+                    <MoreIcon />
                   </span>
-                  <span className="party-mono party-nav-btn__idx">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  <span className="party-nav-btn__text">
-                    {defaultLocalizer.t(locale, mod.navLabelKey)}
-                  </span>
+                  <span className="party-nav-btn__text">{defaultLocalizer.t(locale, "nav.more")}</span>
                 </span>
               </button>
             </li>
-          ))}
+          ) : null}
         </ul>
+        {moreVisible ? (
+          <ul
+            id="party-more-sheet"
+            className="party-more-sheet"
+            aria-label={defaultLocalizer.t(locale, "nav.moreLabel")}
+          >
+            {overflowModules.map((mod, idx) => (
+              <li key={mod.id}>{renderNavButton(mod, primaryModules.length + idx, true)}</li>
+            ))}
+          </ul>
+        ) : null}
       </nav>
 
       <main className="party-main">

@@ -44,13 +44,13 @@ test.describe("Party hours and the living-room screen", () => {
     await expect(guest.getByRole("heading", { name: "Polaroid Memory Wall" })).toBeVisible();
     await expect(guest.getByRole("navigation").getByRole("button", { name: "TV Stage" })).toHaveCount(0);
 
-    await host.locator("nav").getByRole("button", { name: "Platform Settings" }).click();
+    await openModule(host, "Platform Settings");
     await host.getByRole("checkbox", { name: /Friend 1/ }).check();
     await host.getByRole("button", { name: "Save", exact: true }).last().click();
     await expect(host.getByText("Saved.")).toBeVisible();
 
     await guest.reload();
-    await expect(guest.getByRole("navigation").getByRole("button", { name: "TV Stage" })).toBeVisible();
+    // The TV Stage entry now exists (on phones it sits behind "More"); openModule fails if it does not.
     await openModule(guest, "TV Stage");
     await expect(guest.getByRole("button", { name: "Presentation mode" })).toBeVisible();
   });

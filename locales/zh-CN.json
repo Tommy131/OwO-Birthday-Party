@@ -908,5 +908,11 @@
   "tutorial.co_draw.save.body": "创作完成后自动存入「画作档案馆」，可随时下载或贴上拍立得照片墙。",
   "games.error.lobbyAlreadyOpen": "你已经开启了一个等待大厅，请先开始游戏或关闭后再开启新的大厅。",
   "games.lobbyAlreadyOpenHint": "你已开启「{{game}}」的等待大厅，请先开始或关闭它再开启新大厅。",
-  "games.goToMyLobbyBtn": "前往我的等待大厅"
+  "games.goToMyLobbyBtn": "前往我的等待大厅",
+  "games.drawGuess.clearConfirmTitle": "清空你的画作？",
+  "games.drawGuess.clearConfirmDesc": "你的所有笔画都会被移除，且无法撤销。",
+  "games.peekKeyboardHint": "键盘或读屏用户：按回车键显示 5 秒。",
+  "nav.more": "更多",
+  "nav.moreLabel": "更多页面",
+  "topbar.menu": "语言、主题与账号"
 }

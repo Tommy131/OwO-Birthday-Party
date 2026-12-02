@@ -908,5 +908,11 @@
   "tutorial.co_draw.save.body": "Am Ende landet das fertige Bild bei „Kunstwerke“ zum Herunterladen oder für die Fotowand.",
   "games.error.lobbyAlreadyOpen": "Du hast bereits einen offenen Warteraum. Starte oder schließe ihn zuerst, bevor du einen neuen öffnest.",
   "games.lobbyAlreadyOpenHint": "Dein Warteraum für „{{game}}“ ist bereits offen. Starte oder schließe ihn zuerst.",
-  "games.goToMyLobbyBtn": "Zu meinem Warteraum"
+  "games.goToMyLobbyBtn": "Zu meinem Warteraum",
+  "games.drawGuess.clearConfirmTitle": "Deine Zeichnung leeren?",
+  "games.drawGuess.clearConfirmDesc": "Alle deine Striche werden entfernt. Das lässt sich nicht rückgängig machen.",
+  "games.peekKeyboardHint": "Tastatur oder Screenreader: Eingabetaste drücken, um 5 Sekunden lang anzuzeigen.",
+  "nav.more": "Mehr",
+  "nav.moreLabel": "Weitere Seiten",
+  "topbar.menu": "Sprache, Design & Konto"
 }

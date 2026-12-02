@@ -27,6 +27,7 @@ import { PlayerAvatar, usePlayerDirectory } from "./PlayerAvatar";
 import { GAME_TITLE_KEYS, guidanceFor, narrationFor } from "@modules/party-games/domain/gameText";
 import type { MicPermissionState } from "./useVoiceInput";
 import { VoiceInputControl } from "./VoiceInputControl";
+import { usePeek } from "./usePeek";
 import "../gameTable.css";
 
 const ROLE_EMOJI: Record<string, string> = {
@@ -81,7 +82,8 @@ export function GameTable({
   const remaining = useCountdown(game.timerEndsAt);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [peeking, setPeeking] = useState(false);
+  const peek = usePeek(onPeek);
+  const peeking = peek.held;
 
   // A selection belongs to one moment of the match; the next phase starts clean.
   const turnKey = `${play.phase}:${play.round}:${play.voteRound}`;
@@ -645,22 +647,8 @@ export function GameTable({
             <button
               type="button"
               className="gt-peek"
-              onPointerDown={() => {
-                if (!peeking) onPeek?.();
-                setPeeking(true);
-              }}
-              onPointerUp={() => setPeeking(false)}
-              onPointerLeave={() => setPeeking(false)}
-              onPointerCancel={() => setPeeking(false)}
+              {...peek.handlers}
               onContextMenu={(e) => e.preventDefault()}
-              onKeyDown={(e) => {
-                if (e.key === " " || e.key === "Enter") {
-                  e.preventDefault();
-                  setPeeking(true);
-                }
-              }}
-              onKeyUp={() => setPeeking(false)}
-              onBlur={() => setPeeking(false)}
               aria-pressed={peeking}
             >
               <img src={undercover ? UNDERCOVER_CARD_BACK_URL : GAME_CARD_BACK_URL} alt="" draggable={false} />
@@ -738,6 +726,12 @@ export function GameTable({
           <span>{myCard.detail}</span>
         </div>
       ) : null}
+      {/* Spoken only for a keyboard or screen-reader reveal, never for a held touch. */}
+      <span className="party-visually-hidden" role="status">
+        {peeking && peek.announce && myCard
+          ? [myCard.title, myCard.detail].filter(Boolean).join(". ")
+          : ""}
+      </span>
 
       {menuOpen ? (
         <div

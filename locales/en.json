@@ -908,5 +908,11 @@
   "tutorial.co_draw.save.body": "When finished, the joint artwork is archived in Artworks and ready to post on the Polaroid Wall.",
   "games.error.lobbyAlreadyOpen": "You already have an open waiting room. Start or close it before opening another.",
   "games.lobbyAlreadyOpenHint": "Your waiting room for {{game}} is already open. Start or close it before opening another.",
-  "games.goToMyLobbyBtn": "Open my waiting room"
+  "games.goToMyLobbyBtn": "Open my waiting room",
+  "games.drawGuess.clearConfirmTitle": "Clear your drawing?",
+  "games.drawGuess.clearConfirmDesc": "All of your strokes will be removed. This cannot be undone.",
+  "games.peekKeyboardHint": "Keyboard or screen reader: press Enter to show for 5 seconds.",
+  "nav.more": "More",
+  "nav.moreLabel": "More pages",
+  "topbar.menu": "Language, theme & account"
 }

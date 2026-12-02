@@ -11,6 +11,7 @@ import {
 } from "@domain/drawing";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { ConfirmModal } from "@core/ui/ConfirmModal";
 
 const STREAM_INTERVAL_MS = 120;
 const BRUSH_WIDTHS = [
@@ -129,6 +130,7 @@ export function DrawingCanvas({
   const pointerIdRef = useRef<number | null>(null);
   const lastFlushRef = useRef<number>(0);
   const [renderTick, setRenderTick] = useState(0);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const paint = useCallback(() => {
     const canvas = canvasRef.current;
@@ -316,7 +318,7 @@ export function DrawingCanvas({
             className="drawing-tool-btn drawing-tool-btn--compact drawing-tool-btn--danger"
             aria-label={t("games.drawGuess.clear")}
             disabled={strokes.length === 0}
-            onClick={() => onOp?.({ op: "clear" })}
+            onClick={() => setConfirmClear(true)}
           >
             🗑
           </button>
@@ -373,13 +375,26 @@ export function DrawingCanvas({
               type="button"
               className="party-btn party-btn--danger"
               disabled={strokes.length === 0}
-              onClick={() => onOp?.({ op: "clear" })}
+              onClick={() => setConfirmClear(true)}
             >
               {t("games.drawGuess.clear")}
             </button>
           </div>
         </div>
       ) : null}
+      <ConfirmModal
+        open={confirmClear}
+        title={t("games.drawGuess.clearConfirmTitle")}
+        description={t("games.drawGuess.clearConfirmDesc")}
+        confirmLabel={t("games.drawGuess.clear")}
+        cancelLabel={t("common.cancel")}
+        tone="danger"
+        onConfirm={() => {
+          setConfirmClear(false);
+          onOp?.({ op: "clear" });
+        }}
+        onCancel={() => setConfirmClear(false)}
+      />
     </div>
   );
 }

@@ -100,6 +100,11 @@ body {
   min-width: 0;
 }
 
+/* Shown on phones only, where it opens the language / theme / account popover. */
+.party-topbar__menu-btn {
+  display: none;
+}
+
 .party-emblem {
   display: inline-flex;
   align-items: center;
@@ -2024,18 +2029,20 @@ body {
       "main";
   }
 
+  /* One slim row: brand and user on the left, a menu button on the right. */
   .party-topbar {
     position: sticky;
     top: 0;
     z-index: 30;
-    padding: 8px 12px;
-    gap: 6px;
+    flex-wrap: nowrap;
+    padding: 6px 12px;
+    gap: 8px;
     border-bottom: 1px solid var(--color-border-strong);
   }
 
   .party-topbar__brand {
-    width: 100%;
-    justify-content: space-between;
+    flex: 1 1 0;
+    min-width: 0;
     gap: 6px;
   }
 
@@ -2045,29 +2052,46 @@ body {
     text-overflow: ellipsis;
   }
 
-  .party-topbar__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
+  .party-topbar__menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 10px;
   }
 
+  /* Language, theme and account live in a popover under the bar. */
   .party-topbar__controls {
-    width: 100%;
-    justify-content: space-between;
+    display: none;
+  }
+
+  .party-topbar__controls--open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
     gap: 6px;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 12px;
+    right: 12px;
+    z-index: 35;
+    padding: 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-solid);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .party-topbar__controls .party-select {
+    width: 100% !important;
   }
 
   .party-topbar__controls .party-select,
   .party-topbar__controls .party-btn {
-    min-height: 36px;
-    padding: 4px 10px;
-    font-size: var(--font-size-label);
+    min-height: 44px;
   }
 
   .party-sidebar {
@@ -2105,17 +2129,19 @@ body {
     display: none;
   }
 
+  /* Every item shares the bar equally, so five fit at 320px without sideways scrolling. */
   .party-nav-list li {
-    flex: 1 0 auto;
+    flex: 1 1 0;
+    min-width: 0;
     scroll-snap-align: center;
   }
 
   .party-nav-btn {
-    width: auto;
-    min-width: 64px;
+    width: 100%;
+    min-width: 0;
     min-height: 52px;
     justify-content: center;
-    padding: 6px 10px;
+    padding: 6px 2px;
     border-radius: 16px;
     transition: transform var(--duration-fast) var(--easing-standard),
       background var(--duration-fast) var(--easing-standard);
@@ -2139,9 +2165,62 @@ body {
   }
 
   .party-nav-btn__text {
-    font-size: 11px;
+    font-size: var(--font-size-label);
     line-height: 1.15;
-    white-space: nowrap;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* The narrowest phones: tighter bar so labels wrap between words, not inside them. */
+  @media (max-width: 360px) {
+    .party-sidebar {
+      left: 6px;
+      right: 6px;
+      padding: 6px 2px;
+    }
+
+    .party-nav-btn__text {
+      font-size: 11px;
+      overflow-wrap: break-word;
+    }
+  }
+
+  /* The "More" sheet opens above the bar, and above the floating player. */
+  .party-sidebar:has(.party-more-sheet) {
+    z-index: 50;
+  }
+
+  .party-more-sheet {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 16px;
+    background: var(--color-surface-solid);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .party-nav-btn--sheet {
+    width: 100%;
+    min-height: var(--touch-target-min);
+    justify-content: flex-start;
+  }
+
+  .party-nav-btn--sheet .party-nav-btn__inner {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .party-nav-btn--sheet .party-nav-btn__text {
+    font-size: var(--font-size-body);
+    text-align: left;
   }
 
   .party-main {
