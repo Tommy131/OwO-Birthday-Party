@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameAction, GameEnvelope, GameKind } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
+import { useResync } from "@core/realtime/useResync";
 import { apiFetch, apiSend, type ApiErrorBody } from "@app/apiClient";
 import type { RoomBus } from "@app/useLiveRoom";
 
@@ -61,6 +62,8 @@ export function useGameSession(
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useResync(() => void refresh());
 
   useEffect(
     () =>

@@ -280,3 +280,23 @@ test.describe("Party games", () => {
     expect(app.errors).toEqual([]);
   });
 });
+
+test("a waiting room opened by the host appears for everyone without a reload", async ({ app }) => {
+  const { host, players } = await openArena(app, 2);
+  await openLobby(host, "undercover");
+  for (const player of players) {
+    await expect(player.getByRole("button", { name: "Join the game" })).toBeVisible();
+  }
+});
+
+test("a waiting room is announced on other tabs and listed after leaving the lobby view", async ({
+  app,
+}) => {
+  const { host, players } = await openArena(app, 1);
+  const guest = players[0]!;
+  await openModule(guest, "Party Lobby");
+  await openLobby(host, "undercover");
+  await expect(guest.getByText(/waiting room/i).first()).toBeVisible();
+  await guest.getByRole("button", { name: "Join", exact: true }).click();
+  await expect(guest.getByRole("button", { name: "Join the game" })).toBeVisible();
+});

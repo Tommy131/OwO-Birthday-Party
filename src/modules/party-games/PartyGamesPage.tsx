@@ -24,6 +24,9 @@ import { HowToPlayDialog } from "./tutorial/HowToPlayDialog";
 import { hasSeenTutorial, markTutorialSeen } from "./tutorial/tutorialScripts";
 import { useGameSession } from "./useGameSession";
 
+/** Where each room's games page was left, surviving the page unmounting on a tab switch. */
+const navMemory = new Map<string, { selectedGameId: string | null; dismissedKeys: string[] }>();
+
 interface PartyGamesPageProps {
   locale: SupportedLocale;
   user: UserProfile;
@@ -48,8 +51,16 @@ export function PartyGamesPage({
   onOpenArtworks,
 }: PartyGamesPageProps) {
   const [godView, setGodView] = useState(false);
-  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
-  const [dismissedFinishedIds, setDismissedFinishedIds] = useState<string[]>([]);
+  // Kept across tab switches, so coming back lands where the player left off (usually the hub).
+  const [selectedGameId, setSelectedGameId] = useState<string | null>(
+    () => navMemory.get(roomCode)?.selectedGameId ?? null
+  );
+  const [dismissedKeys, setDismissedKeys] = useState<string[]>(
+    () => navMemory.get(roomCode)?.dismissedKeys ?? []
+  );
+  useEffect(() => {
+    navMemory.set(roomCode, { selectedGameId, dismissedKeys });
+  }, [roomCode, selectedGameId, dismissedKeys]);
   const [micPermission, setMicPermission] = useState<MicPermissionState>("prompt");
   const session = useGameSession(roomCode, bus, { godView, gameId: selectedGameId });
   const [tutorial, setTutorial] = useState<GameKind | null>(null);
@@ -71,13 +82,13 @@ export function PartyGamesPage({
   const boardGames = allGames.filter((g) => g.kind !== "missions");
   const side = envelope?.side ?? null;
 
-  const myActiveBoardGame = boardGames.find((g) => g.seated && g.stage !== "finished") ?? null;
-  const myFinishedBoardGame =
-    !myActiveBoardGame
-      ? (boardGames.find(
-          (g) => g.seated && g.stage === "finished" && !dismissedFinishedIds.includes(g.gameId)
-        ) ?? null)
-      : null;
+  // A game the player stepped out of stays out until its stage changes (e.g. it starts).
+  const isDismissed = (g: GameView) => dismissedKeys.includes(`${g.gameId}:${g.stage}`);
+  const myActiveBoardGame =
+    boardGames.find((g) => g.seated && g.stage !== "finished" && !isDismissed(g)) ?? null;
+  const myFinishedBoardGame = !myActiveBoardGame
+    ? (boardGames.find((g) => g.seated && g.stage === "finished" && !isDismissed(g)) ?? null)
+    : null;
   const myBoardGame = myActiveBoardGame ?? myFinishedBoardGame;
   const selectedGame = selectedGameId
     ? allGames.find((g) => g.gameId === selectedGameId) ?? null
@@ -86,10 +97,12 @@ export function PartyGamesPage({
     !myBoardGame &&
     !selectedGame &&
     boardGames.length === 1 &&
-    boardGames[0]!.stage === "lobby"
+    boardGames[0]!.stage === "lobby" &&
+    !isDismissed(boardGames[0]!)
       ? boardGames[0]!
       : null;
-  const focusedGame = myBoardGame ?? selectedGame ?? singleOpenLobby;
+  // An explicit pick wins over automatic focus.
+  const focusedGame = selectedGame ?? myBoardGame ?? singleOpenLobby;
 
   const audioGame = focusedGame ?? side;
   const activePhase =
@@ -230,18 +243,7 @@ export function PartyGamesPage({
           if (selectedGameId === match.gameId) setSelectedGameId(null);
         }}
         onBackToHub={
-          canReturnToHub
-            ? () => {
-                if (myFinishedBoardGame) {
-                  setDismissedFinishedIds((prev) =>
-                    prev.includes(myFinishedBoardGame.gameId)
-                      ? prev
-                      : [...prev, myFinishedBoardGame.gameId]
-                  );
-                }
-                setSelectedGameId(null);
-              }
-            : undefined
+          canReturnToHub && match.gameId === focusedGame?.gameId ? returnToHub : undefined
         }
         onPeek={() => audio.playSfx("card_flip")}
         tools={
@@ -404,13 +406,24 @@ export function PartyGamesPage({
       </section>
     ) : null;
 
-  const canReturnToHub =
-    !myActiveBoardGame &&
-    Boolean(selectedGame || myFinishedBoardGame);
+  // Any open game, even one the player is seated in, can be left for the hub.
+  const canReturnToHub = Boolean(focusedGame);
+
+  const returnToHub = () => {
+    // Leave every game the player would otherwise be pulled back into, not just this one.
+    const leaving = boardGames.filter(
+      (g) => g.gameId === focusedGame?.gameId || g.seated || g.stage === "lobby"
+    );
+    setDismissedKeys((prev) => [
+      ...prev,
+      ...leaving.map((g) => `${g.gameId}:${g.stage}`).filter((key) => !prev.includes(key)),
+    ]);
+    setSelectedGameId(null);
+  };
 
   // Unseated players (or seated players whose match finished) can browse/open other games.
   const showCatalog =
-    !myActiveBoardGame &&
+    !(focusedGame?.seated && focusedGame.stage !== "finished") &&
     (!focusedGame || focusedGame.stage === "lobby" || focusedGame.stage === "finished") &&
     (boardGames.length === 0 || envelope.canControl);
 

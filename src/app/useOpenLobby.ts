@@ -1,6 +1,7 @@
 /** Notices a waiting room this player has not joined, so it can be announced on any page. */
 import { useCallback, useEffect, useState } from "react";
 import type { GameEnvelope, GameKind } from "@domain/gameViews";
+import { useResync } from "@core/realtime/useResync";
 import { apiFetch } from "@app/apiClient";
 import type { RoomBus } from "@app/useLiveRoom";
 
@@ -33,6 +34,8 @@ export function useOpenLobby(
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useResync(() => void refresh());
 
   useEffect(
     () =>

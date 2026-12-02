@@ -171,6 +171,30 @@ describe("Party games: lobby, permissions, private actions", () => {
     ).toBeLessThan(7);
   });
 
+  it("tells every other member at once when a lobby is opened", async () => {
+    const address = await party.built.fastify.listen({ port: 0, host: "127.0.0.1" });
+    const guest = party.guests[0]!;
+    const frames: Frame[] = [];
+    const ws = new WebSocket(`${address.replace("http", "ws")}/ws?room=${code}`, {
+      headers: { cookie: guest.cookie },
+    });
+    ws.on("message", (raw) => frames.push(JSON.parse(String(raw)) as Frame));
+    await new Promise((resolve, reject) => {
+      ws.once("open", resolve);
+      ws.once("error", reject);
+    });
+    await new Promise((r) => setTimeout(r, 60));
+    frames.length = 0;
+
+    await openLobby(party.host, "undercover");
+    await new Promise((r) => setTimeout(r, 80));
+
+    const update = frames.find((f) => f.type === "game.state.updated");
+    expect(update?.channel).toBe("public");
+    expect((await view(guest)).games.map((g) => g.stage)).toEqual(["lobby"]);
+    ws.close();
+  });
+
   it("keeps night actions off the public channel and wakes only the actors", async () => {
     await openLobby(party.host, "werewolf");
     for (const g of party.guests) await sit(g);

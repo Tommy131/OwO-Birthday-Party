@@ -87,6 +87,7 @@ export function MatchPanel({
     game.stage !== "lobby"
       ? play
       : null;
+  const heroShown = game.stage !== "lobby" && play !== null && play.kind !== "missions";
   const effect = useGameEffects(game, window.matchMedia(REDUCED_QUERY).matches);
 
   const reportable = play?.kind === "werewolf" || play?.kind === "undercover";
@@ -431,7 +432,8 @@ export function MatchPanel({
     <div className="party-container" data-slot={slot}>
       <section className="party-card party-card--locked-bar">
         <div className="party-row party-row--between">
-          <h2 className="party-h2">{t(GAME_TITLE_KEYS[game.kind])}</h2>
+          {/* The stage banner below already names the game while a match is on. */}
+          {heroShown ? null : <h2 className="party-h2">{t(GAME_TITLE_KEYS[game.kind])}</h2>}
           <div className="party-row">
             {onBackToHub ? (
               <button type="button" className="party-btn" onClick={onBackToHub}>
@@ -541,14 +543,12 @@ function ActiveMatch({
   const report = game.reports[locale];
   const canReport = play.kind === "werewolf" || play.kind === "undercover";
   const missions = play.kind === "missions";
-  // Their result card already announces the outcome.
-  const drawGame = play.kind === "draw_guess" || play.kind === "draw_chain" || play.kind === "co_draw";
   // Playing late is fine for missions: they run for the whole evening.
   const canJoinLate = missions && game.stage === "playing" && !game.seated;
 
   return (
     <>
-      {missions || (game.stage === "finished" && drawGame) ? null : (
+      {missions ? null : (
         <GameStage locale={locale} game={game} guidance={guidanceFor(game, userId)} />
       )}
 
