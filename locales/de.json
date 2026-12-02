@@ -619,7 +619,6 @@
   "photoWall.viewLabel": "Ansicht",
   "photoWall.viewList": "Liste",
   "photoWall.viewWall": "Freie Wand",
-  "photoWall.viewTools": "Ansichtswerkzeuge",
   "photoWall.newArrival": "Ein neues Polaroid ist da",
   "photoWall.showNewArrival": "Anzeigen",
   "photoWall.confirmLayoutTitle": "Wand für alle neu anordnen?",
@@ -928,5 +927,11 @@
   "common.sending": "Wird gesendet…",
   "common.charCount": "{{used}} von {{max}} Zeichen verwendet",
   "lobby.loadingRoom": "Partyraum wird geladen…",
-  "lobby.joinCodeHint": "Frag den Gastgeber nach dem 6-stelligen Code oder scanne den QR-Code."
+  "lobby.joinCodeHint": "Frag den Gastgeber nach dem 6-stelligen Code oder scanne den QR-Code.",
+  "games.carousel.label": "Spiele",
+  "games.carousel.prev": "Vorheriges Spiel",
+  "games.carousel.next": "Nächstes Spiel",
+  "photoWall.moreActions": "Weitere Wand-Aktionen",
+  "photoWall.atEdge": "Rand der Wand",
+  "photoWall.zoomLabel": "Zoom"
 }

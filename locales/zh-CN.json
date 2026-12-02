@@ -619,7 +619,6 @@
   "photoWall.viewLabel": "视图",
   "photoWall.viewList": "列表",
   "photoWall.viewWall": "自由墙",
-  "photoWall.viewTools": "视图工具",
   "photoWall.newArrival": "有一张新的拍立得",
   "photoWall.showNewArrival": "去看看",
   "photoWall.confirmLayoutTitle": "为所有人重新排列墙面？",
@@ -928,5 +927,11 @@
   "common.sending": "发送中…",
   "common.charCount": "已用 {{used}} / {{max}} 字",
   "lobby.loadingRoom": "正在加载派对房间…",
-  "lobby.joinCodeHint": "向房主要 6 位房间码，或扫描二维码加入。"
+  "lobby.joinCodeHint": "向房主要 6 位房间码，或扫描二维码加入。",
+  "games.carousel.label": "游戏列表",
+  "games.carousel.prev": "上一个游戏",
+  "games.carousel.next": "下一个游戏",
+  "photoWall.moreActions": "更多照片墙操作",
+  "photoWall.atEdge": "已到画布边缘",
+  "photoWall.zoomLabel": "缩放"
 }

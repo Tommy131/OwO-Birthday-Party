@@ -619,7 +619,6 @@
   "photoWall.viewLabel": "Tampilan",
   "photoWall.viewList": "Daftar",
   "photoWall.viewWall": "Dinding bebas",
-  "photoWall.viewTools": "Alat tampilan",
   "photoWall.newArrival": "Ada Polaroid baru",
   "photoWall.showNewArrival": "Lihat",
   "photoWall.confirmLayoutTitle": "Susun ulang dinding untuk semua orang?",
@@ -928,5 +927,11 @@
   "common.sending": "Mengirim…",
   "common.charCount": "{{used}} dari {{max}} karakter terpakai",
   "lobby.loadingRoom": "Memuat ruang pesta…",
-  "lobby.joinCodeHint": "Minta kode 6 karakter dari tuan rumah, atau pindai kode QR."
+  "lobby.joinCodeHint": "Minta kode 6 karakter dari tuan rumah, atau pindai kode QR.",
+  "games.carousel.label": "Daftar permainan",
+  "games.carousel.prev": "Permainan sebelumnya",
+  "games.carousel.next": "Permainan berikutnya",
+  "photoWall.moreActions": "Aksi dinding lainnya",
+  "photoWall.atEdge": "Tepi dinding",
+  "photoWall.zoomLabel": "Perbesaran"
 }

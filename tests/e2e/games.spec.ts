@@ -334,3 +334,27 @@ test("a waiting room that opens while a player looks at another game is offered 
 
   await expect(viewer.getByText(/waiting room for .* is open/i)).toBeVisible();
 });
+
+test("the game catalog switches sideways: tabs, arrows and keys", async ({ app, isMobile }) => {
+  const host = await app.openAs(app.party.host);
+  await createRoom(host);
+  await openModule(host, "Party Games");
+  const carousel = host.getByRole("region", { name: "Games" });
+  const current = carousel.locator('.game-carousel__tabs [aria-current="true"]');
+  await expect(current).toHaveText("Werewolf (AI Narrator)");
+
+  await carousel.locator(".game-carousel__track").focus();
+  await host.keyboard.press("ArrowRight");
+  await expect(current).toHaveText("Who Is the Undercover?");
+  await expect(carousel.locator('[data-game="undercover"]')).toBeInViewport();
+
+  await carousel.getByRole("button", { name: "Draw & Guess" }).click();
+  await expect(current).toHaveText("Draw & Guess");
+
+  // Phones swipe; the arrow buttons are for pointers.
+  if (!isMobile) {
+    await carousel.getByRole("button", { name: "Previous game" }).click();
+    await expect(current).toHaveText("Who Is the Undercover?");
+  }
+  expect(app.errors).toEqual([]);
+});

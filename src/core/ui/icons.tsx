@@ -30,7 +30,10 @@ export type IconName =
   | "eraser"
   | "close"
   | "copy"
-  | "check";
+  | "check"
+  | "chevron-left"
+  | "chevron-right"
+  | "more";
 
 export function PartyIcon({ name, size }: { name: IconName; size?: number | undefined }) {
   switch (name) {
@@ -89,6 +92,24 @@ export function PartyIcon({ name, size }: { name: IconName; size?: number | unde
         <Icon size={size}>
           <rect x="9" y="9" width="11" height="11" rx="2" />
           <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+        </Icon>
+      );
+    case "chevron-left":
+      return (
+        <Icon size={size}>
+          <path d="m15 5-7 7 7 7" />
+        </Icon>
+      );
+    case "chevron-right":
+      return (
+        <Icon size={size}>
+          <path d="m9 5 7 7-7 7" />
+        </Icon>
+      );
+    case "more":
+      return (
+        <Icon size={size}>
+          <path d="M5 12h.01M12 12h.01M19 12h.01" />
         </Icon>
       );
     case "check":

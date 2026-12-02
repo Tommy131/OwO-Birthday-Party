@@ -112,3 +112,20 @@ test.describe("Photo wall views", () => {
     expect(small).toEqual([]);
   });
 });
+
+test("the free wall shows its edge and says when a card has reached it", async ({ app, isMobile }) => {
+  test.skip(isMobile, "mouse drag");
+  const code = await app.party.openRoom([]);
+  await post(app, app.party.host, code, "One");
+  const page = await app.openAs(app.party.host);
+  await openModule(page, "Polaroid Wall");
+  await expect(page.locator(".polaroid-bounds")).toBeVisible();
+
+  const card = (await page.locator(".polaroid-item").first().boundingBox())!;
+  await page.mouse.move(card.x + card.width / 2, card.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(2, 2, { steps: 6 });
+  await expect(page.getByText("Edge of the wall")).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByText("Edge of the wall")).toHaveCount(0);
+});

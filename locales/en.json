@@ -619,7 +619,6 @@
   "photoWall.viewLabel": "View",
   "photoWall.viewList": "List",
   "photoWall.viewWall": "Free wall",
-  "photoWall.viewTools": "View tools",
   "photoWall.newArrival": "A new Polaroid just arrived",
   "photoWall.showNewArrival": "Show me",
   "photoWall.confirmLayoutTitle": "Rearrange the wall for everyone?",
@@ -928,5 +927,11 @@
   "common.sending": "Sending…",
   "common.charCount": "{{used}} of {{max}} characters used",
   "lobby.loadingRoom": "Loading the party room…",
-  "lobby.joinCodeHint": "Ask the host for the 6-character code, or scan the QR code."
+  "lobby.joinCodeHint": "Ask the host for the 6-character code, or scan the QR code.",
+  "games.carousel.label": "Games",
+  "games.carousel.prev": "Previous game",
+  "games.carousel.next": "Next game",
+  "photoWall.moreActions": "More wall actions",
+  "photoWall.atEdge": "Edge of the wall",
+  "photoWall.zoomLabel": "Zoom"
 }

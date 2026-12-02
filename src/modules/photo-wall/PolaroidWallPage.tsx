@@ -3,11 +3,14 @@ import type { PolaroidPhotoItem, RoomMember, SupportedLocale, UserProfile } from
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
+import { PartyIcon } from "@core/ui/icons";
 import type { ApiErrorBody } from "@app/apiClient";
 import {
   arrangeGridPolaroids,
   computePolaroidFrameSize,
   scatterPolaroids,
+  WALL_HEIGHT,
+  WALL_WIDTH,
 } from "@modules/photo-wall/domain/polaroidWallLogic";
 import { PhotoComposer } from "./PhotoComposer";
 import { PolaroidCard } from "./PolaroidCard";
@@ -25,6 +28,16 @@ interface PolaroidWallPageProps {
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 1.8;
 const DRAG_THRESHOLD_PX = 6;
+/** Closest a card may sit to the wall's edge; the server clamps to the same value. */
+const WALL_EDGE = 20;
+/** How far past its top-left corner the wall can be panned, so the edge stays recognisable. */
+const PAN_MARGIN = 40;
+const HOME_PAN = { x: 16, y: 16 };
+
+const clampPan = (p: { x: number; y: number }) => ({
+  x: Math.min(PAN_MARGIN, Math.round(p.x)),
+  y: Math.min(PAN_MARGIN, Math.round(p.y)),
+});
 
 const clampZoom = (z: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(z.toFixed(3))));
 
@@ -68,7 +81,9 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
   // Fullscreen & virtual canvas pan/zoom
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [pan, setPan] = useState(HOME_PAN);
+  /** The card being dragged is against the edge of the wall. */
+  const [atEdge, setAtEdge] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [panningCanvas, setPanningCanvas] = useState(false);
 
@@ -119,10 +134,12 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
     }
     const ax = (anchor?.x ?? rect.left + rect.width / 2) - rect.left;
     const ay = (anchor?.y ?? rect.top + rect.height / 2) - rect.top;
-    setPan({
-      x: Math.round(ax - ((ax - origin.x) / before) * after),
-      y: Math.round(ay - ((ay - origin.y) / before) * after),
-    });
+    setPan(
+      clampPan({
+        x: ax - ((ax - origin.x) / before) * after,
+        y: ay - ((ay - origin.y) / before) * after,
+      })
+    );
     setZoom(after);
   };
   const zoomToRef = useRef(zoomTo);
@@ -159,10 +176,12 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
     const geom = computePolaroidFrameSize(photo.naturalWidth, photo.naturalHeight);
     const rect = board.getBoundingClientRect();
     const { zoom: z } = viewRef.current;
-    setPan({
-      x: Math.round(rect.width / 2 - (photo.x + geom.cardWidth / 2) * z),
-      y: Math.round(rect.height / 2 - (photo.y + geom.cardHeight / 2) * z),
-    });
+    setPan(
+      clampPan({
+        x: rect.width / 2 - (photo.x + geom.cardWidth / 2) * z,
+        y: rect.height / 2 - (photo.y + geom.cardHeight / 2) * z,
+      })
+    );
   };
   const focusPhotoRef = useRef(focusPhoto);
   focusPhotoRef.current = focusPhoto;
@@ -284,10 +303,17 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
       return;
     }
     if (session.kind === "canvas") {
-      setPan({ x: Math.round(session.originX + dx), y: Math.round(session.originY + dy) });
+      setPan(clampPan({ x: session.originX + dx, y: session.originY + dy }));
     } else if (session.photoId) {
-      session.x = Math.max(20, Math.round(session.originX + dx / zoom));
-      session.y = Math.max(20, Math.round(session.originY + dy / zoom));
+      const photo = wall.photos.find((p) => p.id === session.photoId);
+      const size = photo
+        ? computePolaroidFrameSize(photo.naturalWidth, photo.naturalHeight)
+        : { cardWidth: 0, cardHeight: 0 };
+      const wantedX = Math.round(session.originX + dx / zoom);
+      const wantedY = Math.round(session.originY + dy / zoom);
+      session.x = Math.max(WALL_EDGE, Math.min(WALL_WIDTH - size.cardWidth - WALL_EDGE, wantedX));
+      session.y = Math.max(WALL_EDGE, Math.min(WALL_HEIGHT - size.cardHeight - WALL_EDGE, wantedY));
+      setAtEdge(session.x !== wantedX || session.y !== wantedY);
       wall.drag(session.photoId, session.x, session.y);
     }
   };
@@ -312,6 +338,7 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
     dragRef.current = null;
     setDraggingId(null);
     setPanningCanvas(false);
+    setAtEdge(false);
   };
 
   const isHost = user.role === "host";
@@ -333,20 +360,20 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
     >
       <header className="polaroid-toolbar">
         <div className="polaroid-toolbar__head">
-          <div>
+          <div className="polaroid-toolbar__title">
             <h1 className="party-h1">{t("photoWall.title")}</h1>
             <p className="party-muted">{t("photoWall.dragHint")}</p>
           </div>
-          <div className="party-row">
+          <div className="polaroid-toolbar__actions">
             <button
               type="button"
-              className="party-btn party-btn--primary"
+              className="party-btn party-btn--primary polaroid-toolbar__upload"
               aria-expanded={composerOpen}
               onClick={() => setComposerOpen((o) => !o)}
             >
               {t("photoWall.uploadAction")}
             </button>
-            <div className="party-row" role="group" aria-label={t("photoWall.viewLabel")}>
+            <div className="polaroid-view-switch" role="group" aria-label={t("photoWall.viewLabel")}>
               {(["list", "wall"] as const).map((mode) => (
                 <button
                   key={mode}
@@ -359,81 +386,51 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
                 </button>
               ))}
             </div>
-            {view === "wall" || isFullscreen ? (
-              <button
-                type="button"
-                className="party-btn party-btn--accent"
-                onClick={() => void toggleFullscreen()}
-              >
-                {t(isFullscreen ? "photoWall.exitFullscreen" : "photoWall.enterFullscreen")}
-              </button>
-            ) : null}
-            <button type="button" className="party-btn" onClick={() => setExportOpen(true)}>
-              {t("photoWall.exportAlbum")}
-            </button>
-          </div>
-        </div>
-
-        <div className="polaroid-toolbar__tools">
-          {view === "wall" ? (
             <button
               type="button"
               className="party-chip polaroid-tools-toggle"
               aria-expanded={toolsOpen}
+              aria-label={t("photoWall.moreActions")}
               onClick={() => setToolsOpen((open) => !open)}
             >
-              {t("photoWall.viewTools")}
-            </button>
-          ) : null}
-
-          <div
-            className={`party-row polaroid-tools ${toolsOpen ? "" : "polaroid-tools--collapsed"}`}
-            hidden={view !== "wall"}
-          >
-            <button
-              type="button"
-              className="party-chip"
-              aria-label={t("photoWall.zoomOut")}
-              onClick={() => zoomTo(viewRef.current.zoom - 0.15)}
-            >
-              −
-            </button>
-            <span className="party-badge party-mono">{Math.round(zoom * 100)}%</span>
-            <button
-              type="button"
-              className="party-chip"
-              aria-label={t("photoWall.zoomIn")}
-              onClick={() => zoomTo(viewRef.current.zoom + 0.15)}
-            >
-              +
-            </button>
-            <button
-              type="button"
-              className="party-chip"
-              onClick={() => {
-                setPan({ x: 0, y: 0 });
-                setZoom(1);
-              }}
-            >
-              {t("photoWall.resetView")}
-            </button>
-            <button
-              type="button"
-              className="party-chip"
-              title={t(isHost ? "photoWall.layoutShared" : "photoWall.layoutLocal")}
-              onClick={() => requestLayout("scatter")}
-            >
-              {t("photoWall.scatterBtn")}
-            </button>
-            <button
-              type="button"
-              className="party-chip"
-              title={t(isHost ? "photoWall.layoutShared" : "photoWall.layoutLocal")}
-              onClick={() => requestLayout("grid")}
-            >
-              {t("photoWall.gridBtn")}
+              <PartyIcon name="more" size={20} />
             </button>
           </div>
+        </div>
+
+        <div className={`polaroid-tools ${toolsOpen ? "" : "polaroid-tools--collapsed"}`}>
+          {view === "wall" || isFullscreen ? (
+            <button
+              type="button"
+              className="party-chip"
+              onClick={() => void toggleFullscreen()}
+            >
+              {t(isFullscreen ? "photoWall.exitFullscreen" : "photoWall.enterFullscreen")}
+            </button>
+          ) : null}
+          {view === "wall" ? (
+            <>
+              <button
+                type="button"
+                className="party-chip"
+                title={t(isHost ? "photoWall.layoutShared" : "photoWall.layoutLocal")}
+                onClick={() => requestLayout("scatter")}
+              >
+                {t("photoWall.scatterBtn")}
+              </button>
+              <button
+                type="button"
+                className="party-chip"
+                title={t(isHost ? "photoWall.layoutShared" : "photoWall.layoutLocal")}
+                onClick={() => requestLayout("grid")}
+              >
+                {t("photoWall.gridBtn")}
+              </button>
+            </>
+          ) : null}
+          <button type="button" className="party-chip" onClick={() => setExportOpen(true)}>
+            {t("photoWall.exportAlbum")}
+          </button>
         </div>
 
         {composerOpen ? (
@@ -504,7 +501,9 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
       ) : (
         <div
           ref={setBoard}
-          className={`polaroid-board ${panningCanvas ? "polaroid-board--panning" : ""}`}
+          className={`polaroid-board ${panningCanvas ? "polaroid-board--panning" : ""} ${
+            atEdge ? "polaroid-board--at-edge" : ""
+          }`}
           onPointerDown={handleCanvasPointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -514,6 +513,11 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
             className="polaroid-canvas"
             style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
           >
+            <div
+              className="polaroid-bounds"
+              style={{ width: WALL_WIDTH, height: WALL_HEIGHT }}
+              aria-hidden="true"
+            />
             {wall.photos.map((photo) => (
               <PolaroidCard
                 key={photo.id}
@@ -533,6 +537,48 @@ export function PolaroidWallPage({ locale, user, roomCode, wall, members }: Pola
                 onDelete={() => setPendingDelete(photo)}
               />
             ))}
+          </div>
+          {atEdge ? (
+            <p className="polaroid-edge-hint" role="status">
+              {t("photoWall.atEdge")}
+            </p>
+          ) : null}
+          {/* Presses here must not start a pan underneath. */}
+          <div
+            className="polaroid-zoom"
+            role="group"
+            aria-label={t("photoWall.zoomLabel")}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="party-chip"
+              aria-label={t("photoWall.zoomOut")}
+              onClick={() => zoomTo(viewRef.current.zoom - 0.15)}
+            >
+              −
+            </button>
+            <span className="party-badge party-mono">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              className="party-chip"
+              aria-label={t("photoWall.zoomIn")}
+              onClick={() => zoomTo(viewRef.current.zoom + 0.15)}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="party-chip"
+              aria-label={t("photoWall.resetView")}
+              title={t("photoWall.resetView")}
+              onClick={() => {
+                setPan(HOME_PAN);
+                setZoom(1);
+              }}
+            >
+              <PartyIcon name="undo" />
+            </button>
           </div>
         </div>
       )}

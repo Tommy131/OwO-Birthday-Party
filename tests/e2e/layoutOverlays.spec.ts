@@ -54,6 +54,12 @@ function intersects(a: Box, b: Box): boolean {
   );
 }
 
+/** On phones fullscreen and export sit behind the toolbar's overflow button. */
+async function openWallMore(page: Page): Promise<void> {
+  const more = page.getByRole("button", { name: "More wall actions" });
+  if (await more.isVisible()) await more.click();
+}
+
 /** True when every viewport corner hit-tests into the given layer. */
 async function coversViewportCorners(page: Page, selector: string): Promise<boolean> {
   return page.evaluate((target) => {
@@ -91,6 +97,7 @@ test.describe("Overlay positioning", () => {
     );
     await openModule(page, "Polaroid Wall");
     await page.getByRole("button", { name: "Free wall" }).click();
+    await openWallMore(page);
     await page.getByRole("button", { name: "Full Screen Wall" }).click();
 
     await expectFillsViewport(page, ".polaroid-wall-stage--fullscreen");
@@ -108,6 +115,7 @@ test.describe("Overlay positioning", () => {
     const page = await openHostView(app);
     await openModule(page, "Polaroid Wall");
     await page.getByRole("button", { name: "Free wall" }).click();
+    await openWallMore(page);
     await page.getByRole("button", { name: "Full Screen Wall" }).click();
     await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
 

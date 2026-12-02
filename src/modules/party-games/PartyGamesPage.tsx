@@ -13,6 +13,7 @@ import {
   resolveBgmForState,
 } from "@modules/party-games/domain/gameAssets";
 import { GAME_DESC_KEYS, GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
+import { GameCarousel } from "./components/GameCarousel";
 import { MatchPanel } from "./components/MatchPanel";
 import { useGameAudio } from "./components/useGameAudio";
 import {
@@ -302,42 +303,56 @@ export function PartyGamesPage({
           </div>
         </section>
       ) : null}
-      <div className="party-grid">
-        {envelope.catalog.filter(({ kind }) => kind !== "missions").map(({ kind, limits }) => {
-          const occupied = Boolean(myOpenLobby) || (kind === "missions" && isMissionsOccupied);
-          return (
-            <section key={kind} className="party-card game-lobby-card" data-game={kind}>
-              <img
-                src={
-                  GAME_BACKGROUNDS[
-                    resolveBackdropForState(kind, kind === "werewolf" ? "night_wolf" : undefined)
-                  ]
-                }
-                alt=""
-                className="game-lobby-card__art"
-              />
-              <div className="game-lobby-card__body">
-                <h2 className="party-h2">{t(GAME_TITLE_KEYS[kind])}</h2>
-                <p className="party-muted">{t(GAME_DESC_KEYS[kind])}</p>
-                <span className="party-badge">{t("games.playersNeeded", { ...limits })}</span>
-                <div className="party-row">
-                  {howToButton(kind)}
-                  {envelope.canControl && !occupied ? (
-                    <button
-                      type="button"
-                      className="party-btn party-btn--primary"
-                      disabled={session.busy}
-                      onClick={() => void handleOpenLobby(kind)}
-                    >
-                      {t("games.openLobbyBtn")}
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            </section>
-          );
-        })}
-      </div>
+      <GameCarousel
+        locale={locale}
+        slides={envelope.catalog
+          .filter(({ kind }) => kind !== "missions")
+          .map(({ kind, limits }) => {
+            const occupied =
+              Boolean(myOpenLobby) || (kind === "missions" && isMissionsOccupied);
+            return {
+              key: kind,
+              title: t(GAME_TITLE_KEYS[kind]),
+              content: (
+                <section className="party-card game-lobby-card" data-game={kind}>
+                  <img
+                    src={
+                      GAME_BACKGROUNDS[
+                        resolveBackdropForState(
+                          kind,
+                          kind === "werewolf" ? "night_wolf" : undefined
+                        )
+                      ]
+                    }
+                    alt=""
+                    draggable={false}
+                    className="game-lobby-card__art"
+                  />
+                  <div className="game-lobby-card__body">
+                    <h2 className="party-h2">{t(GAME_TITLE_KEYS[kind])}</h2>
+                    <p className="party-muted">{t(GAME_DESC_KEYS[kind])}</p>
+                    <span className="party-badge">
+                      {t("games.playersNeeded", { ...limits })}
+                    </span>
+                    <div className="party-row">
+                      {howToButton(kind)}
+                      {envelope.canControl && !occupied ? (
+                        <button
+                          type="button"
+                          className="party-btn party-btn--primary"
+                          disabled={session.busy}
+                          onClick={() => void handleOpenLobby(kind)}
+                        >
+                          {t("games.openLobbyBtn")}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                </section>
+              ),
+            };
+          })}
+      />
     </>
   );
 
