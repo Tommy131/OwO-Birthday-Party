@@ -38,7 +38,6 @@ flowchart LR
 
 | ID | 里程碑 | 状态 | 任务项 | 对应 FR/NFR | 涉及模块 | 验收标准（DoD） |
 |---|---|---|---|---|---|---|
-| P1-1 | M4 | 已移除 | **秘密破冰任务卡（Secret Icebreaker Missions）** | FR-7 | `src/modules/party-games/`, `server/features/party-games/` | 支持领卡打卡与服务端按用户持久化得分 |
 | P1-2 | M4 | 已完成 | **寿星快问快答（Birthday Host Trivia）** | FR-7 | `src/modules/party-games/`, `server/features/party-games/` | 支持四语问答、即时冷知识揭晓与积分统计 |
 | P1-3 | M4 | 已完成 | **拍立得聚会纪念册一键导出**（含照片与背面四语祝福离线归档 HTML） | FR-3 | `server/features/photo-wall/`, `src/modules/photo-wall/` | 支持服务端及前端离线生成可下载 HTML 相册归档 |
 | P1-4 | M4 | 已完成 | **本机语言模型赛后趣味战报**（复盘高光与胜负汇总） | FR-5, FR-6 | `server/features/party-games/`, `src/modules/party-games/` | 游戏结束后一键生成四语赛后战报 |

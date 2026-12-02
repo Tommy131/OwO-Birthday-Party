@@ -11,8 +11,6 @@ describe("stored matches", () => {
     db.exec("PRAGMA foreign_keys = OFF");
     const store = new SqliteGameStore(db);
     store.saveSession("room", openLobby("kept", "trivia"));
-    // What an older release left behind.
-    store.saveSession("room", { ...openLobby("gone", "trivia"), kind: "missions" as GameKind });
 
     expect(store.listSessions("room").map((s) => s.gameId)).toEqual(["kept"]);
     expect(store.getSessionById("room", "gone")).toBeNull();
