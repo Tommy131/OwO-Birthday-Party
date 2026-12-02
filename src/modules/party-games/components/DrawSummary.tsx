@@ -7,6 +7,7 @@ import { AwardsCeremony } from "./AwardsCeremony";
 import { Leaderboard } from "./CasualBoards";
 import { ChainStory } from "./ChainStory";
 import { DrawingCanvas } from "./DrawingCanvas";
+import { KeepsakePanel } from "./KeepsakePanel";
 
 /** The show runs once per match and device; a reload goes straight to the summary. */
 function useFirstViewing(gameId: string): [boolean, (open: boolean) => void] {
@@ -24,11 +25,13 @@ function useFirstViewing(gameId: string): [boolean, (open: boolean) => void] {
 
 export function DrawSummary({
   locale,
+  roomCode,
   gameId,
   play,
   onOpenArtworks,
 }: {
   locale: SupportedLocale;
+  roomCode: string;
   gameId: string;
   play: DrawGuessView | DrawChainView;
   onOpenArtworks?: (() => void) | undefined;
@@ -96,6 +99,8 @@ export function DrawSummary({
           </ul>
         </section>
       ) : null}
+
+      {awards ? <KeepsakePanel locale={locale} roomCode={roomCode} play={play} /> : null}
 
       {ranked.length > 0 ? <Leaderboard locale={locale} entries={ranked} /> : null}
 

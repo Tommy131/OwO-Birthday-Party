@@ -5,9 +5,13 @@ import {
   applyDrawChainCanvasOp,
   bookIndexForPlayer,
   createDrawChain,
-  JUDGE_RESULT_MS,
-  JUDGE_VOTE_MS,
-  REVEAL_PROMPT_MS,
+  endChainReveal,
+  judgesOf,
+  NORMAL_PACE,
+  QUICK_PACE,
+  revealPace,
+  typedTexts,
+  withTranslation,
   REVEAL_SUSPENSE_MS,
 } from "../../../server/features/party-games/domain/drawChain.js";
 import type { DrawGuessWordItem } from "../../../server/features/party-games/domain/drawGuess.js";
@@ -37,6 +41,32 @@ describe("Draw Chain domain engine", () => {
     expect(bookIndexForPlayer(3, 0, 2)).toBe(1);
     expect(bookIndexForPlayer(3, 2, 2)).toBe(0);
     expect(bookIndexForPlayer(3, 1, 3)).toBe(0);
+  });
+
+  it("quickens the reveal for a big table", () => {
+    expect(revealPace(6)).toBe(NORMAL_PACE);
+    expect(revealPace(7)).toBe(QUICK_PACE);
+  });
+
+  it("attaches a translation to the sentence it was made from, keeping the original", () => {
+    let state = createDrawChain(SEATS, WORDS, env(0), 45);
+    for (const p of state.players) {
+      const res = applyDrawChainAction(
+        state,
+        p.userId,
+        { type: "draw_chain_submit_text", text: `Prompt ${p.userId}` },
+        env(1_000)
+      );
+      if (res.ok) state = res.state;
+    }
+    const [first] = typedTexts(state, 1);
+    state = withTranslation(state, first!, { "zh-CN": "提示" });
+    expect(state.books[first!.bookIndex]!.entries[0]).toMatchObject({
+      text: first!.text,
+      translated: true,
+      localized: { "zh-CN": "提示", en: first!.text },
+    });
+    expect(typedTexts(state, 1)).toHaveLength(2);
   });
 
   it("isolates private books during active steps and advances through write -> draw -> guess -> reveal -> game_over", () => {
@@ -141,15 +171,26 @@ describe("Draw Chain domain engine", () => {
     const page = () => projectDrawChain(state, { userId: null, godView: false });
     expect(page().revealedBooks[0]?.entries).toHaveLength(1);
     // The reveal runs on its own clock.
-    expect(state.autoAdvanceAt).toBe(70_000 + REVEAL_SUSPENSE_MS + REVEAL_PROMPT_MS);
+    expect(state.autoAdvanceAt).toBe(70_000 + REVEAL_SUSPENSE_MS + NORMAL_PACE.promptMs);
 
     state = advanceDrawChain(state, env(80_000));
     state = advanceDrawChain(state, env(80_500));
     expect(page().revealedBooks[0]?.entries).toHaveLength(3);
-    expect(state.timerEndsAt).toBe(80_500 + REVEAL_SUSPENSE_MS + JUDGE_VOTE_MS);
+    expect(state.timerEndsAt).toBe(80_500 + REVEAL_SUSPENSE_MS + NORMAL_PACE.voteMs);
 
-    // Every player judges; the counts stay secret until all have, then the page closes.
-    const [a, b, c] = state.players.map((p) => p.userId);
+    // Everybody but the author judges; the counts stay secret until all have.
+    const author = state.books[0]!.entries[2]!.authorUserId;
+    const [a, b] = judgesOf(state);
+    expect(judgesOf(state)).toHaveLength(2);
+    expect(
+      applyDrawChainAction(
+        state,
+        author,
+        { type: "draw_chain_judge", matched: true },
+        env(81_000)
+      ).ok
+    ).toBe(false);
+    expect(endChainReveal(state, env(81_000))).toBeNull();
     const judge = (userId: string, matched: boolean) => {
       const res = applyDrawChainAction(
         state,
@@ -161,14 +202,14 @@ describe("Draw Chain domain engine", () => {
       state = res.state;
     };
     judge(a!, true);
-    judge(b!, false);
     expect(page().tallies).toEqual({});
-    expect(page().judging).toMatchObject({ open: true, progress: { submitted: 2, total: 3 } });
-    judge(c!, true);
+    expect(page().judging).toMatchObject({ open: true, progress: { submitted: 1, total: 2 } });
+    judge(b!, true);
     expect(page().judging).toMatchObject({ open: false });
-    expect(page().tallies["0:3"]).toEqual({ yes: 2, no: 1 });
+    expect(page().tallies["0:3"]).toEqual({ yes: 2, no: 0 });
     expect(state.verdicts["0:3"]).toBe(true);
-    expect(state.autoAdvanceAt).toBe(81_000 + JUDGE_RESULT_MS);
+    expect(state.autoAdvanceAt).toBe(81_000 + NORMAL_PACE.resultMs);
+    expect(endChainReveal(state, env(82_000))?.phase).toBe("gallery_vote");
 
     // Next book: a vote that runs out of time counts the silent as abstentions.
     state = advanceDrawChain(state, env(86_000));

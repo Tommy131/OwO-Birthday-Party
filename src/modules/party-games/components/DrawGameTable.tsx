@@ -361,7 +361,12 @@ export function DrawGameTable({
 
             {(drawGuess ?? drawChain)?.phase === "game_over" ? (
               <div className="dgt-summary-card">
-                <DrawSummary locale={locale} gameId={game.gameId} play={(drawGuess ?? drawChain)!} />
+                <DrawSummary
+                  locale={locale}
+                  roomCode={roomCode}
+                  gameId={game.gameId}
+                  play={(drawGuess ?? drawChain)!}
+                />
               </div>
             ) : null}
 
@@ -566,6 +571,18 @@ export function DrawGameTable({
             onClick={onAdvance}
           >
             {t("games.coDraw.finishBtn")}
+          </button>
+        ) : drawChain?.phase === "reveal" &&
+          !drawChain.judging?.open &&
+          canControl &&
+          onAdvance ? (
+          <button
+            type="button"
+            className="party-btn dgt-full-btn"
+            disabled={busy}
+            onClick={onAdvance}
+          >
+            {t("games.drawChain.endRevealBtn")}
           </button>
         ) : play.phase === "gallery_vote" && canControl && onAdvance ? (
           <button

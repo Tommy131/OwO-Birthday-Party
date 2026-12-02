@@ -118,7 +118,7 @@ export function DrawChainBoard({
   }
 
   if (play.phase === "game_over") {
-    return <DrawSummary locale={locale} gameId={gameId} play={play} onOpenArtworks={onOpenArtworks} />;
+    return <DrawSummary locale={locale} roomCode={roomCode} gameId={gameId} play={play} onOpenArtworks={onOpenArtworks} />;
   }
 
   return (
@@ -168,6 +168,13 @@ export function DrawChainBoard({
               text: chainText(locale, assignment.previousText, assignment.previousLocalized),
             })}
           </p>
+          {assignment.previousTranslated &&
+          chainText(locale, assignment.previousText, assignment.previousLocalized) !==
+            assignment.previousText ? (
+            <p className="party-muted">
+              {t("games.drawChain.original", { text: assignment.previousText ?? "" })}
+            </p>
+          ) : null}
           {drawFailed ? (
             <p className="party-banner party-banner--error" role="alert">
               {t("games.drawGuess.syncFailed")}

@@ -11,6 +11,38 @@ describe("Draw Chain + Artworks API integration", () => {
     party = null;
   });
 
+  it("translates what players type, without holding up the match", async () => {
+    party = await createTestParty({
+      guests: 3,
+      deps: {
+        analystPort: {
+          checkHealth: async () => true,
+          narrateProgress: async (s) => ({ text: "", source: "template-fallback", locale: s.locale }),
+          translateText: async (text) => ({ "zh-CN": `译:${text}` }),
+        },
+      },
+    });
+    const players = party.guests;
+    const roomCode = await party.openRoom(players);
+    const url = `/api/rooms/${roomCode}/game`;
+    await party.call(party.host, "POST", `${url}/lobby`, { kind: "draw_chain" });
+    for (const player of players) await party.call(player, "POST", `${url}/seat`);
+    await party.call(party.host, "POST", `${url}/start`);
+    for (const player of players) {
+      const game = (await party.call(player, "GET", url)).json().data.game;
+      await party.call(player, "POST", `${url}/actions`, {
+        seq: game.seq,
+        action: { type: "draw_chain_submit_text", text: `Cake from ${player.name}` },
+      });
+    }
+    await party.built.partyGameService.translationsSettled();
+    const play = (await party.call(players[0]!, "GET", url)).json().data.game.play as DrawChainView;
+    expect(play.myAssignment?.previousTranslated).toBe(true);
+    expect(play.myAssignment?.previousLocalized?.["zh-CN"]).toBe(
+      `译:${play.myAssignment?.previousText}`
+    );
+  });
+
   it("runs a full 3-player Draw Chain match and archives all drawings into the room gallery", async () => {
     let now = 1_000_000;
     party = await createTestParty({
@@ -110,12 +142,6 @@ describe("Draw Chain + Artworks API integration", () => {
       const g = await party!.call(alice, "GET", `/api/rooms/${roomCode}/game?gameId=${gameId}`);
       return (g.json().data as GameEnvelope).game!;
     };
-    const first = await stage();
-    const skipped = await party.call(party.host, "POST", `/api/rooms/${roomCode}/game/advance`, {
-      seq: first.seq,
-    });
-    expect(skipped.statusCode).toBe(409);
-
     for (let i = 0; i < 40 && (await stage()).play!.kind === "draw_chain"; i += 1) {
       if (((await stage()).play as DrawChainView).phase !== "reveal") break;
       now += 60_000;

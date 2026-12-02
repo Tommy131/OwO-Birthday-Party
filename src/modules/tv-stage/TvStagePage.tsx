@@ -11,6 +11,8 @@ import { DrawChainBoard } from "@modules/party-games/components/DrawChainBoard";
 import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
 import { GameEffectLayer } from "@modules/party-games/components/GameEffectLayer";
 import { GameStage } from "@modules/party-games/components/GameStage";
+import { PartySfxToggle } from "@modules/party-games/components/PartySfxToggle";
+import { SharedScreen } from "@modules/party-games/components/useSfx";
 import { useGameEffects } from "@modules/party-games/components/useGameEffects";
 import { FlipCountdown } from "@core/ui/FlipCountdown";
 import { useCountdown } from "@core/ui/useCountdown";
@@ -142,6 +144,7 @@ export function TvStagePage({
   const board = { locale, userId: "", busy: false };
 
   return (
+    <SharedScreen.Provider value={true}>
     <div
       ref={stageRef}
       className={`party-container tv-stage ${presenting ? "tv-stage--presenting" : ""}`}
@@ -184,6 +187,7 @@ export function TvStagePage({
             >
               {t(narrator.enabled ? "tv.narratorOn" : "tv.narratorOff")}
             </button>
+            <PartySfxToggle locale={locale} device="tv" />
           </div>
         </div>
         {wall.error ? (
@@ -225,7 +229,7 @@ export function TvStagePage({
       ) : null}
       {play?.kind === "werewolf" ? <WerewolfBoard {...board} play={play} /> : null}
       {play?.kind === "undercover" ? <UndercoverBoard {...board} play={play} /> : null}
-      {play?.kind === "draw_guess" && game ? (
+      {!presenting && play?.kind === "draw_guess" && game ? (
         <DrawGuessBoard
           locale={locale}
           roomCode={roomCode}
@@ -235,7 +239,7 @@ export function TvStagePage({
           busy={false}
         />
       ) : null}
-      {play?.kind === "draw_chain" && game ? (
+      {!presenting && play?.kind === "draw_chain" && game ? (
         <DrawChainBoard
           locale={locale}
           roomCode={roomCode}
@@ -379,5 +383,6 @@ export function TvStagePage({
         </div>
       </section>
     </div>
+    </SharedScreen.Provider>
   );
 }

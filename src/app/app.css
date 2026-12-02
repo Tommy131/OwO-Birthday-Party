@@ -4004,6 +4004,12 @@ body {
   animation-delay: 0.3s;
 }
 
+.keepsake {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
 .chain-judge {
   display: grid;
   justify-items: center;

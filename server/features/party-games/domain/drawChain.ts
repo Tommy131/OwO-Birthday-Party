@@ -29,11 +29,33 @@ const MAX_CHAIN_STEPS = 8;
 
 /** The reveal runs by itself; every page first keeps the room guessing for a moment. */
 export const REVEAL_SUSPENSE_MS = 2_500;
-export const REVEAL_PROMPT_MS = 4_000;
-export const REVEAL_DRAWING_MS = 6_000;
-/** How long everybody has to say whether a guess was right; silence is an abstention. */
-export const JUDGE_VOTE_MS = 20_000;
-export const JUDGE_RESULT_MS = 4_000;
+
+export interface RevealPace {
+  promptMs: number;
+  drawingMs: number;
+  /** How long everybody has to say whether a guess was right; silence is an abstention. */
+  voteMs: number;
+  resultMs: number;
+}
+
+export const NORMAL_PACE: RevealPace = {
+  promptMs: 4_000,
+  drawingMs: 6_000,
+  voteMs: 20_000,
+  resultMs: 4_000,
+};
+/** A big table has many books, so each page stays shorter. */
+export const QUICK_PACE: RevealPace = {
+  promptMs: 3_000,
+  drawingMs: 4_500,
+  voteMs: 12_000,
+  resultMs: 3_000,
+};
+const QUICK_FROM_PLAYERS = 7;
+
+export function revealPace(playerCount: number): RevealPace {
+  return playerCount >= QUICK_FROM_PLAYERS ? QUICK_PACE : NORMAL_PACE;
+}
 
 export interface DrawChainState {
   kind: "draw_chain";
@@ -185,7 +207,7 @@ function finalizeStep(state: DrawChainState, env: EngineEnv): DrawChainState {
       revealBookIndex: 0,
       revealEntryIndex: 0,
       judgeClosed: false,
-      ...pageTimer(books, 0, 0, env.now),
+      ...pageTimer(books, 0, 0, state.players.length, env.now),
     };
   }
 
@@ -219,14 +241,23 @@ function pageTimer(
   books: readonly DrawChainBookView[],
   bookIndex: number,
   entryIndex: number,
+  playerCount: number,
   now: number
 ): { autoAdvanceAt: number; timerEndsAt: number | null } {
   const entry = books[bookIndex]?.entries[entryIndex];
   const judged = entry?.kind === "text" && entry.step > 1;
-  const shown = entry?.kind === "drawing" ? REVEAL_DRAWING_MS : REVEAL_PROMPT_MS;
-  const until = now + REVEAL_SUSPENSE_MS + (judged ? JUDGE_VOTE_MS : shown);
+  const pace = revealPace(playerCount);
+  const shown = entry?.kind === "drawing" ? pace.drawingMs : pace.promptMs;
+  const until = now + REVEAL_SUSPENSE_MS + (judged ? pace.voteMs : shown);
   // Only a vote has a deadline worth showing.
   return { autoAdvanceAt: until, timerEndsAt: judged ? until : null };
+}
+
+/** Everybody except whoever wrote the guess on show: nobody marks their own answer. */
+export function judgesOf(state: DrawChainState): string[] {
+  if (!pageToJudge(state)) return [];
+  const author = state.books[state.revealBookIndex]?.entries[state.revealEntryIndex]?.authorUserId;
+  return state.players.map((p) => p.userId).filter((id) => id !== author);
 }
 
 /** Counts the room's answer and keeps it on screen for a moment. */
@@ -239,7 +270,7 @@ function closeJudging(state: DrawChainState, key: string, env: EngineEnv): DrawC
     step: state.step + 1,
     judgeClosed: true,
     verdicts: yes === no ? state.verdicts : { ...state.verdicts, [key]: yes > no },
-    autoAdvanceAt: env.now + JUDGE_RESULT_MS,
+    autoAdvanceAt: env.now + revealPace(state.players.length).resultMs,
     timerEndsAt: null,
   };
 }
@@ -257,9 +288,11 @@ export function applyDrawChainAction(
   if (action.type === "draw_chain_judge") {
     const key = pageToJudge(state);
     if (!key || state.judgeClosed) return reject("wrongPhase");
+    const judges = judgesOf(state);
+    if (!judges.includes(actorId)) return reject("notYourTurn");
     const answers = { ...state.judgeVotes[key], [actorId]: action.matched };
     const next = { ...state, judgeVotes: { ...state.judgeVotes, [key]: answers } };
-    const everyone = next.players.every((p) => answers[p.userId] !== undefined);
+    const everyone = judges.every((id) => answers[id] !== undefined);
     return accept(everyone ? closeJudging(next, key, env) : next);
   }
 
@@ -341,6 +374,80 @@ function galleryOf(books: readonly DrawChainBookView[]): GalleryEntry[] {
   );
 }
 
+/** From the last page (or an early stop) on to the vote for the best drawing. */
+function closeReveal(state: DrawChainState, env: EngineEnv): DrawChainState {
+  const gallery = galleryOf(state.books);
+  if (gallery.length === 0) return finishChain(state);
+  return {
+    ...state,
+    step: state.step + 1,
+    phase: "gallery_vote",
+    gallery,
+    autoAdvanceAt: env.now + GALLERY_VOTE_MS,
+    timerEndsAt: env.now + GALLERY_VOTE_MS,
+  };
+}
+
+/** The host may cut the evening's story short, but never over an open vote. */
+export function endChainReveal(state: DrawChainState, env: EngineEnv): DrawChainState | null {
+  if (state.phase !== "reveal" || (pageToJudge(state) && !state.judgeClosed)) return null;
+  return closeReveal(state, env);
+}
+
+export interface UntranslatedText {
+  bookIndex: number;
+  step: number;
+  text: string;
+  authorUserId: string;
+}
+
+/** The sentences players typed in the step that just ended. */
+export function typedTexts(state: DrawChainState, step: number): UntranslatedText[] {
+  return state.books.flatMap((book) =>
+    book.entries.flatMap((entry) =>
+      entry.kind === "text" && entry.step === step && !entry.localized && entry.text !== "..."
+        ? [
+            {
+              bookIndex: book.bookIndex,
+              step,
+              text: entry.text,
+              authorUserId: entry.authorUserId,
+            },
+          ]
+        : []
+    )
+  );
+}
+
+/** Attaches a translation to one sentence; missing languages keep the original. */
+export function withTranslation(
+  state: DrawChainState,
+  target: UntranslatedText,
+  texts: Partial<LocalizedTextMap>
+): DrawChainState {
+  const localized: LocalizedTextMap = {
+    en: texts.en ?? target.text,
+    "zh-CN": texts["zh-CN"] ?? target.text,
+    de: texts.de ?? target.text,
+    id: texts.id ?? target.text,
+  };
+  return {
+    ...state,
+    books: state.books.map((book) =>
+      book.bookIndex !== target.bookIndex
+        ? book
+        : {
+            ...book,
+            entries: book.entries.map((entry) =>
+              entry.kind === "text" && entry.step === target.step && entry.text === target.text
+                ? { ...entry, localized, translated: true }
+                : entry
+            ),
+          }
+    ),
+  };
+}
+
 export function advanceDrawChain(state: DrawChainState, env: EngineEnv): DrawChainState {
   if (
     state.phase === "write_prompt" ||
@@ -364,19 +471,10 @@ export function advanceDrawChain(state: DrawChainState, env: EngineEnv): DrawCha
         revealBookIndex: bookIndex,
         revealEntryIndex: entryIndex,
         judgeClosed: false,
-        ...pageTimer(state.books, bookIndex, entryIndex, env.now),
+        ...pageTimer(state.books, bookIndex, entryIndex, state.players.length, env.now),
       };
     }
-    const gallery = galleryOf(state.books);
-    if (gallery.length === 0) return finishChain(state);
-    return {
-      ...state,
-      step: state.step + 1,
-      phase: "gallery_vote",
-      gallery,
-      autoAdvanceAt: env.now + GALLERY_VOTE_MS,
-      timerEndsAt: env.now + GALLERY_VOTE_MS,
-    };
+    return closeReveal(state, env);
   }
   if (state.phase === "gallery_vote") return finishChain(state);
   return state;

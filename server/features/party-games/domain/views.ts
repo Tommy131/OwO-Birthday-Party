@@ -17,7 +17,7 @@ import type {
 } from "../../../../src/domain/gameViews.js";
 import { drawChainAwards, drawGuessAwards } from "./awards.js";
 import { coDrawContributors, type CoDrawState } from "./coDraw.js";
-import { bookIndexForPlayer, pageToJudge, type DrawChainState } from "./drawChain.js";
+import { bookIndexForPlayer, judgesOf, pageToJudge, type DrawChainState } from "./drawChain.js";
 import { galleryVoters, votesPerEntry, type GalleryEntry, type GalleryVotes } from "./gallery.js";
 import { maskWord } from "./guessText.js";
 import { currentDrawerId, type DrawGuessState } from "./drawGuess.js";
@@ -422,6 +422,7 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
       bookIndex,
       previousText: lastEntry?.kind === "text" ? lastEntry.text : null,
       previousLocalized: lastEntry?.kind === "text" ? (lastEntry.localized ?? null) : null,
+      previousTranslated: lastEntry?.kind === "text" && Boolean(lastEntry.translated),
       previousStrokes: lastEntry?.kind === "drawing" ? lastEntry.strokes : null,
       submitted:
         state.phase === "draw_step"
@@ -458,7 +459,7 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
   const page = pageToJudge(state);
   const answers = page ? (state.judgeVotes[page] ?? {}) : {};
   const myAnswer = viewer.userId ? answers[viewer.userId] : undefined;
-  const seated = state.players.some((p) => p.userId === viewer.userId);
+  const judges = judgesOf(state);
   // Counts are only told once a page's vote has closed.
   const tallies = Object.fromEntries(
     Object.entries(state.judgeVotes)
@@ -486,9 +487,10 @@ export function projectDrawChain(state: DrawChainState, viewer: Viewer): DrawCha
       ? {
           key: page,
           open: !state.judgeClosed,
-          canVote: !state.judgeClosed && seated,
+          canVote: !state.judgeClosed && viewer.userId !== null && judges.includes(viewer.userId),
+          isMine: state.players.some((p) => p.userId === viewer.userId && !judges.includes(p.userId)),
           myVote: myAnswer ?? null,
-          progress: { submitted: Object.keys(answers).length, total: state.players.length },
+          progress: { submitted: Object.keys(answers).length, total: judges.length },
         }
       : null,
     players: state.players,

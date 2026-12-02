@@ -395,8 +395,10 @@ export interface DrawChainTextEntry {
   authorUserId: string;
   authorName: string;
   text: string;
-  /** A stand-in the game wrote itself, available in every language. */
+  /** The sentence in every language: a translation, or a stand-in the game wrote itself. */
   localized?: LocalizedTextMap | undefined;
+  /** `localized` was machine-translated from `text`, which is worth showing too. */
+  translated?: boolean | undefined;
 }
 
 export interface DrawChainDrawingEntry {
@@ -420,6 +422,7 @@ export interface DrawChainAssignmentView {
   bookIndex: number;
   previousText: string | null;
   previousLocalized: LocalizedTextMap | null;
+  previousTranslated: boolean;
   previousStrokes: DrawingStroke[] | null;
   submitted: boolean;
   myText: string | null;
@@ -448,6 +451,8 @@ export interface DrawChainView {
     key: string;
     open: boolean;
     canVote: boolean;
+    /** The viewer wrote this guess, so others judge it. */
+    isMine: boolean;
     myVote: boolean | null;
     progress: { submitted: number; total: number };
   } | null;

@@ -110,6 +110,8 @@ test.describe("Draw & Guess", () => {
     await tv.screenshot({ path: testInfo.outputPath("tv.png") });
     const box = (await canvas.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(1080);
+    // The page behind the presentation must not run a second copy (it would double the sounds).
+    await expect(tv.locator(".draw-guess-layout")).toHaveCount(1);
   });
 });
 
@@ -149,7 +151,12 @@ test.describe("Draw Chain reveal", () => {
       await act(user, { type: "draw_chain_submit_text", text: "Looks like a rocket" });
     }
 
-    const page = await app.openAs(players[0]!, { path: "/games" });
+    // Seats are shuffled: the first book's guess is written by whoever sits second.
+    const order = (await view()).play.players.map((p: { userId: string }) => p.userId);
+    const byId = (id: string) => players.find((p) => p.userId === id)!;
+    const [me, author, other] = [byId(order[0]), byId(order[1]), byId(order[2])];
+
+    const page = await app.openAs(me, { path: "/games" });
     await expect(page.locator(".chain-msg__bubble").first()).toBeVisible();
     // No tap needed: the drawing and then the guess arrive on their own.
     const judge = page.getByRole("button", { name: "Got it right" });
@@ -161,13 +168,36 @@ test.describe("Draw Chain reveal", () => {
     expect(scan.violations).toEqual([]);
 
     await judge.click();
-    await expect(page.getByText("Voted: 1 / 3")).toBeVisible();
+    await expect(page.getByText("Voted: 1 / 2")).toBeVisible();
     expect((await view()).play.revealEntryIndex).toBe(2);
-    await act(players[1]!, { type: "draw_chain_judge", matched: false });
-    await act(players[2]!, { type: "draw_chain_judge", matched: false });
-    await expect(page.getByText("Right 1 · Off 2")).toBeVisible();
+    expect((await view(author)).play.judging).toMatchObject({ isMine: true, canVote: false });
+    await act(other, { type: "draw_chain_judge", matched: false });
+    await expect(page.getByText("Right 1 · Off 1")).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("verdict.png") });
     await expect.poll(async () => (await view()).play.revealBookIndex, { timeout: 15_000 }).toBe(1);
+
+    // The host ends the story early; after the vote the match can be kept as pictures.
+    const hostAdvance = async () => {
+      const game = await view();
+      return app.party.call(app.party.host, "POST", `${url}/advance`, { seq: game.seq });
+    };
+    expect((await hostAdvance()).statusCode).toBe(200);
+    expect((await view()).play.phase).toBe("gallery_vote");
+    await hostAdvance();
+    await page.getByRole("button", { name: "Skip the show" }).click();
+    for (const name of [
+      "Put the awards on the photo wall",
+      "Put the wildest chain on the photo wall",
+    ]) {
+      await page.getByRole("button", { name }).click();
+      await expect(page.getByRole("button", { name })).toBeDisabled();
+    }
+    const photos = (await app.party.call(me, "GET", `/api/rooms/${code}/photos`)).json().data
+      .photos as Array<{ imageUrl: string }>;
+    expect(photos).toHaveLength(2);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the awards as a picture" }).click();
+    await (await download).saveAs(testInfo.outputPath("poster.png"));
     expect(app.errors).toEqual([]);
   });
 });

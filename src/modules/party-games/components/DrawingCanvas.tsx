@@ -33,7 +33,7 @@ interface DrawingCanvasProps {
   fitContainer?: boolean | undefined;
 }
 
-function drawStrokesOnContext(
+export function drawStrokesOnContext(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,

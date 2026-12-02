@@ -68,6 +68,7 @@ function Bubble({
   name,
   label,
   text,
+  original,
 }: {
   locale: SupportedLocale;
   userId: string;
@@ -75,6 +76,8 @@ function Bubble({
   label: string;
   /** `null` while the page is still being held back. */
   text: string | null;
+  /** What was really typed, when `text` is a translation of it. */
+  original?: string | undefined;
 }) {
   return (
     <div className="chain-msg">
@@ -88,7 +91,14 @@ function Bubble({
             <i />
           </p>
         ) : (
-          <p className="chain-msg__bubble">{text}</p>
+          <>
+            <p className="chain-msg__bubble">{text}</p>
+            {original && original !== text ? (
+              <span className="chain-msg__who">
+                {defaultLocalizer.t(locale, "games.drawChain.original", { text: original })}
+              </span>
+            ) : null}
+          </>
         )}
       </div>
     </div>
@@ -111,7 +121,9 @@ function JudgePanel({
   const judging = play.judging!;
   return (
     <div className="chain-judge">
-      <p className="chain-judge__ask">{t("games.drawChain.judgeLabel")}</p>
+      <p className="chain-judge__ask">
+        {t(judging.isMine ? "games.drawChain.yourGuess" : "games.drawChain.judgeLabel")}
+      </p>
       {judging.canVote ? (
         <div className="chain-judge__buttons" role="group" aria-label={t("games.drawChain.judgeLabel")}>
           {[true, false].map((matched) => (
@@ -216,6 +228,7 @@ export function ChainStory({
                 name={prompt.authorName}
                 label={t("games.drawChain.wrote", { name: prompt.authorName })}
                 text={held(prompt) ? null : chainText(locale, prompt.text, prompt.localized)}
+                original={prompt.translated ? prompt.text : undefined}
               />
             ) : null}
 
@@ -257,6 +270,7 @@ export function ChainStory({
                     name: guess.authorName,
                   })}
                   text={held(guess) ? null : chainText(locale, guess.text, guess.localized)}
+                  original={guess.translated ? guess.text : undefined}
                 />
                 {held(guess) ? null : judgingThis && play.judging!.open ? (
                   <JudgePanel locale={locale} play={play} busy={busy} onAct={onAct} />

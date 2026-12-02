@@ -41,7 +41,13 @@ import {
   coDrawContributors,
   tagCoDrawOp,
 } from "../domain/coDraw.js";
-import { applyDrawChainCanvasOp } from "../domain/drawChain.js";
+import {
+  applyDrawChainCanvasOp,
+  endChainReveal,
+  typedTexts,
+  withTranslation,
+  type UntranslatedText,
+} from "../domain/drawChain.js";
 import { applyDrawGuessCanvasOp, currentDrawerId } from "../domain/drawGuess.js";
 import { currentSpeakerId } from "../domain/undercover.js";
 import { projectGame } from "../domain/views.js";
@@ -97,6 +103,7 @@ export interface ArtworkArchivePort {
 export const ABSENT_GRACE_MS = 30_000;
 
 const RNG_RANGE = 2 ** 31;
+const ALL_LOCALES: readonly SupportedLocale[] = ["en", "zh-CN", "de", "id"];
 const MAX_ACTIVE_GAMES_PER_ROOM = 6;
 
 const systemEnv: EnvFactory = () => ({
@@ -125,6 +132,8 @@ function gameError(reason: string, status: 400 | 403 | 404 | 409) {
 export class PartyGameService {
   /** `roomId:userId` → when the player was first seen without a connection. */
   private readonly offlineSince = new Map<string, number>();
+  /** Translations run one after another, so a local model is not flooded. */
+  private translations: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly gameStore: SqliteGameStore,
@@ -570,11 +579,12 @@ export class PartyGameService {
     if (engine.step !== seq) {
       return gameError("staleAction", 409);
     }
-    // The chain reveal paces itself, so no page can be flipped past an open vote.
-    if (engine.kind === "draw_chain" && engine.phase === "reveal") {
-      return gameError("tooEarly", 409);
-    }
-    const next = advanceEngine(engine, this.createEnv());
+    // The chain reveal paces itself: the host can only end it, and not over an open vote.
+    const next =
+      engine.kind === "draw_chain" && engine.phase === "reveal"
+        ? endChainReveal(engine, this.createEnv())
+        : advanceEngine(engine, this.createEnv());
+    if (!next) return gameError("tooEarly", 409);
     this.commitEngine(room.id, room.code, session, withEngine(session, next));
     return ok(
       this.envelope(user, room.id, {
@@ -748,6 +758,7 @@ export class PartyGameService {
     after: GameSession
   ): void {
     this.gameStore.saveSession(roomId, after);
+    this.translateChainTexts(roomId, roomCode, before, after);
     if (
       this.artworkArchivePort &&
       before.engine?.kind === "draw_guess" &&
@@ -855,6 +866,54 @@ export class PartyGameService {
     if (stepped) {
       this.wake(roomCode, after);
     }
+  }
+
+  /** Resolves once the translations queued so far have been applied or given up on. */
+  translationsSettled(): Promise<void> {
+    return this.translations;
+  }
+
+  /** Players read each other's sentences; the match never waits for the translator. */
+  private translateChainTexts(
+    roomId: string,
+    roomCode: string,
+    before: GameSession,
+    after: GameSession
+  ): void {
+    const was = before.engine;
+    const now = after.engine;
+    if (was?.kind !== "draw_chain" || now?.kind !== "draw_chain") return;
+    if (was.phase !== "write_prompt" && was.phase !== "guess_step") return;
+    if (now.stepNumber === was.stepNumber && now.phase === was.phase) return;
+
+    const locales = new Map(
+      this.roomStore.listMembers(roomId).map((m) => [m.userId, m.preferredLocale])
+    );
+    for (const target of typedTexts(now, was.stepNumber)) {
+      const source = locales.get(target.authorUserId) ?? "en";
+      this.translations = this.translations
+        .then(() => this.translateOne(roomId, roomCode, after.gameId, source, target))
+        .catch(() => {
+          // The original text stays on screen.
+        });
+    }
+  }
+
+  private async translateOne(
+    roomId: string,
+    roomCode: string,
+    gameId: string,
+    source: SupportedLocale,
+    target: UntranslatedText
+  ): Promise<void> {
+    // Every language is asked for: people do not always type in their app language.
+    const texts = await this.aiHostService.translate(target.text, source, [...ALL_LOCALES]);
+    if (Object.keys(texts).length === 0) return;
+    const current = this.gameStore.getSessionById(roomId, gameId);
+    if (current?.engine?.kind !== "draw_chain") return;
+    const updated = { ...current, engine: withTranslation(current.engine, target, texts) };
+    this.gameStore.saveSession(roomId, updated);
+    this.announce(roomId, roomCode, updated);
   }
 
   /** The public channel only says that something changed; clients fetch their own view. */

@@ -11,6 +11,7 @@ import type { RoomBus } from "@app/useLiveRoom";
 import { GAME_TITLE_KEYS, guidanceFor } from "@modules/party-games/domain/gameText";
 import type { GameSessionApi } from "@modules/party-games/useGameSession";
 import { MissionsBoard, TriviaBoard } from "./CasualBoards";
+import { PartySfxToggle } from "./PartySfxToggle";
 import { CoDrawBoard } from "./CoDrawBoard";
 import { DrawChainBoard } from "./DrawChainBoard";
 import { DrawGameTable } from "./DrawGameTable";
@@ -111,14 +112,18 @@ export function MatchPanel({
   }, [game.gameId, game.stage, reportable, game.reports, locale, session]);
 
   // The quiz is host-paced, so its next step needs no second tap.
-  // The Draw Chain reveal runs by itself and offers no skip.
+  // The Draw Chain reveal runs by itself; the host may only end it between votes.
   const selfPaced = play?.kind === "draw_chain" && play.phase === "reveal";
+  const voteOpen = play?.kind === "draw_chain" && Boolean(play.judging?.open);
   const advanceLabel = () => {
     if (play?.kind === "trivia") {
       if (play.phase === "question") return "games.revealBtn";
       return play.questionNumber >= play.questionCount
         ? "games.showResultsBtn"
         : "games.nextBtn";
+    }
+    if (selfPaced) {
+      return "games.drawChain.endRevealBtn";
     }
     if (play && "phase" in play && play.phase === "gallery_vote") {
       return "games.vote.closeBtn";
@@ -128,6 +133,16 @@ export function MatchPanel({
     }
     return game.kind === "missions" ? "games.finishMissionsBtn" : "games.advanceBtn";
   };
+
+  const drawTools =
+    game.kind === "draw_guess" || game.kind === "draw_chain" ? (
+      <>
+        {tools}
+        <PartySfxToggle locale={locale} device="phone" />
+      </>
+    ) : (
+      tools
+    );
 
   const endCopy =
     game.stage === "lobby"
@@ -150,13 +165,19 @@ export function MatchPanel({
               desc: "games.confirmFinishMissionsDesc",
               label: "games.finishMissionsBtn",
             }
+          : selfPaced
+          ? {
+              title: "games.drawChain.endRevealBtn",
+              desc: "games.drawChain.endRevealDesc",
+              label: "games.drawChain.endRevealBtn",
+            }
           : { title: "games.advanceBtn", desc: "games.confirmAdvanceDesc", label: "games.advanceBtn" }
         : null;
 
   const controls = (
     <>
-      {tools}
-      {canControl && game.stage === "playing" && !selfPaced ? (
+      {drawTools}
+      {canControl && game.stage === "playing" && !voteOpen ? (
         <button
           type="button"
           className="party-btn"
@@ -355,7 +376,7 @@ export function MatchPanel({
             <div className="gt-menu">
               <div className="gt-menu__section">
                 <div className="gt-menu__row">
-                  {tools}
+                  {drawTools}
                   <button type="button" className="party-btn" onClick={() => setTableOpen(false)}>
                     {t("games.table.classic")}
                   </button>
@@ -375,7 +396,7 @@ export function MatchPanel({
               </div>
               {canControl ? (
                 <div className="gt-menu__section gt-menu__section--host">
-                  {game.stage === "playing" && !selfPaced ? (
+                  {game.stage === "playing" && !voteOpen ? (
                     <button
                       type="button"
                       className="party-btn"
