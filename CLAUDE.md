@@ -11,7 +11,7 @@
 
 - **前端**：React 19 + TypeScript（`strict: true`）+ Vite + 原生 CSS 语义 Token（`src/core/theme/tokens.css`，暖莓果红 × 香槟金生日派对色板）
 - **后端**：Node.js 24+ + TypeScript（`strict: true`）+ Fastify + WebSocket（`ws`）+ 内置 `node:sqlite`（WAL 模式）
-- **本机 AI 算力适配**：CosyVoice 本地 HTTP TTS + 本机小语言模型（经宿主机 owo-ai-studio 网关的 OpenAI 兼容 HTTP，可部署在另一台带显卡的机器；赛后战报与祝福翻译，超时自动降级确定性模板）
+- **本机 AI 算力适配**：CosyVoice 语音与本机小语言模型统一经 owo-ai-studio 网关（可部署在另一台带显卡的机器）：语音走异步 `/api/v1/audio/speech`，语言模型走 OpenAI 兼容接口（赛后战报与祝福翻译）；超时自动降级浏览器语音 / 确定性模板
 - **测试**：Vitest + Testing Library + Playwright + `@axe-core/playwright`
 - **命名风格（按 TS/JS 列统一）**：
   - 类型 / 接口 / 组件：`PascalCase`

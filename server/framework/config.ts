@@ -27,7 +27,11 @@ export interface AppConfig {
   maxAudioSizeMb: number;
   cosyVoiceEnabled: boolean;
   cosyVoiceBaseUrl: string;
-  cosyVoiceVoiceId: string;
+  /** Bearer key for the gateway; empty reuses the language model's key on the same gateway. */
+  cosyVoiceApiKey: string;
+  cosyVoiceModel: string;
+  cosyVoiceSpeakerZh: string;
+  cosyVoiceSpeakerEn: string;
   cosyVoiceTimeoutMs: number;
   localLlmEnabled: boolean;
   localLlmBaseUrl: string;
@@ -59,9 +63,12 @@ const envSchema = z.object({
   MAX_PHOTO_SIZE_MB: z.coerce.number().int().min(1).max(50).default(10),
   MAX_AUDIO_SIZE_MB: z.coerce.number().int().min(1).max(90).default(30),
   COSYVOICE_ENABLED: z.string().default("false"),
-  COSYVOICE_BASE_URL: z.string().url().default("http://127.0.0.1:50000"),
-  COSYVOICE_VOICE_ID: z.string().default("default"),
-  COSYVOICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(8000),
+  COSYVOICE_BASE_URL: z.string().url().default("http://127.0.0.1:8787"),
+  COSYVOICE_API_KEY: z.string().default(""),
+  COSYVOICE_MODEL: z.string().trim().min(1).default("CosyVoice-300M-SFT"),
+  COSYVOICE_SPEAKER_ZH: z.string().default("中文女"),
+  COSYVOICE_SPEAKER_EN: z.string().default("英文女"),
+  COSYVOICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(15000),
   LOCAL_LLM_ENABLED: z.string().default("false"),
   LOCAL_LLM_BASE_URL: z.string().url().default("http://127.0.0.1:8787"),
   LOCAL_LLM_MODEL: z.string().trim().min(1).default("qwen3.5-9b"),
@@ -152,7 +159,10 @@ export function loadConfig(
     maxAudioSizeMb: parsed.MAX_AUDIO_SIZE_MB,
     cosyVoiceEnabled: parseBool(parsed.COSYVOICE_ENABLED),
     cosyVoiceBaseUrl: parsed.COSYVOICE_BASE_URL.replace(/\/+$/, ""),
-    cosyVoiceVoiceId: parsed.COSYVOICE_VOICE_ID,
+    cosyVoiceApiKey: parsed.COSYVOICE_API_KEY.trim(),
+    cosyVoiceModel: parsed.COSYVOICE_MODEL,
+    cosyVoiceSpeakerZh: parsed.COSYVOICE_SPEAKER_ZH.trim(),
+    cosyVoiceSpeakerEn: parsed.COSYVOICE_SPEAKER_EN.trim(),
     cosyVoiceTimeoutMs: parsed.COSYVOICE_TIMEOUT_MS,
     localLlmEnabled: parseBool(parsed.LOCAL_LLM_ENABLED),
     localLlmBaseUrl: parsed.LOCAL_LLM_BASE_URL.replace(/\/+$/, ""),

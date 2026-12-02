@@ -91,7 +91,8 @@ export class LocalLlmAdapter implements LocalAnalystPort {
       // Also proves the bearer token is accepted by the gateway.
       const res = await fetch(`${this.config.localLlmBaseUrl}/v1/models`, {
         headers: llmHeaders(this.config, false),
-        signal: AbortSignal.timeout(2000),
+        // The gateway refreshes its cluster peers before listing models (about 2 s).
+        signal: AbortSignal.timeout(5000),
       });
       return res.ok;
     } catch {
