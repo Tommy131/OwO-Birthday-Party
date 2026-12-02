@@ -17,3 +17,4 @@ describe("stored matches", () => {
     db.close();
   });
 });
+
