@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { openLobby } from "../../../server/features/party-games/domain/session.js";
 import { SqliteGameStore } from "../../../server/features/party-games/infrastructure/sqliteGameStore.js";
 import { openDatabase } from "../../../server/framework/database.js";
-import type { GameKind } from "../../../src/domain/gameViews.js";
 
 describe("stored matches", () => {
   it("ignores a match of a game that no longer exists", () => {
