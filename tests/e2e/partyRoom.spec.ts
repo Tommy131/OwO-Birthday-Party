@@ -135,3 +135,15 @@ test.describe("Party room and photo wall", () => {
     expect(app.errors).toEqual([]);
   });
 });
+
+test("a room opened by the host shows up for people already waiting, without a reload", async ({
+  app,
+}) => {
+  const guest = await app.openAs(app.party.guests[0]!);
+  await expect(guest.getByRole("status").filter({ hasText: /room/i }).first()).toBeVisible();
+
+  const host = await app.openAs(app.party.host);
+  const code = await createRoom(host);
+
+  await expect(guest.getByText(code, { exact: true })).toBeVisible();
+});

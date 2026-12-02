@@ -77,6 +77,8 @@ export function registerRoomRoutes(
     if (!res.ok) {
       return reply.code(res.error.statusCode).send({ ok: false, error: res.error });
     }
+    // People outside any room are choosing from this list; tell every device it changed.
+    realtimeHub.broadcastPlayer({ type: "rooms.changed", payload: {} });
     return reply.code(201).send({ ok: true, data: { room: res.data } });
   });
 
@@ -100,6 +102,7 @@ export function registerRoomRoutes(
       type: "room.closed",
       payload: { roomCode: res.data.code },
     });
+    realtimeHub.broadcastPlayer({ type: "rooms.changed", payload: {} });
     return reply.code(200).send({ ok: true, data: { room: res.data } });
   });
 

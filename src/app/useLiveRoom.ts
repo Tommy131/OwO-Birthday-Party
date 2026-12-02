@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameKind } from "@domain/gameViews";
 import type { RoomInfo, RoomMember, UserProfile } from "@domain/types";
+import { useResync } from "@core/realtime/useResync";
 import { useRoomRealtime, type RoomFrame, type RoomWsState } from "@core/realtime/useRoomRealtime";
 import { apiFetch, apiSend, type ApiErrorBody } from "@app/apiClient";
 
@@ -154,6 +155,59 @@ export function useLiveRoom(user: UserProfile | null, invitedCode: string | null
       await discover(!invited);
     })();
   }, [userId, join, discover]);
+
+  /** Only the list of rooms to pick from; the room this device is in stays untouched. */
+  const refreshOpenRooms = useCallback(async () => {
+    if (!userId) return;
+    const res = await apiFetch<{ suggested: RoomInfo | null; openRooms: RoomInfo[] }>(
+      `/api/rooms/current?preferred=${encodeURIComponent(readStoredCode())}`
+    );
+    if (res.ok) setOpenRooms(res.data.openRooms);
+  }, [userId]);
+
+  // A room opened or closed by someone else shows up here without a reload. This socket is not
+  // tied to a room, so it also reaches people who have not entered one yet.
+  useEffect(() => {
+    if (!userId) return;
+    let disposed = false;
+    let socket: WebSocket | null = null;
+    let retry: number | undefined;
+    let ping: number | undefined;
+    const connect = () => {
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(`${proto}//${window.location.host}/ws?scope=player`);
+      socket.onopen = () => {
+        void refreshOpenRooms();
+        ping = window.setInterval(() => socket?.send(JSON.stringify({ type: "ping" })), 25_000);
+      };
+      socket.onmessage = (evt) => {
+        try {
+          if ((JSON.parse(String(evt.data)) as { type?: string }).type === "rooms.changed") {
+            void refreshOpenRooms();
+          }
+        } catch {
+          // ignore malformed frames
+        }
+      };
+      socket.onclose = () => {
+        window.clearInterval(ping);
+        if (!disposed) retry = window.setTimeout(connect, 3000);
+      };
+      socket.onerror = () => socket?.close();
+    };
+    connect();
+    return () => {
+      disposed = true;
+      window.clearTimeout(retry);
+      window.clearInterval(ping);
+      if (socket) {
+        socket.onclose = null;
+        socket.close();
+      }
+    };
+  }, [userId, refreshOpenRooms]);
+
+  useResync(() => void refreshOpenRooms());
 
   const dropRoom = useCallback(
     (reason: "closed" | "removed") => {
