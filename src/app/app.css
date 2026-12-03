@@ -2282,12 +2282,12 @@ body {
   .music-dock {
     left: 10px;
     right: 10px;
-    bottom: calc(82px + env(safe-area-inset-bottom));
+    bottom: calc(98px + env(safe-area-inset-bottom));
     width: auto;
   }
 
   .music-dock:not(.music-dock--expanded) {
-    bottom: var(--dock-bottom, calc(82px + env(safe-area-inset-bottom)));
+    bottom: var(--dock-bottom, calc(98px + env(safe-area-inset-bottom)));
   }
 
   /* Open drawer: bottom navigation slides away and the sheet takes its place. */
@@ -3065,12 +3065,12 @@ body {
 @media (max-width: 649px) {
   .app-alerts {
     top: auto;
-    bottom: calc(150px + env(safe-area-inset-bottom));
+    bottom: calc(166px + env(safe-area-inset-bottom));
   }
 
   .game-targets__confirm {
     position: sticky;
-    bottom: calc(148px + env(safe-area-inset-bottom));
+    bottom: calc(164px + env(safe-area-inset-bottom));
     z-index: 5;
     padding: var(--space-sm);
     border-radius: var(--radius-md);
@@ -3534,6 +3534,17 @@ body {
     height: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* The list scrolls on its own, so entries never slide under the player at the foot. */
+  .party-nav-list {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Room for focus rings inside the scroll box. */
+    margin: -4px;
+    padding: 4px;
   }
 }
 

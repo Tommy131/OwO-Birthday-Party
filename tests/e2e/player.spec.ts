@@ -1,11 +1,11 @@
-import { expect, openModule, test } from "./support/fixtures.js";
+import { expect, openModule, showMusicDock, test } from "./support/fixtures.js";
 
 test("shared playlist, speaker device, Spotify Jam on the TV and guest restrictions", async ({
   app,
 }) => {
   await app.party.openRoom();
   const page = await app.openAs(app.party.host);
-  await expect(page.locator(".music-dock__bar")).toBeVisible();
+  await showMusicDock(page);
 
   // 2b. Shared party playlist: add by URL, claim this device as the sound output, play
   const audio = page.locator(".music-dock audio");
@@ -49,6 +49,7 @@ test("shared playlist, speaker device, Spotify Jam on the TV and guest restricti
 
   // Guests see the shared player but cannot control it until the host allows it.
   const guest = await app.openAs(app.party.guests[0]!);
+  await showMusicDock(guest);
   await expect(guest.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
   // The only failed request is the playlist link refused on purpose above.
   expect(app.errors).toEqual([expect.stringContaining("400")]);

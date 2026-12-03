@@ -34,7 +34,7 @@ interface GlobalMusicDockProps {
 
 const DOCK_Y_KEY = "owo.musicDock.bottom";
 const DOCK_MIN_BOTTOM = 12;
-const DOCK_DEFAULT_BOTTOM = 90;
+const DOCK_DEFAULT_BOTTOM = 98;
 /** Below this many px of travel a press counts as a tap, not a drag. */
 const DRAG_THRESHOLD = 6;
 /** Swiping the sheet handle down further than this closes the drawer. */

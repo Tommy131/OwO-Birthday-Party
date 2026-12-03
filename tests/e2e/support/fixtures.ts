@@ -90,6 +90,15 @@ export async function openModule(page: Page, name: string): Promise<void> {
   await target.click();
 }
 
+/** On phones the player rests as a tab at the screen edge; bring it out as a guest would. */
+export async function showMusicDock(page: Page): Promise<void> {
+  const bar = page.locator(".music-dock__bar");
+  const tab = page.locator(".music-dock__peek");
+  await expect(page.locator(".music-dock__bar:visible, .music-dock__peek:visible")).toBeVisible();
+  if (await tab.isVisible()) await tab.click();
+  await expect(bar).toBeVisible();
+}
+
 /** The host creates the party room through the UI and returns its code. */
 export async function createRoom(host: Page, name = "Birthday Night"): Promise<string> {
   await host.getByLabel("Room name").fill(name);

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { expect, expectNoHorizontalOverflow, makePng, openModule, test, type App } from "./support/fixtures.js";
+import { expect, expectNoHorizontalOverflow, makePng, openModule, showMusicDock, test, type App } from "./support/fixtures.js";
 
 const MOBILE_MAX_WIDTH = 649;
 
@@ -208,13 +208,22 @@ test.describe("Music dock footprint", () => {
     const bar = page.locator(".music-dock__bar");
     const volume = page.getByRole("slider", { name: "Music Volume" });
 
+    if (isMobile) {
+      // At rest only a narrow tab shows at the screen edge, clear of the bottom navigation.
+      const tab = await boxOf(page.locator(".music-dock__peek"));
+      expect(tab.width).toBeLessThanOrEqual(32);
+      expect(intersects(tab, await boxOf(page.locator(".party-sidebar")))).toBe(false);
+      await expect(bar).toBeHidden();
+    }
+    await showMusicDock(page);
     await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
     await expect(volume).toBeHidden();
 
     const collapsed = await boxOf(bar);
     if (isMobile) {
       expect(collapsed.width).toBeLessThanOrEqual(120);
-      expect(collapsed.height).toBeLessThanOrEqual(64);
+      // Two buttons under the drag grip.
+      expect(collapsed.height).toBeLessThanOrEqual(72);
       expect(intersects(collapsed, await boxOf(page.locator(".party-sidebar")))).toBe(false);
     } else {
       const main = await boxOf(page.locator(".party-main"));
@@ -246,7 +255,11 @@ test.describe("Music dock footprint", () => {
     const page = await openHostView(app);
     await page.setViewportSize({ width: 844, height: 390 });
     const dock = await boxOf(page.locator(".music-dock__bar"));
+    // The entries do not all fit: the list scrolls, and ends above the player.
+    expect(intersects(dock, await boxOf(page.locator(".party-nav-list")))).toBe(false);
     for (const navButton of await page.locator(".party-nav-btn").all()) {
+      await navButton.scrollIntoViewIfNeeded();
+      await expect(navButton).toBeInViewport({ ratio: 0.95 });
       expect(intersects(dock, await boxOf(navButton))).toBe(false);
     }
   });
