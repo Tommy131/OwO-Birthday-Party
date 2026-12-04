@@ -11,6 +11,7 @@
 ### 移除
 
 ### 新增
+- “客厅大屏”页面和它的演示模式也显示 Spotify 正在播放（与电视投屏页共用组件），打开页面时即开始查询。
 - 设置页的配音面板可以清除全部已生成的语音，从头再来。
 - 大屏显示 Spotify 正在播放（[ADR-0013](adr/0013-spotify-now-playing.md)）：新增可选的 `SPOTIFY_CLIENT_ID`、`SPOTIFY_CLIENT_SECRET`，房主在设置页连接账号。
 - 电视大屏模式（[ADR-0012](adr/0012-dedicated-screen-account.md)）：指定“大屏账号”后在电视上全屏投影对局、拍立得、正在播放与滚动弹幕，房主手机遥控。数据库升级到 Schema 16（只加列）。

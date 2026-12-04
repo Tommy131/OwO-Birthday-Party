@@ -92,6 +92,22 @@ describe("Spotify now playing", () => {
     expect((await party.call(party.host, "GET", "/api/spotify")).json().data.connected).toBe(false);
   });
 
+  it("also looks while someone allowed has the living-room page open, with no television on", async () => {
+    await callback(await startConnect());
+    const screen = async () => (await party.call(party.host, "GET", "/api/screen")).json().data;
+    expect((await party.call(party.guests[0]!, "POST", "/api/screen/watching", {})).statusCode).toBe(
+      403
+    );
+    expect((await screen()).nowPlaying).toBeNull();
+
+    await party.call(party.host, "POST", "/api/screen/watching", {});
+    await expect
+      .poll(async () => (await screen()).nowPlaying?.title, { timeout: 8000, interval: 250 })
+      .toBe("Happy");
+    // Looking at the page does not make a television appear, so phones stay as they are.
+    expect(await screen()).toMatchObject({ online: false, speaking: false });
+  }, 12_000);
+
   it("gives the screen the lyrics of the song it shows, and nobody else", async () => {
     expect((await party.call(party.guests[0]!, "GET", "/api/spotify/lyrics")).statusCode).toBe(403);
     // Nothing is playing yet, so nothing is looked up.

@@ -106,6 +106,7 @@ export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
             danmu={[]}
             mode={state.mode}
             music={<ScreenMusicCard locale={locale} player={player} />}
+            wishList={false}
             overlay={
               state.danmu ? (
                 <DanmakuLayer locale={locale} danmu={wall.danmu} speed={state.danmuSpeed} />

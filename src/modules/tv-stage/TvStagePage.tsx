@@ -27,6 +27,9 @@ import { TvPresentation } from "./TvPresentation";
 import { useNarrator } from "./useNarrator";
 import { ScreenRemote } from "./ScreenRemote";
 import { useSlideshow } from "./useSlideshow";
+import { MusicNowPlaying } from "./MusicNowPlaying";
+import { ScreenMusicCard } from "./ScreenMusicCard";
+import { useScreenWatch } from "./useScreenWatch";
 
 interface TvStagePageProps {
   locale: SupportedLocale;
@@ -56,6 +59,7 @@ export function TvStagePage({
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
 
   const { danmu } = wall;
+  useScreenWatch();
   const slides = useSlideshow(wall, playing);
   const currentPhoto = slides.current;
   const nextSlide = slides.next;
@@ -122,6 +126,7 @@ export function TvStagePage({
           flying={slides.flying}
           remaining={remaining}
           danmu={danmu}
+          music={<ScreenMusicCard locale={locale} player={player} compact />}
           exit={
             <button type="button" className="party-btn" onClick={stopPresenting}>
               {t("tv.exitPresent")}
@@ -316,17 +321,23 @@ export function TvStagePage({
         </div>
         <div className="tv-stage-grid">
           <div className="party-field">
-            <p className="party-banner" role="status">
-              <strong>{nowPlaying?.title ?? "—"}</strong>
-              <br />
-              <span className="party-muted">
-                {player.state?.speaker
-                  ? t(player.state.isPlaying ? "player.playingOn" : "player.pausedOn", {
-                      name: player.state.speaker.name,
-                    })
-                  : t("player.outputNone")}
-              </span>
-            </p>
+            <MusicNowPlaying
+              locale={locale}
+              player={player}
+              fallback={
+                <p className="party-banner" role="status">
+                  <strong>{nowPlaying?.title ?? "—"}</strong>
+                  <br />
+                  <span className="party-muted">
+                    {player.state?.speaker
+                      ? t(player.state.isPlaying ? "player.playingOn" : "player.pausedOn", {
+                          name: player.state.speaker.name,
+                        })
+                      : t("player.outputNone")}
+                  </span>
+                </p>
+              }
+            />
             <h3 className="party-label">{t("player.upNext")}</h3>
             <ul className="party-list">
               {upNext.map((track) => (

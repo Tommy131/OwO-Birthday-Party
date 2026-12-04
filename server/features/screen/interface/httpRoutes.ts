@@ -62,6 +62,21 @@ export function registerScreenRoutes(
     return reply.send({ ok: true, data: screen.steer(parsed.data) });
   });
 
+  app.post("/api/screen/watching", member, async (request, reply) => {
+    if (!access.canUseTv(request.authUser!)) {
+      return reply.code(403).send({
+        ok: false,
+        error: {
+          code: "FORBIDDEN",
+          messageKey: "access.tvForbidden",
+          message: "The shared screen is not open to you",
+        },
+      });
+    }
+    screen.watch();
+    return reply.send({ ok: true, data: screen.snapshot() });
+  });
+
   app.post("/api/screen/heartbeat", member, async (request, reply) => {
     const parsed = heartbeatSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send(invalid);

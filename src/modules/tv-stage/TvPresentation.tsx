@@ -29,8 +29,10 @@ interface TvPresentationProps {
   exit: ReactNode;
   /** What fills the screen; `auto` shows a running match and otherwise the photos. */
   mode?: ScreenMode | undefined;
-  /** Replaces the wish list in the side column. */
+  /** The music card in the side column. */
   music?: ReactNode;
+  /** The wishes as a list; off where they scroll over the picture instead. */
+  wishList?: boolean | undefined;
   /** Drawn over everything, e.g. scrolling wishes. */
   overlay?: ReactNode;
 }
@@ -63,6 +65,7 @@ export function TvPresentation({
   exit,
   mode = "auto",
   music,
+  wishList = true,
   overlay,
 }: TvPresentationProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
@@ -177,11 +180,8 @@ export function TvPresentation({
             )}
           </section>
 
-          {music ? (
-            mode === "music" ? null : (
-              music
-            )
-          ) : (
+          {mode === "music" ? null : music}
+          {wishList ? (
             <section className="party-card tv-presentation__danmu">
               <h2 className="party-h2">{t("tv.danmuTitle")}</h2>
               <ul className="party-list" aria-live="polite">
@@ -194,7 +194,7 @@ export function TvPresentation({
                 ))}
               </ul>
             </section>
-          )}
+          ) : null}
 
           <section className="party-card tv-presentation__qr">
             <QrCodeCard

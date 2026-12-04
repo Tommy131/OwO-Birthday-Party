@@ -28,6 +28,7 @@ export type ScreenPatch = {
 
 export class ScreenService {
   private seenAt: number | null = null;
+  private watchedAt: number | null = null;
   private reading = false;
   private announced = "";
 
@@ -50,9 +51,20 @@ export class ScreenService {
       state,
       online,
       speaking: online && this.reading && state.narration,
-      // Only the screen shows it, so it is only current while the screen is on.
-      nowPlaying: online ? this.nowPlaying() : null,
+      // Only current while somebody is looking, because only then is it asked for.
+      nowPlaying: this.isWatched() ? this.nowPlaying() : null,
     };
+  }
+
+  /** The television is on, or somebody has the living-room page open. */
+  isWatched(): boolean {
+    const recent = (at: number | null) => at !== null && this.now() - at <= SCREEN_TTL_MS;
+    return recent(this.seenAt) || recent(this.watchedAt);
+  }
+
+  /** Somebody is on the living-room page; this does not make the television count as on. */
+  watch(): void {
+    this.watchedAt = this.now();
   }
 
   /** The hosts keep their full app, so only guests can be turned into the screen. */

@@ -119,6 +119,16 @@ test("the screen account shows the party, the host steers it and phones go quiet
   await tv.screenshot({ path: testInfo.outputPath("screen-spotify.png") });
   expect(await seriousViolations(tv)).toEqual([]);
 
+  // The host's living-room page shows the same song, also while presenting.
+  await expect(host.getByText("Birthday Song")).toBeVisible({ timeout: 12_000 });
+  await expect(host.locator(".screen-lyrics__now")).toHaveText("the line being sung");
+  await host.screenshot({ path: testInfo.outputPath("host-page-music.png"), fullPage: true });
+  await host.getByRole("button", { name: /Present/ }).first().click();
+  const presented = host.getByTestId("tv-presentation");
+  await expect(presented.getByText("Birthday Song")).toBeVisible();
+  await expect(presented.getByText("Happy birthday! 🎉")).toBeVisible();
+  await host.screenshot({ path: testInfo.outputPath("host-presentation.png") });
+
   // Without the television the phone speaks again, also with its menu closed.
   await phone.keyboard.press("Escape");
   const asked = phone.waitForRequest(

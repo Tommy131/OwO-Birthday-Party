@@ -295,7 +295,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   );
   // Spotify is only asked while somebody is watching.
   const screenSweep = setInterval(() => {
-    if (screenService.snapshot().online) {
+    if (screenService.isWatched()) {
       void spotifyService.poll().then(() => screenService.sweep());
     } else {
       screenService.sweep();

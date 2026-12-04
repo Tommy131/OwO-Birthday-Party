@@ -4772,3 +4772,17 @@ body {
 .tv-presentation__side .screen-lyrics ol:not(:has(.screen-lyrics__now)) li:nth-child(-n + 3) {
   display: list-item;
 }
+
+/* With the song card in the column, the wish list gives way so the join code is never cut off. */
+.tv-presentation__side {
+  display: flex;
+  flex-direction: column;
+}
+.tv-presentation__side > * {
+  flex: none;
+}
+.tv-presentation__side > .tv-presentation__danmu {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
