@@ -63,17 +63,10 @@ export function registerScreenRoutes(
   });
 
   app.post("/api/screen/watching", member, async (request, reply) => {
-    if (!access.canUseTv(request.authUser!)) {
-      return reply.code(403).send({
-        ok: false,
-        error: {
-          code: "FORBIDDEN",
-          messageKey: "access.tvForbidden",
-          message: "The shared screen is not open to you",
-        },
-      });
-    }
-    screen.watch();
+    // The music player is in everyone's hands during the party; outside it, only the screen's
+    // operators make the server look. Others are ignored rather than refused: it is a ping.
+    const user = request.authUser!;
+    if (access.canUsePartySpaces(user) || access.canUseTv(user)) screen.watch();
     return reply.send({ ok: true, data: screen.snapshot() });
   });
 

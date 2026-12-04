@@ -4786,3 +4786,7 @@ body {
   min-height: 0;
   overflow: hidden;
 }
+/* The same song card, sized for the player's drawer. */
+.music-dock__spotify .screen-music__spotify img {
+  width: 72px;
+}

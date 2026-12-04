@@ -92,15 +92,15 @@ describe("Spotify now playing", () => {
     expect((await party.call(party.host, "GET", "/api/spotify")).json().data.connected).toBe(false);
   });
 
-  it("also looks while someone allowed has the living-room page open, with no television on", async () => {
+  it("also looks while someone has the player or the page open, with no television on", async () => {
     await callback(await startConnect());
     const screen = async () => (await party.call(party.host, "GET", "/api/screen")).json().data;
-    expect((await party.call(party.guests[0]!, "POST", "/api/screen/watching", {})).statusCode).toBe(
-      403
-    );
     expect((await screen()).nowPlaying).toBeNull();
 
-    await party.call(party.host, "POST", "/api/screen/watching", {});
+    // No party is scheduled here, so a guest's player counts too.
+    expect((await party.call(party.guests[0]!, "POST", "/api/screen/watching", {})).statusCode).toBe(
+      200
+    );
     await expect
       .poll(async () => (await screen()).nowPlaying?.title, { timeout: 8000, interval: 250 })
       .toBe("Happy");

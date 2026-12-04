@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, makePng, openModule, test } from "./support/fixtures.js";
+import { expect, makePng, openModule, showMusicDock, test } from "./support/fixtures.js";
 
 // A stand-in Spotify account with one paused song.
 test.use({
@@ -119,8 +119,20 @@ test("the screen account shows the party, the host steers it and phones go quiet
   await tv.screenshot({ path: testInfo.outputPath("screen-spotify.png") });
   expect(await seriousViolations(tv)).toEqual([]);
 
+  // A guest's music player names the same song.
+  const guest = await app.openAs(party.guests[1]!);
+  await showMusicDock(guest);
+  await expect(guest.locator(".music-dock__title")).toHaveText("Birthday Song", {
+    timeout: 12_000,
+  });
+  await guest.locator(".music-dock__bar").getByRole("button", { name: /Playlist/ }).click();
+  await expect(guest.locator(".music-dock__spotify").getByText("3:20")).toBeVisible();
+  await guest.screenshot({ path: testInfo.outputPath("guest-player.png") });
+
   // The host's living-room page shows the same song, also while presenting.
-  await expect(host.getByText("Birthday Song")).toBeVisible({ timeout: 12_000 });
+  await expect(host.locator(".screen-music__info").getByText("Birthday Song")).toBeVisible({
+    timeout: 12_000,
+  });
   await expect(host.locator(".screen-lyrics__now")).toHaveText("the line being sung");
   await host.screenshot({ path: testInfo.outputPath("host-page-music.png"), fullPage: true });
   await host.getByRole("button", { name: /Present/ }).first().click();

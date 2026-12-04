@@ -18,6 +18,8 @@ import {
 } from "@modules/music-player/domain/playlistLogic";
 import { useGameAudioControls } from "@core/audio/gameAudioChannel";
 import { JamPanel } from "@modules/music-player/components/JamPanel";
+import { MusicNowPlaying } from "@modules/tv-stage/MusicNowPlaying";
+import { useScreenWatch } from "@modules/tv-stage/useScreenWatch";
 import type { PlayerActionResult, SharedPlayer } from "@modules/music-player/useSharedPlayer";
 import { useSpeakerOutput } from "@modules/music-player/useSpeakerOutput";
 
@@ -154,6 +156,11 @@ export function GlobalMusicDock({
   const expanded = drawerOpen && !hidden;
   const activeTrack = tracks.find((track) => track.id === state?.trackId) ?? null;
   const isPlaying = Boolean(state?.isPlaying);
+  // The host's Spotify, shown here as on the living-room screen.
+  useScreenWatch(!hidden);
+  const spotify = hidden ? null : (player.screen?.nowPlaying ?? null);
+  // While the party player is silent, the small bar names what Spotify has instead.
+  const barSpotify = isPlaying ? null : spotify;
   const position = player.currentPosition();
   const duration = state?.durationSec ?? 0;
 
@@ -399,6 +406,12 @@ export function GlobalMusicDock({
               {t("music.closeDrawer")}
             </button>
           </div>
+
+          {spotify ? (
+            <div className="music-dock__spotify">
+              <MusicNowPlaying locale={locale} player={player} compact fallback={null} />
+            </div>
+          ) : null}
 
           <div className="music-dock__tabs" role="tablist" aria-label={t("music.dockTitle")}>
             <button
@@ -695,10 +708,12 @@ export function GlobalMusicDock({
             </div>
             <div className="music-dock__meta">
               <strong className="music-dock__title">
-                {activeTrack?.title ?? t("music.dockTitle")}
+                {barSpotify?.title ?? activeTrack?.title ?? t("music.dockTitle")}
               </strong>
               <span className="party-mono music-dock__time">
-                {formatTimeSeconds(position)} / {formatTimeSeconds(duration)} · {outputText}
+                {barSpotify
+                  ? `${barSpotify.playing ? "▶" : "⏸"} Spotify · ${barSpotify.artists}`
+                  : `${formatTimeSeconds(position)} / ${formatTimeSeconds(duration)} · ${outputText}`}
               </span>
             </div>
           </div>
