@@ -8,6 +8,7 @@ import { translate, type Dictionaries } from "../../../framework/localeText.js";
 import type { Logger } from "../../../framework/logger.js";
 import type { SupportedLocale } from "../../auth/domain/types.js";
 import type { LocalTtsPort } from "../domain/ports.js";
+import { spokenForm } from "../domain/spokenForm.js";
 import {
   matchParts,
   staticParts,
@@ -170,7 +171,13 @@ export class VoiceService {
   }
 
   /** Resolves with the clip's URL once it exists, or `null` when it cannot be made. */
-  private request(text: string, locale: SupportedLocale, urgent: boolean): Promise<string | null> {
+  private request(
+    written: string,
+    locale: SupportedLocale,
+    urgent: boolean
+  ): Promise<string | null> {
+    // Numbers become words before hashing too, so clips with garbled digits are not reused.
+    const text = spokenForm(written, locale);
     const voice = this.deps.tts.voiceFor(locale);
     if (!voice || !text || this.closed) return Promise.resolve(null);
     const id = clipId(voice, locale, text);

@@ -45,7 +45,7 @@ docker exec owo-birthday-party node scripts/backup_data.mjs /app/data/runtime/ba
 
 - 容器内的 `127.0.0.1` 是容器自己。网关在同一台宿主机上时，添加 `extra_hosts: ["host.docker.internal:host-gateway"]` 并让两个 `*_BASE_URL` 指向它。
 - 语音走同一个 owo-ai-studio 网关的异步接口：`POST /api/v1/audio/speech` → 轮询 `GET /api/v1/jobs/:id` → 下载 `/result`。网关需启用 `cosyVoice`，并装有 `COSYVOICE_MODEL`（默认 `CosyVoice-300M-SFT`，带预设音色）。`COSYVOICE_API_KEY` 留空时，仅当两个 `*_BASE_URL` 完全相同才复用 `LOCAL_LLM_API_KEY`。
-- 预设音色只覆盖中文与英文；德语用网关的 Piper（`TTS_MODEL_DE`，网关需运行 `node bootstrap/piper/setup.mjs`）；印尼语默认用浏览器语音（`TTS_MODEL_ID` 为空，Piper 印尼语音色许可不明）。配音缓存在 `data/runtime/voice/`，房主可在设置页预先生成。整个往返超过 `COSYVOICE_TIMEOUT_MS`（默认 15 秒）即降级并取消任务。语音服务首次启动要加载模型，派对开始前先在网关里启动一次。
+- 预设音色只覆盖中文与英文；德语用网关的 Piper（`TTS_MODEL_DE`，网关需运行 `node bootstrap/piper/setup.mjs`）；印尼语默认用浏览器语音（`TTS_MODEL_ID` 为空，Piper 印尼语音色许可不明）。配音缓存在 `data/runtime/voice/`，房主可在设置页预先生成。CosyVoice 读不好阿拉伯数字，应用在合成前把中、英文里的数字写成文字。整个往返超过 `COSYVOICE_TIMEOUT_MS`（默认 15 秒）即降级并取消任务。语音服务首次启动要加载模型，派对开始前先在网关里启动一次。
 - 网关会把每次合成记入自己的语音历史，长期使用需在 Studio 里清理。
 - 网关的 `/admin/*` 只有设置了 `auth.adminToken` 才校验；对内网 / VPN 监听前**必须**设置。
 - 语言模型走宿主机上 owo-ai-studio 网关的 OpenAI 兼容接口 `/v1/chat/completions`（网关再调度 llama.cpp）。`LOCAL_LLM_MODEL` 必须是网关里已加载的模型名（或被网关路由表匹配到），推荐 Qwen3.5-9B。

@@ -59,6 +59,13 @@ describe("Cached narration", () => {
     expect(store.find("../../party")).toBeNull();
   });
 
+  it("speaks numbers as words while the shown text keeps its digits", async () => {
+    const { service, spoken } = setup();
+    const [segment] = await service.segments(["第 2 轮"], "zh-CN");
+    expect(segment?.text).toBe("第 2 轮");
+    expect(spoken).toEqual(["第二轮"]);
+  });
+
   it("returns the text without a clip when there is no voice or synthesis fails", async () => {
     const without = setup();
     expect(await without.service.segments(["Selamat"], "id")).toEqual([
