@@ -81,6 +81,17 @@ export interface ArtworkArchiveInput {
   strokes: DrawingStroke[];
 }
 
+/** Told what will be read aloud, so it can be prepared before anyone asks. */
+export interface VoicePort {
+  prewarmMatch(
+    kind: GameKind,
+    names: readonly string[],
+    drawRounds: number,
+    locales: ReadonlySet<SupportedLocale>
+  ): void;
+  prewarmText(text: string, locale: SupportedLocale): void;
+}
+
 export interface ArtworkArchivePort {
   saveFromGame(input: ArtworkArchiveInput): void;
 }
@@ -123,6 +134,7 @@ export class PartyGameService {
   private readonly offlineSince = new Map<string, number>();
   /** Translations run one after another, so a local model is not flooded. */
   private translations: Promise<void> = Promise.resolve();
+  private voice: VoicePort | null = null;
 
   constructor(
     private readonly gameStore: SqliteGameStore,
@@ -135,6 +147,28 @@ export class PartyGameService {
     private readonly absentGraceMs: number = ABSENT_GRACE_MS,
     private readonly artworkArchivePort: ArtworkArchivePort | null = null
   ) {}
+
+  /** Attached after construction: the voice needs this service to look matches up. */
+  attachVoice(voice: VoicePort): void {
+    this.voice = voice;
+  }
+
+  private prepareVoice(user: AuthUser, roomId: string, session: GameSession): void {
+    if (!this.voice) return;
+    const seated = new Set(session.seats.map((s) => s.userId));
+    // English is the shared screen's default language.
+    const locales = new Set<SupportedLocale>(["en"]);
+    for (const member of this.roomStore.listMembers(roomId)) {
+      if (seated.has(member.userId)) locales.add(member.preferredLocale);
+    }
+    const play = this.envelope(user, roomId, { audience: true, gameId: session.gameId }).game?.play;
+    this.voice.prewarmMatch(
+      session.kind,
+      session.seats.map((s) => s.name),
+      play?.kind === "draw_guess" ? play.totalRounds : 0,
+      locales
+    );
+  }
 
   private controlPolicy(): GameControlPolicy {
     return this.settingsStore.getSettings().gameControlPolicy;
@@ -389,6 +423,7 @@ export class PartyGameService {
     this.gameStore.saveSession(room.id, result.session);
     this.announce(room.id, room.code, result.session);
     this.wake(room.code, result.session);
+    this.prepareVoice(user, room.id, result.session);
     return ok(
       this.envelope(user, room.id, {
         ...options,
@@ -674,6 +709,7 @@ export class PartyGameService {
       const reports = { ...current.reports };
       for (const narration of narrations) {
         reports[narration.locale] = narration.text;
+        this.voice?.prewarmText(narration.text, narration.locale);
       }
       const updated = { ...current, reports };
       this.gameStore.saveSession(room.id, updated);

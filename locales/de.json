@@ -978,5 +978,14 @@
   "games.carousel.next": "Nächstes Spiel",
   "photoWall.moreActions": "Weitere Wand-Aktionen",
   "photoWall.atEdge": "Rand der Wand",
-  "photoWall.zoomLabel": "Zoom"
+  "photoWall.zoomLabel": "Zoom",
+  "voice.on": "Sprachausgabe: an",
+  "voice.off": "Sprachausgabe: aus",
+  "voice.mutedByScreen": "Der große Bildschirm spricht, daher ist dieses Handy stumm.",
+  "voice.panelTitle": "Sprachaufnahmen",
+  "voice.panelHint": "Ansagen, Anleitungen und Quizfragen in allen vier Sprachen vorbereiten. Fertige Aufnahmen bleiben erhalten; der erste Durchlauf dauert etwa eine Stunde.",
+  "voice.prepare": "Aufnahmen erzeugen",
+  "voice.preparing": "Wird erzeugt…",
+  "voice.progress": "{{done}} von {{total}} fertig",
+  "voice.failed": "{{count}} fehlgeschlagen – später erneut versuchen"
 }

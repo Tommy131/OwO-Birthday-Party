@@ -27,6 +27,7 @@ import { useOpenLobby } from "@app/useOpenLobby";
 import { useWakeCue } from "@app/useWakeCue";
 import { AccessNotice } from "@modules/access/AccessNotice";
 import { TvAccessPanel } from "@modules/access/TvAccessPanel";
+import { VoicePrewarmPanel } from "@modules/setup/VoicePrewarmPanel";
 import { FeedbackPage } from "@modules/feedback/FeedbackPage";
 import { HostFeedbackPanel } from "@modules/feedback/HostFeedbackPanel";
 import { HostInvitationsPanel } from "@modules/invitations/HostInvitationsPanel";
@@ -283,6 +284,7 @@ export function App() {
             onUpdated={setSetupStatus}
           />
           <TvAccessPanel locale={locale} />
+          <VoicePrewarmPanel locale={locale} />
         </>
       );
     }

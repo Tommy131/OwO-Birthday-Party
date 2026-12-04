@@ -164,7 +164,7 @@ describe("FR-6 / NFR-2 Local Compute AI Adapters (CosyVoice & local LLM)", () =>
 
     const narration = await service.narrate(snapshot);
     expect(narration.source).toBe("template-fallback");
-    const audio = await service.speakText(narration.text, narration.locale);
+    const audio = await cosy.synthesize(narration.text, narration.locale);
     expect(audio.mode).toBe("browser-speech-fallback");
     expect(audio.fallbackText).toBe(narration.text);
   });

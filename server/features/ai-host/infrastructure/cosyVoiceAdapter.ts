@@ -29,14 +29,24 @@ function gatewayKey(config: AppConfig): string {
   return config.cosyVoiceBaseUrl === config.localLlmBaseUrl ? config.localLlmApiKey : "";
 }
 
-/** The preset speaker for a language, or "" when CosyVoice has none (the browser voice reads it). */
-function speakerFor(config: AppConfig, locale: SupportedLocale): string {
-  if (locale === "zh-CN") return config.cosyVoiceSpeakerZh;
-  if (locale === "en") return config.cosyVoiceSpeakerEn;
-  return "";
+/**
+ * The speech request for a language: a CosyVoice preset speaker for Chinese and English, a Piper
+ * voice for German and Indonesian. `null` when none is configured (the browser voice reads it).
+ */
+function speechRequest(
+  config: AppConfig,
+  locale: SupportedLocale
+): { model: string; mode?: "sft"; speaker?: string } | null {
+  if (locale === "de" || locale === "id") {
+    const model = locale === "de" ? config.ttsModelDe : config.ttsModelId;
+    return model ? { model } : null;
+  }
+  const speaker = locale === "zh-CN" ? config.cosyVoiceSpeakerZh : config.cosyVoiceSpeakerEn;
+  // The gateway's default model has no preset speakers, so all three are always sent.
+  return speaker ? { model: config.cosyVoiceModel, mode: "sft", speaker } : null;
 }
 
-/** CosyVoice behind the owo-ai-studio gateway: speech is an async job (submit, poll, download). */
+/** Speech behind the owo-ai-studio gateway: an async job (submit, poll, download). */
 export class CosyVoiceAdapter implements LocalTtsPort {
   constructor(
     private readonly config: AppConfig,
@@ -63,29 +73,32 @@ export class CosyVoiceAdapter implements LocalTtsPort {
     }
   }
 
-  async synthesize(text: string, locale: SupportedLocale): Promise<TtsAudioResult> {
+  voiceFor(locale: SupportedLocale): string | null {
+    const request = this.config.cosyVoiceEnabled ? speechRequest(this.config, locale) : null;
+    return request ? `${request.model}/${request.speaker ?? ""}` : null;
+  }
+
+  async synthesize(
+    text: string,
+    locale: SupportedLocale,
+    options: { timeoutMs?: number } = {}
+  ): Promise<TtsAudioResult> {
     const fallback: TtsAudioResult = {
       mode: "browser-speech-fallback",
       fallbackText: text,
       locale,
     };
-    const speaker = speakerFor(this.config, locale);
-    if (!this.config.cosyVoiceEnabled || !speaker) {
+    const speech = speechRequest(this.config, locale);
+    if (!this.config.cosyVoiceEnabled || !speech) {
       return fallback;
     }
 
     // One time budget for the whole submit → poll → download round trip.
-    const signal = AbortSignal.timeout(this.config.cosyVoiceTimeoutMs);
+    const signal = AbortSignal.timeout(options.timeoutMs ?? this.config.cosyVoiceTimeoutMs);
     let jobId = "";
     let finished = false;
     try {
-      const submitted = await this.request("/api/v1/audio/speech", signal, {
-        // The gateway's default model has no preset speakers, so all three are always sent.
-        text,
-        model: this.config.cosyVoiceModel,
-        mode: "sft",
-        speaker,
-      });
+      const submitted = await this.request("/api/v1/audio/speech", signal, { text, ...speech });
       jobId = submitSchema.parse(await submitted.json()).id;
 
       for (;;) {

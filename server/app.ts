@@ -5,6 +5,12 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import Fastify, { type FastifyInstance } from "fastify";
 import { AiHostService } from "./features/ai-host/application/aiHostService.js";
+import { VoiceService } from "./features/ai-host/application/voiceService.js";
+import { VoiceClipStore } from "./features/ai-host/infrastructure/voiceClipStore.js";
+import { registerVoiceRoutes } from "./features/ai-host/interface/voiceRoutes.js";
+import { loadDictionaries } from "./framework/localeText.js";
+import { playerLimits } from "./features/party-games/domain/session.js";
+import { GAME_KINDS } from "../src/domain/gameViews.js";
 import type { LocalAnalystPort, LocalTtsPort } from "./features/ai-host/domain/ports.js";
 import { CosyVoiceAdapter } from "./features/ai-host/infrastructure/cosyVoiceAdapter.js";
 import { LocalLlmAdapter } from "./features/ai-host/infrastructure/localLlmAdapter.js";
@@ -161,6 +167,27 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     undefined,
     artworkService
   );
+  const dictionaries = loadDictionaries();
+  const voiceService = new VoiceService({
+    tts: ttsPort,
+    store: new VoiceClipStore(path.join(path.dirname(config.databasePath), "voice")),
+    dictionaries: () => dictionaries,
+    content: () => {
+      const content = loadGameContent();
+      return {
+        triviaQuestions: content.trivia.map((q) => q.question),
+        coDrawThemes: content.coDrawThemes.map((theme) => theme.title),
+      };
+    },
+    limits: () => {
+      const content = loadGameContent();
+      return GAME_KINDS.map((kind) => ({ kind, ...playerLimits(kind, content) }));
+    },
+    logger,
+    waitMs: config.cosyVoiceTimeoutMs,
+  });
+  partyGameService.attachVoice(voiceService);
+  lifecycle.register({ name: "voice", close: () => voiceService.close() });
   const gameSweep = setInterval(() => partyGameService.sweep(), 1000);
   gameSweep.unref();
   authStore.purgeExpired();
@@ -256,6 +283,15 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   registerArtworkRoutes(fastify, artworkService, authMiddleware);
   registerPartyPlayerRoutes(fastify, config, partyPlayerService, authMiddleware);
   registerAiHostRoutes(fastify, aiHostService, authMiddleware);
+  registerVoiceRoutes(
+    fastify,
+    voiceService,
+    (user, roomCode, gameId) => {
+      const found = partyGameService.getGame(user, roomCode, { audience: true, gameId });
+      return found.ok ? { ok: true, data: found.data.game } : found;
+    },
+    authMiddleware
+  );
 
   realtimeHub.attachToServer(fastify.server, authMiddleware, roomService, config.appBaseUrl);
 

@@ -16,14 +16,26 @@ export function stopSpeaking(): void {
 }
 
 /** Reads text with the browser's own voice for the language. */
-export function speakWithBrowser(text: string, locale: SupportedLocale): void {
-  if (!canSpeak()) return;
+export function speakWithBrowser(
+  text: string,
+  locale: SupportedLocale,
+  onDone?: () => void
+): void {
+  if (!canSpeak()) {
+    onDone?.();
+    return;
+  }
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = SPEECH_LANG[locale];
+    if (onDone) {
+      utterance.onend = onDone;
+      utterance.onerror = onDone;
+    }
     window.speechSynthesis.speak(utterance);
   } catch {
     // speech is a convenience; the text is on screen anyway
+    onDone?.();
   }
 }

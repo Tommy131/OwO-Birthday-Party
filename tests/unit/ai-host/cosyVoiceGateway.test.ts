@@ -77,9 +77,16 @@ describe("CosyVoice through the owo-ai-studio gateway", () => {
     expect(calls.every((c) => c.authorization === "Bearer sk-shared")).toBe(true);
   });
 
-  it("leaves German and Indonesian to the browser voice without calling the gateway", async () => {
+  it("asks the gateway's Piper voice for German", async () => {
     const calls = stubGateway(["done"]);
-    const adapter = new CosyVoiceAdapter(config(), logger);
+    const res = await new CosyVoiceAdapter(config(), logger).synthesize("Gute Nacht", "de");
+    expect(res.mode).toBe("cosyvoice-audio");
+    expect(calls[0]?.body).toEqual({ text: "Gute Nacht", model: "piper:de_DE-thorsten-medium" });
+  });
+
+  it("leaves a language without a voice to the browser without calling the gateway", async () => {
+    const calls = stubGateway(["done"]);
+    const adapter = new CosyVoiceAdapter(config({ ttsModelDe: "", ttsModelId: "" }), logger);
     for (const locale of ["de", "id"] as const) {
       expect((await adapter.synthesize("Hallo", locale)).mode).toBe("browser-speech-fallback");
     }

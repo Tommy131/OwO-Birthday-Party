@@ -20,7 +20,7 @@ import { CakeTimeEditor } from "@modules/countdown/CakeTimeEditor";
 import { useCakeTime } from "@modules/countdown/useCakeTime";
 import { UndercoverBoard } from "@modules/party-games/components/UndercoverBoard";
 import { WerewolfBoard } from "@modules/party-games/components/WerewolfBoard";
-import { GAME_TITLE_KEYS, narrationFor } from "@modules/party-games/domain/gameText";
+import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { useGameSession } from "@modules/party-games/useGameSession";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { TvPresentation } from "./TvPresentation";
@@ -67,9 +67,7 @@ export function TvStagePage({
     data?.game ??
     null;
   const effect = useGameEffects(game, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const narration = game ? narrationFor(game) : null;
-  const narrationText = narration ? t(narration.key, narration.params) : null;
-  const narrator = useNarrator(narrationText, locale);
+  const narrator = useNarrator(roomCode, game, locale);
   const cake = useCakeTime(bus);
   const remaining = useCountdown(cake.cakeTimeUtc);
 

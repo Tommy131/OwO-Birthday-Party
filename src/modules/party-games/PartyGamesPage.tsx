@@ -15,6 +15,7 @@ import {
 import { GAME_DESC_KEYS, GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { GameCarousel } from "./components/GameCarousel";
 import { MatchPanel } from "./components/MatchPanel";
+import { VoiceToggle } from "./components/VoiceToggle";
 import { useGameAudio } from "./components/useGameAudio";
 import {
   checkMicPermission,
@@ -39,6 +40,8 @@ interface PartyGamesPageProps {
   externalMusicPlaying: boolean;
   onLocaleChange: (locale: SupportedLocale) => void;
   onOpenArtworks?: (() => void) | undefined;
+  /** The shared screen is reading aloud, so phones stay quiet. */
+  screenSpeaking?: boolean | undefined;
 }
 
 export function PartyGamesPage({
@@ -51,6 +54,7 @@ export function PartyGamesPage({
   externalMusicPlaying,
   onLocaleChange,
   onOpenArtworks,
+  screenSpeaking = false,
 }: PartyGamesPageProps) {
   const [godView, setGodView] = useState(false);
   // Kept across tab switches, so coming back lands where the player left off (usually the hub).
@@ -234,6 +238,9 @@ export function PartyGamesPage({
         tools={
           <>
             {howToButton(match.kind)}
+            {match.gameId === focusedGame?.gameId ? (
+              <VoiceToggle locale={locale} roomCode={roomCode} game={match} muted={screenSpeaking} />
+            ) : null}
             {canGodView && match.stage === "playing" ? (
               <button
                 type="button"

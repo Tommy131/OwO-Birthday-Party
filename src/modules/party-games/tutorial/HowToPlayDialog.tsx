@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import type { GameKind, PlayerLimits } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer, SUPPORTED_LOCALES } from "@core/i18n/localizer";
-import { canSpeak, speakWithBrowser, stopSpeaking } from "@core/ui/speech";
+import { say, stopVoice, unlockVoice, type SpokenSegment } from "@core/audio/voicePlayer";
+import { apiSend } from "@app/apiClient";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { stepDurationMs, TUTORIALS } from "./tutorialScripts";
 import { TutorialScene } from "./TutorialScene";
@@ -54,10 +55,24 @@ export function HowToPlayDialog({
     return () => window.clearTimeout(timer);
   }, [playing, isLast, index, duration]);
 
+  const stepId = step.id;
   useEffect(() => {
-    if (voice) speakWithBrowser(`${title}. ${body}`, locale);
-    return stopSpeaking;
-  }, [voice, title, body, locale]);
+    if (!voice) return;
+    let cancelled = false;
+    void apiSend<{ segments: SpokenSegment[] }>("/api/voice/clips", "POST", {
+      kind: "tutorial",
+      game: kind,
+      step: stepId,
+      locale,
+    }).then((res) => {
+      if (cancelled) return;
+      say(res.ok ? res.data.segments : [{ text: `${title}. ${body}`, url: null }], locale);
+    });
+    return () => {
+      cancelled = true;
+      stopVoice();
+    };
+  }, [voice, kind, stepId, title, body, locale]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -171,16 +186,17 @@ export function HowToPlayDialog({
         </div>
 
         <div className="party-modal__actions">
-          {canSpeak() ? (
-            <button
-              type="button"
-              className={`party-chip ${voice ? "party-chip--active" : ""}`}
-              aria-pressed={voice}
-              onClick={() => setVoice((v) => !v)}
-            >
-              {t("tutorial.readAloud")}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className={`party-chip ${voice ? "party-chip--active" : ""}`}
+            aria-pressed={voice}
+            onClick={() => {
+              if (!voice) unlockVoice();
+              setVoice((v) => !v);
+            }}
+          >
+            {t("tutorial.readAloud")}
+          </button>
           <button
             type="button"
             className="party-btn"

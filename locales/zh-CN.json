@@ -978,5 +978,14 @@
   "games.carousel.next": "下一个游戏",
   "photoWall.moreActions": "更多照片墙操作",
   "photoWall.atEdge": "已到画布边缘",
-  "photoWall.zoomLabel": "缩放"
+  "photoWall.zoomLabel": "缩放",
+  "voice.on": "语音播报：开",
+  "voice.off": "语音播报：关",
+  "voice.mutedByScreen": "大屏正在播报，本机已静音。",
+  "voice.panelTitle": "配音准备",
+  "voice.panelHint": "提前生成四种语言的播报、教学和题目配音。已生成的会保留，首次大约需要一小时。",
+  "voice.prepare": "生成配音",
+  "voice.preparing": "正在生成…",
+  "voice.progress": "已生成 {{done}} / {{total}}",
+  "voice.failed": "{{count}} 条失败，可稍后再点一次"
 }

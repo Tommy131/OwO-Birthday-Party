@@ -38,7 +38,13 @@ export interface AiServiceStatus {
 }
 
 export interface LocalTtsPort {
-  synthesize(text: string, locale: SupportedLocale): Promise<TtsAudioResult>;
+  /** Names the engine and voice used for a language (part of the cache key); `null` when none. */
+  voiceFor(locale: SupportedLocale): string | null;
+  synthesize(
+    text: string,
+    locale: SupportedLocale,
+    options?: { timeoutMs?: number }
+  ): Promise<TtsAudioResult>;
   checkHealth(): Promise<boolean>;
 }
 

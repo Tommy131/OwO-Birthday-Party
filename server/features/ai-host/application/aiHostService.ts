@@ -6,7 +6,6 @@ import type {
   LocalAnalystPort,
   LocalTtsPort,
   NarrationResult,
-  TtsAudioResult,
 } from "../domain/ports.js";
 
 export class AiHostService {
@@ -45,9 +44,5 @@ export class AiHostService {
     targets: SupportedLocale[]
   ): Promise<Partial<Record<SupportedLocale, string>>> {
     return this.analystPort.translateText(text, source, targets);
-  }
-
-  async speakText(text: string, locale: SupportedLocale): Promise<TtsAudioResult> {
-    return this.ttsPort.synthesize(text, locale);
   }
 }

@@ -978,5 +978,14 @@
   "games.carousel.next": "Permainan berikutnya",
   "photoWall.moreActions": "Aksi dinding lainnya",
   "photoWall.atEdge": "Tepi dinding",
-  "photoWall.zoomLabel": "Perbesaran"
+  "photoWall.zoomLabel": "Perbesaran",
+  "voice.on": "Suara: aktif",
+  "voice.off": "Suara: mati",
+  "voice.mutedByScreen": "Layar besar sedang berbicara, jadi ponsel ini dibisukan.",
+  "voice.panelTitle": "Rekaman suara",
+  "voice.panelHint": "Siapkan pengumuman, panduan, dan pertanyaan kuis dalam empat bahasa. Rekaman yang sudah jadi disimpan; proses pertama sekitar satu jam.",
+  "voice.prepare": "Buat rekaman",
+  "voice.preparing": "Sedang membuat…",
+  "voice.progress": "{{done}} dari {{total}} siap",
+  "voice.failed": "{{count}} gagal — coba lagi nanti"
 }

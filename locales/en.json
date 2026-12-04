@@ -978,5 +978,14 @@
   "games.carousel.next": "Next game",
   "photoWall.moreActions": "More wall actions",
   "photoWall.atEdge": "Edge of the wall",
-  "photoWall.zoomLabel": "Zoom"
+  "photoWall.zoomLabel": "Zoom",
+  "voice.on": "Voice: on",
+  "voice.off": "Voice: off",
+  "voice.mutedByScreen": "The shared screen is speaking, so this phone is muted.",
+  "voice.panelTitle": "Narration clips",
+  "voice.panelHint": "Prepare the announcements, tutorials and quiz questions in all four languages. Finished clips are kept; the first run takes about an hour.",
+  "voice.prepare": "Prepare clips",
+  "voice.preparing": "Preparing…",
+  "voice.progress": "{{done}} of {{total}} ready",
+  "voice.failed": "{{count}} failed — try again later"
 }
