@@ -1017,5 +1017,14 @@
   "screen.accountLabel": "Screen account",
   "screen.accountNone": "None",
   "screen.accountNotFound": "No such account",
-  "access.screenReadOnly": "The screen account can only watch"
+  "access.screenReadOnly": "The screen account can only watch",
+  "nowPlaying.panelTitle": "Spotify on the screen",
+  "nowPlaying.panelHint": "Once connected, the screen shows what this account is playing. It only reads playback and cannot control it.",
+  "nowPlaying.unconfigured": "The server has no Spotify app credentials yet.",
+  "nowPlaying.notConnected": "Not connected",
+  "nowPlaying.connected": "Connected",
+  "nowPlaying.forbidden": "Spotify refused: check the user list in the developer dashboard and the account's subscription.",
+  "nowPlaying.failed": "Connecting failed, please try again.",
+  "nowPlaying.connect": "Connect Spotify",
+  "nowPlaying.disconnect": "Disconnect"
 }

@@ -24,6 +24,10 @@ import { injectShareHead, previewLocale, renderShareHead } from "./features/invi
 import type { EnvFactory } from "./features/party-games/application/partyGameService.js";
 import { ScreenService } from "./features/screen/application/screenService.js";
 import { registerScreenRoutes } from "./features/screen/interface/httpRoutes.js";
+import { SpotifyService } from "./features/spotify/application/spotifyService.js";
+import { SpotifyClient, type SpotifyPort } from "./features/spotify/infrastructure/spotifyClient.js";
+import { SpotifyLinkStore } from "./features/spotify/infrastructure/spotifyLinkStore.js";
+import { registerSpotifyRoutes } from "./features/spotify/interface/httpRoutes.js";
 import { AccessService } from "./features/access/application/accessService.js";
 import { registerAccessGuard, registerAccessRoutes } from "./features/access/interface/httpRoutes.js";
 import { InvitationService } from "./features/invitations/application/invitationService.js";
@@ -68,6 +72,7 @@ export interface AppDependencies {
   oidcPort?: OidcAuthPort | undefined;
   geocodingPort?: GeocodingPort | undefined;
   ttsPort?: LocalTtsPort | undefined;
+  spotifyPort?: SpotifyPort | undefined;
   analystPort?: LocalAnalystPort | undefined;
   staticDir?: string | undefined;
   /** Clock and dice of the games; tests use it to skip waiting. */
@@ -268,8 +273,25 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   // Hooks only reach routes registered after them.
   registerAccessGuard(fastify, accessService, authMiddleware);
   registerAccessRoutes(fastify, accessService, authMiddleware);
-  const screenService = new ScreenService(settingsStore, authStore, realtimeHub);
-  const screenSweep = setInterval(() => screenService.sweep(), 5000);
+  const spotifyService = new SpotifyService({
+    client: deps.spotifyPort ?? new SpotifyClient(config),
+    store: new SpotifyLinkStore(db, config.sessionSecret),
+    configured: Boolean(config.spotifyClientId && config.spotifyClientSecret),
+    redirectUri: `${config.appBaseUrl}/api/spotify/callback`,
+    logger,
+  });
+  registerSpotifyRoutes(fastify, spotifyService, authMiddleware);
+  const screenService = new ScreenService(settingsStore, authStore, realtimeHub, Date.now, () =>
+    spotifyService.nowPlaying()
+  );
+  // Spotify is only asked while somebody is watching.
+  const screenSweep = setInterval(() => {
+    if (screenService.snapshot().online) {
+      void spotifyService.poll().then(() => screenService.sweep());
+    } else {
+      screenService.sweep();
+    }
+  }, 5000);
   screenSweep.unref();
   lifecycle.register({ name: "screen-sweep", close: () => clearInterval(screenSweep) });
   registerScreenRoutes(fastify, screenService, accessService, authMiddleware);

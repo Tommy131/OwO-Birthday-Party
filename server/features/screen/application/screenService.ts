@@ -4,6 +4,7 @@
  */
 import {
   DEFAULT_SCREEN_STATE,
+  type NowPlaying,
   type ScreenSnapshot,
   type ScreenState,
 } from "../../../../src/domain/screen.js";
@@ -34,7 +35,8 @@ export class ScreenService {
     private readonly settings: SqliteSettingsStore,
     private readonly auth: SqliteAuthStore,
     private readonly hub: RealtimeHub,
-    private readonly now: () => number = Date.now
+    private readonly now: () => number = Date.now,
+    private readonly nowPlaying: () => NowPlaying | null = () => null
   ) {}
 
   state(): ScreenState {
@@ -44,7 +46,13 @@ export class ScreenService {
   snapshot(): ScreenSnapshot {
     const state = this.state();
     const online = this.seenAt !== null && this.now() - this.seenAt <= SCREEN_TTL_MS;
-    return { state, online, speaking: online && this.reading && state.narration };
+    return {
+      state,
+      online,
+      speaking: online && this.reading && state.narration,
+      // Only the screen shows it, so it is only current while the screen is on.
+      nowPlaying: online ? this.nowPlaying() : null,
+    };
   }
 
   /** The hosts keep their full app, so only guests can be turned into the screen. */

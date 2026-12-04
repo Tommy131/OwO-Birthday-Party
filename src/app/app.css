@@ -4704,3 +4704,24 @@ body {
     display: none;
   }
 }
+
+.screen-music__spotify {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+.screen-music__spotify img {
+  grid-row: span 3;
+  width: clamp(96px, 9vw, 180px);
+  height: auto;
+  border-radius: 4px;
+}
+.screen-music__spotify progress {
+  width: 100%;
+  accent-color: var(--color-primary);
+}
+/* In music mode the song takes the large side of the screen. */
+.tv-presentation__photo .screen-music__spotify img {
+  width: clamp(200px, 26vw, 520px);
+}

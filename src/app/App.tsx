@@ -42,6 +42,7 @@ import { PartyLobbyPage } from "@modules/rooms/PartyLobbyPage";
 import { SetupWizardPage } from "@modules/setup/SetupWizardPage";
 import { PlayerDirectoryProvider } from "@modules/party-games/components/PlayerAvatar";
 import { ScreenPage } from "@modules/tv-stage/ScreenPage";
+import { SpotifyPanel } from "@modules/setup/SpotifyPanel";
 import { ScreenAccountPanel } from "@modules/setup/ScreenAccountPanel";
 import { TvStagePage } from "@modules/tv-stage/TvStagePage";
 
@@ -288,6 +289,7 @@ export function App() {
           />
           <TvAccessPanel locale={locale} />
           <ScreenAccountPanel locale={locale} />
+          <SpotifyPanel locale={locale} />
           <VoicePrewarmPanel locale={locale} />
         </>
       );

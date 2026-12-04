@@ -1,0 +1,91 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parseNowPlaying } from "../../../server/features/spotify/domain/nowPlaying.js";
+import {
+  SpotifyError,
+  type SpotifyPort,
+} from "../../../server/features/spotify/infrastructure/spotifyClient.js";
+import { createTestParty, type TestParty } from "../support/testApp.js";
+
+const reply = {
+  is_playing: true,
+  progress_ms: 1000,
+  item: {
+    name: "Happy",
+    duration_ms: 200000,
+    artists: [{ name: "A" }, { name: "B" }],
+    album: { name: "Album", images: [{ url: "https://i.scdn.co/image/x" }] },
+    external_urls: { spotify: "https://open.spotify.com/track/x" },
+  },
+};
+
+describe("Spotify now playing", () => {
+  let party: TestParty;
+  const exchanged: string[] = [];
+
+  const port: SpotifyPort = {
+    authorizeUrl: (state) => `https://accounts.spotify.test/authorize?state=${state}`,
+    async exchangeCode(code) {
+      exchanged.push(code);
+      if (code === "bad") throw new SpotifyError(400, true);
+      return { access_token: "access", expires_in: 3600, refresh_token: "refresh-secret" };
+    },
+    refresh: async () => ({ access_token: "access", expires_in: 3600 }),
+    currentlyPlaying: async () => reply,
+  };
+
+  beforeEach(async () => {
+    exchanged.length = 0;
+    party = await createTestParty({
+      guests: 2,
+      config: { spotifyClientId: "id", spotifyClientSecret: "secret" },
+      deps: { spotifyPort: port },
+    });
+  });
+
+  afterEach(async () => {
+    await party.close();
+  });
+
+  const startConnect = async () => {
+    const res = await party.call(party.host, "GET", "/api/spotify/connect");
+    expect(res.statusCode).toBe(302);
+    return new URL(String(res.headers.location)).searchParams.get("state")!;
+  };
+  const callback = (state: string, code = "good") =>
+    party.call(party.host, "GET", `/api/spotify/callback?state=${state}&code=${code}`);
+
+  it("connects the host once per state and stores the token encrypted", async () => {
+    expect((await party.call(party.guests[0]!, "GET", "/api/spotify/connect")).statusCode).toBe(403);
+
+    expect((await callback("forged")).headers.location).toBe("/settings?spotify=failed");
+    expect(exchanged).toHaveLength(0);
+
+    const state = await startConnect();
+    expect((await callback(state)).headers.location).toBe("/settings?spotify=connected");
+    expect((await callback(state)).headers.location).toBe("/settings?spotify=failed");
+    expect(exchanged).toEqual(["good"]);
+
+    const status = await party.call(party.host, "GET", "/api/spotify");
+    expect(status.json().data).toEqual({ configured: true, connected: true, problem: null });
+    expect(status.body).not.toContain("refresh-secret");
+    const row = party.built.db.prepare("SELECT refresh_token FROM spotify_link").get() as {
+      refresh_token: string;
+    };
+    expect(row.refresh_token).not.toContain("refresh-secret");
+
+    await party.call(party.host, "DELETE", "/api/spotify");
+    expect((await party.call(party.host, "GET", "/api/spotify")).json().data.connected).toBe(false);
+  });
+
+  it("shows only a track that is playing right now", () => {
+    expect(parseNowPlaying(reply, 5)).toMatchObject({
+      title: "Happy",
+      artists: "A, B",
+      imageUrl: "https://i.scdn.co/image/x",
+      fetchedAtMs: 5,
+    });
+    expect(parseNowPlaying({ ...reply, is_playing: false }, 5)).toBeNull();
+    expect(parseNowPlaying({ ...reply, item: null }, 5)).toBeNull();
+    expect(parseNowPlaying(null, 5)).toBeNull();
+  });
+});

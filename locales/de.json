@@ -1017,5 +1017,14 @@
   "screen.accountLabel": "Bildschirm-Konto",
   "screen.accountNone": "Keines",
   "screen.accountNotFound": "Dieses Konto gibt es nicht",
-  "access.screenReadOnly": "Das Bildschirm-Konto kann nur zuschauen"
+  "access.screenReadOnly": "Das Bildschirm-Konto kann nur zuschauen",
+  "nowPlaying.panelTitle": "Spotify auf dem Bildschirm",
+  "nowPlaying.panelHint": "Nach dem Verbinden zeigt der Bildschirm, was dieses Konto spielt. Es wird nur gelesen, nicht gesteuert.",
+  "nowPlaying.unconfigured": "Auf dem Server fehlen noch die Spotify-Zugangsdaten.",
+  "nowPlaying.notConnected": "Nicht verbunden",
+  "nowPlaying.connected": "Verbunden",
+  "nowPlaying.forbidden": "Spotify hat abgelehnt: Nutzerliste im Entwickler-Dashboard und Abo prüfen.",
+  "nowPlaying.failed": "Verbindung fehlgeschlagen, bitte erneut versuchen.",
+  "nowPlaying.connect": "Spotify verbinden",
+  "nowPlaying.disconnect": "Trennen"
 }

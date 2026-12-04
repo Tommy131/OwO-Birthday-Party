@@ -36,6 +36,9 @@ export interface AppConfig {
   /** Gateway voices for languages CosyVoice cannot speak; "" leaves them to the browser. */
   ttsModelDe: string;
   ttsModelId: string;
+  /** Spotify app credentials; empty leaves the "now playing" card off. */
+  spotifyClientId: string;
+  spotifyClientSecret: string;
   localLlmEnabled: boolean;
   localLlmBaseUrl: string;
   localLlmModel: string;
@@ -74,6 +77,8 @@ const envSchema = z.object({
   COSYVOICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(15000),
   TTS_MODEL_DE: z.string().default("piper:de_DE-thorsten-medium"),
   TTS_MODEL_ID: z.string().default("piper:id_ID-news_tts-medium"),
+  SPOTIFY_CLIENT_ID: z.string().default(""),
+  SPOTIFY_CLIENT_SECRET: z.string().default(""),
   LOCAL_LLM_ENABLED: z.string().default("false"),
   LOCAL_LLM_BASE_URL: z.string().url().default("http://127.0.0.1:8787"),
   LOCAL_LLM_MODEL: z.string().trim().min(1).default("qwen3.5-9b"),
@@ -171,6 +176,8 @@ export function loadConfig(
     cosyVoiceTimeoutMs: parsed.COSYVOICE_TIMEOUT_MS,
     ttsModelDe: parsed.TTS_MODEL_DE.trim(),
     ttsModelId: parsed.TTS_MODEL_ID.trim(),
+    spotifyClientId: parsed.SPOTIFY_CLIENT_ID.trim(),
+    spotifyClientSecret: parsed.SPOTIFY_CLIENT_SECRET.trim(),
     localLlmEnabled: parseBool(parsed.LOCAL_LLM_ENABLED),
     localLlmBaseUrl: parsed.LOCAL_LLM_BASE_URL.replace(/\/+$/, ""),
     localLlmModel: parsed.LOCAL_LLM_MODEL,

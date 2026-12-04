@@ -1017,5 +1017,14 @@
   "screen.accountLabel": "Akun layar",
   "screen.accountNone": "Tidak ada",
   "screen.accountNotFound": "Akun tidak ditemukan",
-  "access.screenReadOnly": "Akun layar hanya bisa menonton"
+  "access.screenReadOnly": "Akun layar hanya bisa menonton",
+  "nowPlaying.panelTitle": "Spotify di layar",
+  "nowPlaying.panelHint": "Setelah terhubung, layar menampilkan lagu yang diputar akun ini. Hanya membaca, tidak mengontrol.",
+  "nowPlaying.unconfigured": "Server belum memiliki kredensial aplikasi Spotify.",
+  "nowPlaying.notConnected": "Belum terhubung",
+  "nowPlaying.connected": "Terhubung",
+  "nowPlaying.forbidden": "Spotify menolak: periksa daftar pengguna di dasbor pengembang dan langganan akun.",
+  "nowPlaying.failed": "Gagal terhubung, coba lagi.",
+  "nowPlaying.connect": "Hubungkan Spotify",
+  "nowPlaying.disconnect": "Putuskan"
 }

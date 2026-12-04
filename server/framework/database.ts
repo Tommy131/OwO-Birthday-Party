@@ -364,6 +364,14 @@ export function migrateDatabase(db: DatabaseSync): void {
   ensureColumn(db, "photos", "participants_json", "TEXT NOT NULL DEFAULT '[]'");
   // v14: the profile picture the SSO provider sends (https URL only, shown in games and lobby)
   ensureColumn(db, "users", "avatar_url", "TEXT");
+  // v16: the connected Spotify account (refresh token encrypted)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS spotify_link (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      refresh_token TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
   // v16: the account that runs the television, and how the host has set it
   ensureColumn(db, "system_settings", "screen_user_id", "TEXT");
   ensureColumn(db, "system_settings", "screen_state", "TEXT");

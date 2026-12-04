@@ -17,10 +17,34 @@ export function ScreenMusicCard({
     ? player.tracks.find((item) => item.id === player.state?.trackId)
     : undefined;
 
+  const spotify = player.screen?.nowPlaying ?? null;
+
   return (
     <section className="party-card screen-music">
       <h2 className="party-h2">{t("screen.musicTitle")}</h2>
-      <p role="status">
+      {spotify ? (
+        <div className="screen-music__spotify">
+          {spotify.imageUrl ? <img src={spotify.imageUrl} alt={spotify.album} /> : null}
+          <p role="status">
+            <strong>{spotify.title}</strong>
+            <br />
+            <span className="party-muted">{spotify.artists}</span>
+          </p>
+          <progress
+            aria-label={t("screen.musicTitle")}
+            max={spotify.durationMs}
+            value={spotify.progressMs}
+          />
+          {spotify.url ? (
+            <a className="party-caption" href={spotify.url} target="_blank" rel="noreferrer">
+              Spotify
+            </a>
+          ) : (
+            <span className="party-caption">Spotify</span>
+          )}
+        </div>
+      ) : null}
+      <p role="status" hidden={Boolean(spotify)}>
         <strong>{track?.title ?? t("screen.musicNone")}</strong>
         {track ? (
           <>

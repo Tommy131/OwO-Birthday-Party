@@ -19,8 +19,29 @@ export interface ScreenState {
   locale: SupportedLocale;
 }
 
+/** The song on the connected Spotify account, while one plays. */
+export interface NowPlaying {
+  title: string;
+  artists: string;
+  album: string;
+  imageUrl: string | null;
+  /** The track on Spotify, for attribution. */
+  url: string | null;
+  progressMs: number;
+  durationMs: number;
+  fetchedAtMs: number;
+}
+
+export interface SpotifyStatus {
+  /** The server has Spotify app credentials. */
+  configured: boolean;
+  connected: boolean;
+  problem: "forbidden" | null;
+}
+
 export interface ScreenSnapshot {
   state: ScreenState;
+  nowPlaying: NowPlaying | null;
   online: boolean;
   /** The screen is on and reading aloud, so phones keep quiet. */
   speaking: boolean;

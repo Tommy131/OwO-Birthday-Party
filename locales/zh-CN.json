@@ -1017,5 +1017,14 @@
   "screen.accountLabel": "大屏账号",
   "screen.accountNone": "不指定",
   "screen.accountNotFound": "找不到这个账号",
-  "access.screenReadOnly": "大屏账号只能观看"
+  "access.screenReadOnly": "大屏账号只能观看",
+  "nowPlaying.panelTitle": "大屏显示 Spotify",
+  "nowPlaying.panelHint": "连接后，大屏会显示这个账号正在播放的歌曲。只读取播放状态，不控制播放。",
+  "nowPlaying.unconfigured": "服务器还没有配置 Spotify 应用凭据。",
+  "nowPlaying.notConnected": "尚未连接",
+  "nowPlaying.connected": "已连接",
+  "nowPlaying.forbidden": "Spotify 拒绝读取：请检查开发者后台的用户名单和账号订阅。",
+  "nowPlaying.failed": "连接失败，请重试。",
+  "nowPlaying.connect": "连接 Spotify",
+  "nowPlaying.disconnect": "断开连接"
 }
