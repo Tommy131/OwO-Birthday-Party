@@ -20,7 +20,7 @@ const presetsFile = z.object({
         id: z.string(),
         minPlayers: z.number().int().min(4),
         maxPlayers: z.number().int().max(30),
-        roles: z.record(
+        roles: z.partialRecord(
           z.enum(["werewolf", "seer", "witch", "guard", "hunter", "villager"]),
           z.number().int().min(0)
         ),
