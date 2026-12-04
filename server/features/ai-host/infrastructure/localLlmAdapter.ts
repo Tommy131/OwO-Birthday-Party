@@ -18,6 +18,7 @@ export type LlmChat = (request: {
 }) => Promise<string>;
 
 const MAX_NARRATION_LENGTH = 400;
+const MAX_CHEER_LENGTH = 160;
 const MAX_TRANSLATION_LENGTH = 600;
 
 const LOCALE_NAMES: Record<SupportedLocale, string> = {
@@ -110,15 +111,29 @@ export class LocalLlmAdapter implements LocalAnalystPort {
       return fallback;
     }
 
+    // A finished match already has its facts in the template. A small model has swapped the
+    // winning side before, so it only adds a cheer and is never told who won or who is out.
+    const finished = snapshot.phase === "game_over";
+    const language = LOCALE_NAMES[snapshot.locale];
+
     try {
       const output = stripThinking(
         await this.chat({
           system: [
             "You are the lively AI referee and friend at a birthday party game night.",
-            `Write ONLY in ${LOCALE_NAMES[snapshot.locale]}, in at most 2 short sentences.`,
-            "Recap the game state you are given. Do not invent facts, names or roles that are not in it.",
+            ...(finished
+              ? [
+                  `A party game has just ended. Write ONLY in ${language}: one short, cheerful sentence thanking everyone for playing.`,
+                  "The result is announced separately: never mention winners, losers, teams, roles, players or numbers.",
+                ]
+              : [
+                  `Write ONLY in ${language}, in at most 2 short sentences.`,
+                  "Recap the game state you are given. Do not invent facts, names or roles that are not in it.",
+                ]),
           ].join(" "),
-          user: `Game state (JSON): ${JSON.stringify(snapshot)}`,
+          user: finished
+            ? `Game: ${snapshot.gameType}`
+            : `Game state (JSON): ${JSON.stringify(snapshot)}`,
           json: false,
           timeoutMs: this.config.localLlmTimeoutMs,
         })
@@ -126,11 +141,12 @@ export class LocalLlmAdapter implements LocalAnalystPort {
       if (!output) {
         return fallback;
       }
-      return {
-        text: output.slice(0, MAX_NARRATION_LENGTH),
-        source: "local-llm",
-        locale: snapshot.locale,
-      };
+      const text = finished
+        ? [fallback.text, output.slice(0, MAX_CHEER_LENGTH)].join(
+            snapshot.locale === "zh-CN" ? "" : " "
+          )
+        : output.slice(0, MAX_NARRATION_LENGTH);
+      return { text, source: "local-llm", locale: snapshot.locale };
     } catch (error) {
       this.logger.warn("Local LLM narration failed; falling back to template", {
         reason: error instanceof Error ? error.message : String(error),

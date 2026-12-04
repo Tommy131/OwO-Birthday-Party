@@ -56,6 +56,30 @@ describe("FR-6 / NFR-2 Local Compute AI Adapters (CosyVoice & local LLM)", () =>
     expect(res.text).toBe("夜深了，狼人请悄悄睁眼！");
   });
 
+  it("states a finished match's result itself and asks the model only for a cheer", async () => {
+    const cfg = loadConfig({ localLlmEnabled: true }, logger, {});
+    const finished: GameProgressSnapshot = {
+      ...snapshot,
+      phase: "game_over",
+      roundNumber: 3,
+      aliveCount: 4,
+      eliminatedNames: ["Anna", "Ben"],
+      winner: "good",
+    };
+    const adapter = new LocalLlmAdapter(cfg, logger, async ({ system, user }) => {
+      expect(`${system} ${user}`).not.toMatch(/good|Anna|Ben/);
+      return "谢谢大家，玩得真开心！";
+    });
+    const res = await adapter.narrateProgress(finished);
+    expect(res.source).toBe("local-llm");
+    expect(res.text).toContain("好人阵营获胜！");
+    expect(res.text).toContain("Anna, Ben");
+    expect(res.text.endsWith("大家辛苦了！谢谢大家，玩得真开心！")).toBe(true);
+
+    const silent = new LocalLlmAdapter(cfg, logger, async () => "");
+    expect((await silent.narrateProgress(finished)).source).toBe("template-fallback");
+  });
+
   it("keeps only validated translations and quotes the guest wish as data", async () => {
     const cfg = loadConfig({ localLlmEnabled: true }, logger, {});
     const adapter = new LocalLlmAdapter(cfg, logger, async ({ user, json }) => {

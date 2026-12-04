@@ -14,6 +14,7 @@ ChatGPT CLI 实际只剩两个用途：对局结束后的趣味战报，以及�
 1. 新增 `LocalLlmAdapter`，通过宿主机上 owo-ai-studio 网关的 OpenAI 兼容 `POST /v1/chat/completions` 调用模型（`enable_thinking:false`；翻译用 `response_format: json_object`），删除 `ChatGptCliAdapter` 与 `CHATGPT_CLI_*` 配置。不自建推理服务，也不直连 llama.cpp。
 2. 模型由网关管理：`LOCAL_LLM_MODEL`（默认 `qwen3.5-9b`）必须与网关里已加载的模型一致。模型只做战报与翻译，不参与任何规则裁决。
 3. 保持原有保护：超时、报错、未启用时战报退回确定性四语模板，祝福只显示原文并标注"未翻译"；宾客祝福以 JSON 字符串传入，回复必须通过 schema 校验。
+4. （2026-12-04 补充）赛后战报的事实部分（胜方、人数、出局名单）固定由四语模板生成：实测小模型会把胜方说反。模型只追加一句气氛话，提示词里不再给它胜负和玩家姓名。
 4. 跨机器部署：网关默认只监听 `127.0.0.1`，需绑定内网 / VPN 地址并启用其 API 密钥认证，密钥放 `LOCAL_LLM_API_KEY`（Bearer）；不得无鉴权暴露到公网。
 5. 大厅状态改为"本机语言模型"，仅在已启用且带密钥访问 `/v1/models` 成功时显示就绪，且不向前端暴露网关地址。
 
