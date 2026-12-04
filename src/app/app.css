@@ -4707,6 +4707,7 @@ body {
 
 .screen-music__spotify {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   align-items: center;
 }
@@ -4743,4 +4744,31 @@ body {
 }
 .tv-presentation__photo .screen-music__spotify img {
   width: clamp(200px, 22vw, 440px);
+}
+.screen-lyrics {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.screen-lyrics ol {
+  margin: 0 0 0.25rem;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+}
+.screen-lyrics li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.screen-lyrics__now {
+  color: var(--color-text-primary);
+  font-size: 1.2em;
+  font-weight: 700;
+}
+/* The side column has room for the line before, the line sung and the one after. */
+.tv-presentation__side .screen-lyrics li:not(.screen-lyrics__now, :has(+ .screen-lyrics__now), .screen-lyrics__now + li) {
+  display: none;
+}
+.tv-presentation__side .screen-lyrics ol:not(:has(.screen-lyrics__now)) li:nth-child(-n + 3) {
+  display: list-item;
 }

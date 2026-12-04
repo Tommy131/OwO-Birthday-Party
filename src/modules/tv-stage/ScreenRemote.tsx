@@ -66,6 +66,11 @@ export function ScreenRemote({ locale, screen, danmu, onRemoveDanmu }: ScreenRem
         </button>
       </div>
 
+      <h3 className="party-label">{t("screen.musicTitle")}</h3>
+      <div className="party-row">
+        {chip(t("nowPlaying.lyrics"), state.lyrics, { lyrics: !state.lyrics })}
+      </div>
+
       <h3 className="party-label">{t("screen.narration")}</h3>
       <div className="party-row">
         {chip(t("screen.narrationToggle"), state.narration, { narration: !state.narration })}

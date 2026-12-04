@@ -9,6 +9,7 @@ const replySchema = z.object({
   progress_ms: z.number().nullable(),
   item: z
     .object({
+      id: z.string().nullish(),
       name: z.string(),
       duration_ms: z.number(),
       artists: z.array(z.object({ name: z.string() })),
@@ -23,7 +24,11 @@ export function parseNowPlaying(raw: unknown, nowMs: number): NowPlaying | null 
   const parsed = replySchema.safeParse(raw);
   if (!parsed.success || !parsed.data.item) return null;
   const { item, progress_ms: progress, is_playing: playing } = parsed.data;
+  const firstArtist = item.artists[0]?.name ?? "";
   return {
+    // Local files have no Spotify id.
+    trackId: item.id ?? `${item.name}|${firstArtist}|${item.duration_ms}`,
+    firstArtist,
     title: item.name,
     artists: item.artists.map((artist) => artist.name).join(", "),
     album: item.album.name,

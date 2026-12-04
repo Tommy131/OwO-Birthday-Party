@@ -7,6 +7,14 @@ test.use({
   partyOptions: {
     config: { spotifyClientId: "id", spotifyClientSecret: "secret" },
     deps: {
+      lyricsPort: {
+        find: async () => ({
+          duration: 200,
+          instrumental: false,
+          plainLyrics: null,
+          syncedLyrics: "[00:10.00]first line\n[01:00.00]the line being sung\n[01:30.00]next line",
+        }),
+      },
       spotifyPort: {
         authorizeUrl: (state: string) => `https://accounts.spotify.test/?state=${state}`,
         exchangeCode: async () => ({ access_token: "a", expires_in: 3600, refresh_token: "r" }),
@@ -107,6 +115,7 @@ test("the screen account shows the party, the host steers it and phones go quiet
   await expect(tv.getByText("3:20", { exact: true })).toBeVisible({ timeout: 12_000 });
   await expect(tv.getByText("1:05", { exact: true })).toBeVisible();
   await expect(tv.getByText("Paused")).toBeVisible();
+  await expect(tv.locator(".screen-lyrics__now")).toHaveText("the line being sung");
   await tv.screenshot({ path: testInfo.outputPath("screen-spotify.png") });
   expect(await seriousViolations(tv)).toEqual([]);
 

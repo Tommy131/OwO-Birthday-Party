@@ -1028,5 +1028,8 @@
   "nowPlaying.connect": "连接 Spotify",
   "nowPlaying.disconnect": "断开连接",
   "nowPlaying.playing": "播放中",
-  "nowPlaying.paused": "已暂停"
+  "nowPlaying.paused": "已暂停",
+  "nowPlaying.lyrics": "歌词",
+  "nowPlaying.noLyrics": "这首歌没有找到歌词",
+  "nowPlaying.lyricsFrom": "歌词来自 LRCLIB"
 }

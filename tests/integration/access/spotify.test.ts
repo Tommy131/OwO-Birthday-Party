@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parseSyncedLyrics } from "../../../server/features/spotify/domain/lyrics.js";
 import { parseNowPlaying } from "../../../server/features/spotify/domain/nowPlaying.js";
 import {
   SpotifyError,
@@ -21,6 +22,7 @@ const reply = {
 describe("Spotify now playing", () => {
   let party: TestParty;
   const exchanged: string[] = [];
+  const asked: string[] = [];
 
   const port: SpotifyPort = {
     authorizeUrl: (state) => `https://accounts.spotify.test/authorize?state=${state}`,
@@ -38,7 +40,20 @@ describe("Spotify now playing", () => {
     party = await createTestParty({
       guests: 2,
       config: { spotifyClientId: "id", spotifyClientSecret: "secret" },
-      deps: { spotifyPort: port },
+      deps: {
+        spotifyPort: port,
+        lyricsPort: {
+          async find(query) {
+            asked.push(`${query.title}|${query.artist}`);
+            return {
+              duration: 200,
+              instrumental: false,
+              plainLyrics: null,
+              syncedLyrics: "[00:01.00]line one\n[00:05.50]line two",
+            };
+          },
+        },
+      },
     });
   });
 
@@ -75,6 +90,22 @@ describe("Spotify now playing", () => {
 
     await party.call(party.host, "DELETE", "/api/spotify");
     expect((await party.call(party.host, "GET", "/api/spotify")).json().data.connected).toBe(false);
+  });
+
+  it("gives the screen the lyrics of the song it shows, and nobody else", async () => {
+    expect((await party.call(party.guests[0]!, "GET", "/api/spotify/lyrics")).statusCode).toBe(403);
+    // Nothing is playing yet, so nothing is looked up.
+    const idle = await party.call(party.host, "GET", "/api/spotify/lyrics");
+    expect(idle.json().data).toMatchObject({ lines: [] });
+    expect(asked).toHaveLength(0);
+  });
+
+  it("reads timed lines in order and drops header tags", () => {
+    expect(parseSyncedLyrics("[ar:someone]\n[00:05.5]b\n[00:01.00][01:00.00]a")).toEqual([
+      { atMs: 1000, text: "a" },
+      { atMs: 5500, text: "b" },
+      { atMs: 60000, text: "a" },
+    ]);
   });
 
   it("shows a track whether it plays or rests, and nothing else", () => {

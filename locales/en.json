@@ -1028,5 +1028,8 @@
   "nowPlaying.connect": "Connect Spotify",
   "nowPlaying.disconnect": "Disconnect",
   "nowPlaying.playing": "Playing",
-  "nowPlaying.paused": "Paused"
+  "nowPlaying.paused": "Paused",
+  "nowPlaying.lyrics": "Lyrics",
+  "nowPlaying.noLyrics": "No lyrics found for this song",
+  "nowPlaying.lyricsFrom": "Lyrics from LRCLIB"
 }

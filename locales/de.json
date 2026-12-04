@@ -1028,5 +1028,8 @@
   "nowPlaying.connect": "Spotify verbinden",
   "nowPlaying.disconnect": "Trennen",
   "nowPlaying.playing": "Läuft",
-  "nowPlaying.paused": "Pausiert"
+  "nowPlaying.paused": "Pausiert",
+  "nowPlaying.lyrics": "Songtext",
+  "nowPlaying.noLyrics": "Kein Songtext gefunden",
+  "nowPlaying.lyricsFrom": "Songtext von LRCLIB"
 }

@@ -24,6 +24,8 @@ import { injectShareHead, previewLocale, renderShareHead } from "./features/invi
 import type { EnvFactory } from "./features/party-games/application/partyGameService.js";
 import { ScreenService } from "./features/screen/application/screenService.js";
 import { registerScreenRoutes } from "./features/screen/interface/httpRoutes.js";
+import { LyricsService } from "./features/spotify/application/lyricsService.js";
+import { LrclibClient, type LyricsPort } from "./features/spotify/infrastructure/lrclibClient.js";
 import { SpotifyService } from "./features/spotify/application/spotifyService.js";
 import { SpotifyClient, type SpotifyPort } from "./features/spotify/infrastructure/spotifyClient.js";
 import { SpotifyLinkStore } from "./features/spotify/infrastructure/spotifyLinkStore.js";
@@ -73,6 +75,7 @@ export interface AppDependencies {
   geocodingPort?: GeocodingPort | undefined;
   ttsPort?: LocalTtsPort | undefined;
   spotifyPort?: SpotifyPort | undefined;
+  lyricsPort?: LyricsPort | undefined;
   analystPort?: LocalAnalystPort | undefined;
   staticDir?: string | undefined;
   /** Clock and dice of the games; tests use it to skip waiting. */
@@ -280,7 +283,13 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     redirectUri: `${config.appBaseUrl}/api/spotify/callback`,
     logger,
   });
-  registerSpotifyRoutes(fastify, spotifyService, authMiddleware);
+  registerSpotifyRoutes(
+    fastify,
+    spotifyService,
+    new LyricsService(deps.lyricsPort ?? new LrclibClient(), logger),
+    accessService,
+    authMiddleware
+  );
   const screenService = new ScreenService(settingsStore, authStore, realtimeHub, Date.now, () =>
     spotifyService.nowPlaying()
   );

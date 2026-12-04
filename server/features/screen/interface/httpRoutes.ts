@@ -13,6 +13,7 @@ const patchSchema = z
     danmuSpeed: z.enum(DANMU_SPEEDS),
     slideshow: z.boolean(),
     narration: z.boolean(),
+    lyrics: z.boolean(),
     locale: z.enum(["de", "en", "zh-CN", "id"]),
     nextSlide: z.boolean(),
   })

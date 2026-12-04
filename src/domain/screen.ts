@@ -15,14 +15,19 @@ export interface ScreenState {
   /** Counts the host's "next photo" presses. */
   slideSeq: number;
   narration: boolean;
+  /** Show lyrics under the song. */
+  lyrics: boolean;
   /** Language of the screen's texts and announcements. */
   locale: SupportedLocale;
 }
 
 /** The song on the connected Spotify account, playing or paused. */
 export interface NowPlaying {
+  /** Changes with the song. */
+  trackId: string;
   title: string;
   artists: string;
+  firstArtist: string;
   album: string;
   imageUrl: string | null;
   /** The track on Spotify, for attribution. */
@@ -31,6 +36,18 @@ export interface NowPlaying {
   durationMs: number;
   playing: boolean;
   fetchedAtMs: number;
+}
+
+export interface LyricLine {
+  /** When the line is sung; `null` for lyrics without timing. */
+  atMs: number | null;
+  text: string;
+}
+
+export interface TrackLyrics {
+  trackId: string;
+  synced: boolean;
+  lines: LyricLine[];
 }
 
 export interface SpotifyStatus {
@@ -55,5 +72,6 @@ export const DEFAULT_SCREEN_STATE: ScreenState = {
   slideshow: true,
   slideSeq: 0,
   narration: true,
+  lyrics: true,
   locale: "en",
 };

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { NowPlaying } from "@domain/screen";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { LyricsView } from "./LyricsView";
 
 const TICK_MS = 500;
 
@@ -39,9 +40,11 @@ export function useTrackPosition(track: NowPlaying): number {
 export function SpotifyNowPlaying({
   locale,
   track,
+  lyrics,
 }: {
   locale: SupportedLocale;
   track: NowPlaying;
+  lyrics: boolean;
 }) {
   const t = (key: string) => defaultLocalizer.t(locale, key);
   const position = useTrackPosition(track);
@@ -72,6 +75,7 @@ export function SpotifyNowPlaying({
           <span className="party-caption">Spotify</span>
         )}
       </div>
+      {lyrics ? <LyricsView locale={locale} track={track} position={position} /> : null}
     </div>
   );
 }

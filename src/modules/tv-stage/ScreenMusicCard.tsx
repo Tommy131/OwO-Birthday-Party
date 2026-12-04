@@ -23,7 +23,13 @@ export function ScreenMusicCard({
   return (
     <section className="party-card screen-music">
       <h2 className="party-h2">{t("screen.musicTitle")}</h2>
-      {spotify ? <SpotifyNowPlaying locale={locale} track={spotify} /> : null}
+      {spotify ? (
+        <SpotifyNowPlaying
+          locale={locale}
+          track={spotify}
+          lyrics={player.screen?.state.lyrics ?? false}
+        />
+      ) : null}
       <p role="status" hidden={Boolean(spotify)}>
         <strong>{track?.title ?? t("screen.musicNone")}</strong>
         {track ? (
