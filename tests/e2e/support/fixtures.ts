@@ -22,12 +22,20 @@ export interface App {
   errors: string[];
 }
 
-export const test = base.extend<{ app: App }>({
-  app: async ({ browser, viewport, isMobile, hasTouch, userAgent }, use) => {
+/** Extra server settings and stand-ins for one spec file (`test.use({ partyOptions })`). */
+export type PartyOptions = Pick<NonNullable<Parameters<typeof createTestParty>[0]>, "config" | "deps">;
+
+export const test = base.extend<{ app: App; partyOptions: PartyOptions }>({
+  partyOptions: [{}, { option: true }],
+  app: async ({ browser, viewport, isMobile, hasTouch, userAgent, partyOptions }, use) => {
     const party = await createTestParty({
       guests: 6,
+      ...(partyOptions.config ? { config: partyOptions.config } : {}),
       // Speakers normally wait ten seconds before ending a turn; the tests should not.
-      deps: { gameEnv: () => ({ rng: Math.random, now: Date.now(), minSpeechMs: 0 }) },
+      deps: {
+        gameEnv: () => ({ rng: Math.random, now: Date.now(), minSpeechMs: 0 }),
+        ...partyOptions.deps,
+      },
     });
     const baseUrl = await party.built.fastify.listen({ port: 0, host: "127.0.0.1" });
     await party.call(party.host, "POST", "/api/setup/complete", {

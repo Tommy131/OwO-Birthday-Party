@@ -1,0 +1,77 @@
+/** The song on the host's Spotify: cover, whether it plays or rests, and how far it is. */
+import { useEffect, useState } from "react";
+import type { NowPlaying } from "@domain/screen";
+import type { SupportedLocale } from "@domain/types";
+import { defaultLocalizer } from "@core/i18n/localizer";
+
+const TICK_MS = 500;
+
+export function formatTrackTime(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/**
+ * The server asks Spotify every few seconds; in between the bar keeps moving on this device's
+ * clock, counted from when the answer arrived (the two clocks need not agree).
+ */
+export function useTrackPosition(track: NowPlaying): number {
+  const [position, setPosition] = useState(track.progressMs);
+
+  useEffect(() => {
+    const arrivedAt = Date.now();
+    const update = () =>
+      setPosition(
+        Math.min(
+          track.durationMs,
+          track.progressMs + (track.playing ? Date.now() - arrivedAt : 0)
+        )
+      );
+    update();
+    if (!track.playing) return;
+    const timer = window.setInterval(update, TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [track]);
+
+  return position;
+}
+
+export function SpotifyNowPlaying({
+  locale,
+  track,
+}: {
+  locale: SupportedLocale;
+  track: NowPlaying;
+}) {
+  const t = (key: string) => defaultLocalizer.t(locale, key);
+  const position = useTrackPosition(track);
+
+  return (
+    <div className="screen-music__spotify">
+      {track.imageUrl ? <img src={track.imageUrl} alt={track.album} /> : null}
+      <div className="screen-music__info">
+        <p role="status">
+          <strong>{track.title}</strong>
+          <br />
+          <span className="party-muted">{track.artists}</span>
+        </p>
+        <span className={`party-badge ${track.playing ? "party-badge--playing" : ""}`}>
+          <span aria-hidden="true">{track.playing ? "▶ " : "⏸ "}</span>
+          {t(track.playing ? "nowPlaying.playing" : "nowPlaying.paused")}
+        </span>
+        <progress aria-label={t("screen.musicTitle")} max={track.durationMs} value={position} />
+        <p className="screen-music__times party-mono">
+          <span>{formatTrackTime(position)}</span>
+          <span>{formatTrackTime(track.durationMs)}</span>
+        </p>
+        {track.url ? (
+          <a className="party-caption" href={track.url} target="_blank" rel="noreferrer">
+            Spotify
+          </a>
+        ) : (
+          <span className="party-caption">Spotify</span>
+        )}
+      </div>
+    </div>
+  );
+}

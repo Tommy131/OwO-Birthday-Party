@@ -19,7 +19,7 @@ export interface ScreenState {
   locale: SupportedLocale;
 }
 
-/** The song on the connected Spotify account, while one plays. */
+/** The song on the connected Spotify account, playing or paused. */
 export interface NowPlaying {
   title: string;
   artists: string;
@@ -29,6 +29,7 @@ export interface NowPlaying {
   url: string | null;
   progressMs: number;
   durationMs: number;
+  playing: boolean;
   fetchedAtMs: number;
 }
 

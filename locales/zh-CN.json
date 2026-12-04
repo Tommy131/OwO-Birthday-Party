@@ -1026,5 +1026,7 @@
   "nowPlaying.forbidden": "Spotify 拒绝读取：请检查开发者后台的用户名单和账号订阅。",
   "nowPlaying.failed": "连接失败，请重试。",
   "nowPlaying.connect": "连接 Spotify",
-  "nowPlaying.disconnect": "断开连接"
+  "nowPlaying.disconnect": "断开连接",
+  "nowPlaying.playing": "播放中",
+  "nowPlaying.paused": "已暂停"
 }

@@ -1026,5 +1026,7 @@
   "nowPlaying.forbidden": "Spotify menolak: periksa daftar pengguna di dasbor pengembang dan langganan akun.",
   "nowPlaying.failed": "Gagal terhubung, coba lagi.",
   "nowPlaying.connect": "Hubungkan Spotify",
-  "nowPlaying.disconnect": "Putuskan"
+  "nowPlaying.disconnect": "Putuskan",
+  "nowPlaying.playing": "Diputar",
+  "nowPlaying.paused": "Dijeda"
 }

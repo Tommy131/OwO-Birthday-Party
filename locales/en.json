@@ -1026,5 +1026,7 @@
   "nowPlaying.forbidden": "Spotify refused: check the user list in the developer dashboard and the account's subscription.",
   "nowPlaying.failed": "Connecting failed, please try again.",
   "nowPlaying.connect": "Connect Spotify",
-  "nowPlaying.disconnect": "Disconnect"
+  "nowPlaying.disconnect": "Disconnect",
+  "nowPlaying.playing": "Playing",
+  "nowPlaying.paused": "Paused"
 }

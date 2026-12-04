@@ -2,6 +2,30 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, makePng, openModule, test } from "./support/fixtures.js";
 
+// A stand-in Spotify account with one paused song.
+test.use({
+  partyOptions: {
+    config: { spotifyClientId: "id", spotifyClientSecret: "secret" },
+    deps: {
+      spotifyPort: {
+        authorizeUrl: (state: string) => `https://accounts.spotify.test/?state=${state}`,
+        exchangeCode: async () => ({ access_token: "a", expires_in: 3600, refresh_token: "r" }),
+        refresh: async () => ({ access_token: "a", expires_in: 3600 }),
+        currentlyPlaying: async () => ({
+          is_playing: false,
+          progress_ms: 65_000,
+          item: {
+            name: "Birthday Song",
+            duration_ms: 200_000,
+            artists: [{ name: "The Candles" }],
+            album: { name: "Cake", images: [] },
+          },
+        }),
+      },
+    },
+  },
+});
+
 async function seriousViolations(page: Page): Promise<string[]> {
   await page.waitForTimeout(600);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -19,6 +43,9 @@ test("the screen account shows the party, the host steers it and phones go quiet
   const { party } = app;
   const code = await party.openRoom(party.guests.slice(0, 4));
   const tvUser = party.addUser("Living room TV");
+  const connect = await party.call(party.host, "GET", "/api/spotify/connect");
+  const spotifyState = new URL(String(connect.headers.location)).searchParams.get("state")!;
+  await party.call(party.host, "GET", `/api/spotify/callback?state=${spotifyState}&code=c`);
   await party.call(party.host, "PUT", "/api/screen/account", { userId: tvUser.userId });
   await party.call(party.host, "POST", `/api/rooms/${code}/photos`, {
     imageBase64: `data:image/png;base64,${makePng(640, 480).toString("base64")}`,
@@ -77,6 +104,10 @@ test("the screen account shows the party, the host steers it and phones go quiet
   await expect(tv.getByRole("heading", { name: "Now playing" })).toBeVisible();
   await tv.screenshot({ path: testInfo.outputPath("screen-music.png") });
   await host.screenshot({ path: testInfo.outputPath("host-remote.png"), fullPage: true });
+  await expect(tv.getByText("3:20", { exact: true })).toBeVisible({ timeout: 12_000 });
+  await expect(tv.getByText("1:05", { exact: true })).toBeVisible();
+  await expect(tv.getByText("Paused")).toBeVisible();
+  await tv.screenshot({ path: testInfo.outputPath("screen-spotify.png") });
   expect(await seriousViolations(tv)).toEqual([]);
 
   // Without the television the phone speaks again, also with its menu closed.

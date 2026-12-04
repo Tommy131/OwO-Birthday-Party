@@ -77,14 +77,16 @@ describe("Spotify now playing", () => {
     expect((await party.call(party.host, "GET", "/api/spotify")).json().data.connected).toBe(false);
   });
 
-  it("shows only a track that is playing right now", () => {
+  it("shows a track whether it plays or rests, and nothing else", () => {
     expect(parseNowPlaying(reply, 5)).toMatchObject({
       title: "Happy",
       artists: "A, B",
       imageUrl: "https://i.scdn.co/image/x",
       fetchedAtMs: 5,
+      durationMs: 200000,
+      playing: true,
     });
-    expect(parseNowPlaying({ ...reply, is_playing: false }, 5)).toBeNull();
+    expect(parseNowPlaying({ ...reply, is_playing: false }, 5)).toMatchObject({ playing: false });
     expect(parseNowPlaying({ ...reply, item: null }, 5)).toBeNull();
     expect(parseNowPlaying(null, 5)).toBeNull();
   });

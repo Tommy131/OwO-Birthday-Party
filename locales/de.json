@@ -1026,5 +1026,7 @@
   "nowPlaying.forbidden": "Spotify hat abgelehnt: Nutzerliste im Entwickler-Dashboard und Abo prüfen.",
   "nowPlaying.failed": "Verbindung fehlgeschlagen, bitte erneut versuchen.",
   "nowPlaying.connect": "Spotify verbinden",
-  "nowPlaying.disconnect": "Trennen"
+  "nowPlaying.disconnect": "Trennen",
+  "nowPlaying.playing": "Läuft",
+  "nowPlaying.paused": "Pausiert"
 }

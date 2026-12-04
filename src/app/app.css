@@ -4706,22 +4706,41 @@ body {
 }
 
 .screen-music__spotify {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.5rem 1rem;
+  display: flex;
+  gap: 1rem;
   align-items: center;
 }
 .screen-music__spotify img {
-  grid-row: span 3;
+  flex: none;
   width: clamp(96px, 9vw, 180px);
   height: auto;
   border-radius: 4px;
 }
-.screen-music__spotify progress {
+.screen-music__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+  min-width: 0;
+}
+.screen-music__info p {
+  margin: 0;
+}
+.screen-music__info progress {
   width: 100%;
   accent-color: var(--color-primary);
 }
+.screen-music__times {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
 /* In music mode the song takes the large side of the screen. */
+.tv-presentation__photo .screen-music {
+  width: min(1100px, 100%);
+  font-size: 1.25em;
+}
 .tv-presentation__photo .screen-music__spotify img {
-  width: clamp(200px, 26vw, 520px);
+  width: clamp(200px, 22vw, 440px);
 }

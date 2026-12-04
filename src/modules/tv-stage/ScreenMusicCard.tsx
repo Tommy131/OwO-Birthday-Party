@@ -3,6 +3,7 @@ import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import type { SharedPlayer } from "@modules/music-player/useSharedPlayer";
+import { SpotifyNowPlaying } from "./SpotifyNowPlaying";
 
 export function ScreenMusicCard({
   locale,
@@ -22,28 +23,7 @@ export function ScreenMusicCard({
   return (
     <section className="party-card screen-music">
       <h2 className="party-h2">{t("screen.musicTitle")}</h2>
-      {spotify ? (
-        <div className="screen-music__spotify">
-          {spotify.imageUrl ? <img src={spotify.imageUrl} alt={spotify.album} /> : null}
-          <p role="status">
-            <strong>{spotify.title}</strong>
-            <br />
-            <span className="party-muted">{spotify.artists}</span>
-          </p>
-          <progress
-            aria-label={t("screen.musicTitle")}
-            max={spotify.durationMs}
-            value={spotify.progressMs}
-          />
-          {spotify.url ? (
-            <a className="party-caption" href={spotify.url} target="_blank" rel="noreferrer">
-              Spotify
-            </a>
-          ) : (
-            <span className="party-caption">Spotify</span>
-          )}
-        </div>
-      ) : null}
+      {spotify ? <SpotifyNowPlaying locale={locale} track={spotify} /> : null}
       <p role="status" hidden={Boolean(spotify)}>
         <strong>{track?.title ?? t("screen.musicNone")}</strong>
         {track ? (

@@ -18,11 +18,11 @@ const replySchema = z.object({
     .nullable(),
 });
 
-/** `null` for anything that is not a track playing right now (paused, advert, episode). */
+/** `null` for anything that is not a track (nothing selected, advert, episode). */
 export function parseNowPlaying(raw: unknown, nowMs: number): NowPlaying | null {
   const parsed = replySchema.safeParse(raw);
-  if (!parsed.success || !parsed.data.is_playing || !parsed.data.item) return null;
-  const { item, progress_ms: progress } = parsed.data;
+  if (!parsed.success || !parsed.data.item) return null;
+  const { item, progress_ms: progress, is_playing: playing } = parsed.data;
   return {
     title: item.name,
     artists: item.artists.map((artist) => artist.name).join(", "),
@@ -32,6 +32,7 @@ export function parseNowPlaying(raw: unknown, nowMs: number): NowPlaying | null 
     url: item.external_urls?.spotify ?? null,
     progressMs: progress ?? 0,
     durationMs: item.duration_ms,
+    playing,
     fetchedAtMs: nowMs,
   };
 }
