@@ -90,6 +90,13 @@ describe("Cached narration routes", () => {
     ).toBeGreaterThanOrEqual(403);
   });
 
+  it("lets only the host delete the clips", async () => {
+    await clips({ kind: "tutorial", game: "undercover", step: "goal", locale: "en" });
+    expect((await party.call(party.guests[0]!, "DELETE", "/api/voice/clips")).statusCode).toBe(403);
+    const res = await party.call(party.host, "DELETE", "/api/voice/clips");
+    expect(res.json().data).toEqual({ removed: 1 });
+  });
+
   it("lets only the host prepare the clips", async () => {
     expect((await party.call(party.guests[0]!, "POST", "/api/voice/prewarm", {})).statusCode).toBe(
       403

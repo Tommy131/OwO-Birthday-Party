@@ -3,6 +3,7 @@ import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { apiFetch, apiSend } from "@app/apiClient";
+import { ConfirmModal } from "@core/ui/ConfirmModal";
 
 interface PrewarmStatus {
   running: boolean;
@@ -17,6 +18,9 @@ const POLL_MS = 3000;
 export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
   const [status, setStatus] = useState<PrewarmStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [removed, setRemoved] = useState<number | null>(null);
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
 
@@ -35,8 +39,20 @@ export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
     return () => window.clearTimeout(timer);
   }, [status, refresh]);
 
+  const clear = async () => {
+    setClearing(true);
+    setError(null);
+    const res = await apiSend<{ removed: number }>("/api/voice/clips", "DELETE");
+    setClearing(false);
+    setConfirming(false);
+    if (!res.ok) return setError(errorText(locale, res.error));
+    setRemoved(res.data.removed);
+    await refresh();
+  };
+
   const start = async () => {
     setError(null);
+    setRemoved(null);
     const res = await apiSend<PrewarmStatus>("/api/voice/prewarm", "POST", {});
     if (res.ok) setStatus(res.data);
     else setError(errorText(locale, res.error));
@@ -67,7 +83,26 @@ export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
           >
             {t(status?.running ? "voice.preparing" : "voice.prepare")}
           </button>
+          <button type="button" className="party-btn" onClick={() => setConfirming(true)}>
+            {t("voice.clear")}
+          </button>
         </div>
+        {removed !== null ? (
+          <p className="party-banner party-banner--success" role="status">
+            {t("voice.cleared", { count: removed })}
+          </p>
+        ) : null}
+        <ConfirmModal
+          open={confirming}
+          tone="danger"
+          busy={clearing}
+          title={t("voice.clearTitle")}
+          description={t("voice.clearHint")}
+          confirmLabel={t("voice.clear")}
+          cancelLabel={t("voice.clearCancel")}
+          onConfirm={() => void clear()}
+          onCancel={() => setConfirming(false)}
+        />
       </section>
     </div>
   );

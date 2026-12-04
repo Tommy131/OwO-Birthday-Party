@@ -1031,5 +1031,10 @@
   "nowPlaying.paused": "Pausiert",
   "nowPlaying.lyrics": "Songtext",
   "nowPlaying.noLyrics": "Kein Songtext gefunden",
-  "nowPlaying.lyricsFrom": "Songtext von LRCLIB"
+  "nowPlaying.lyricsFrom": "Songtext von LRCLIB",
+  "voice.clear": "Alle Aufnahmen löschen",
+  "voice.clearTitle": "Alle Aufnahmen löschen?",
+  "voice.clearHint": "Alle Aufnahmen auf dem Server werden gelöscht und eine laufende Erzeugung wird abgebrochen. Danach erneut „Aufnahmen erzeugen“ drücken.",
+  "voice.clearCancel": "Abbrechen",
+  "voice.cleared": "{{count}} Aufnahmen gelöscht"
 }

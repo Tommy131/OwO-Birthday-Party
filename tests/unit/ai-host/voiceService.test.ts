@@ -66,6 +66,18 @@ describe("Cached narration", () => {
     expect(spoken).toEqual(["第二轮"]);
   });
 
+  it("clears everything and names new clips differently, so cached copies are not replayed", async () => {
+    const { service, spoken, store } = setup();
+    const [before] = await service.segments(["hello"], "en");
+    expect(service.clear()).toBe(1);
+    expect(store.find(path.basename(before!.url!, ".wav"))).toBeNull();
+
+    const [after] = await service.segments(["hello"], "en");
+    expect(after?.url).not.toBe(before?.url);
+    expect(spoken).toEqual(["hello", "hello"]);
+    expect(service.status()).toMatchObject({ running: false, total: 0 });
+  });
+
   it("returns the text without a clip when there is no voice or synthesis fails", async () => {
     const without = setup();
     expect(await without.service.segments(["Selamat"], "id")).toEqual([

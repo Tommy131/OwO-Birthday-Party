@@ -1031,5 +1031,10 @@
   "nowPlaying.paused": "已暂停",
   "nowPlaying.lyrics": "歌词",
   "nowPlaying.noLyrics": "这首歌没有找到歌词",
-  "nowPlaying.lyricsFrom": "歌词来自 LRCLIB"
+  "nowPlaying.lyricsFrom": "歌词来自 LRCLIB",
+  "voice.clear": "清除全部语音",
+  "voice.clearTitle": "清除全部语音？",
+  "voice.clearHint": "会删除服务器上已生成的所有配音，正在进行的生成也会停止。之后需要重新点“生成配音”。",
+  "voice.clearCancel": "取消",
+  "voice.cleared": "已清除 {{count}} 条语音"
 }

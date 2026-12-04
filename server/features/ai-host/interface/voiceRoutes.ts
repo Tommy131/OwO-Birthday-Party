@@ -98,6 +98,10 @@ export function registerVoiceRoutes(
     );
   });
 
+  app.delete("/api/voice/clips", { preHandler: auth.requireHost }, async (_request, reply) =>
+    reply.send({ ok: true, data: { removed: voice.clear() } })
+  );
+
   app.get("/api/voice/prewarm", { preHandler: auth.requireHost }, async (_request, reply) =>
     reply.send({ ok: true, data: voice.status() })
   );

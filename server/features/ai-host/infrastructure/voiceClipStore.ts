@@ -12,6 +12,31 @@ export function clipId(voice: string, locale: string, text: string): string {
 export class VoiceClipStore {
   constructor(private readonly dir: string) {}
 
+  /**
+   * Changes whenever everything is cleared. It is part of every clip's name, so phones and the
+   * television, which keep clips for a long time, cannot replay the ones that were thrown away.
+   */
+  epoch(): string {
+    try {
+      return fs.readFileSync(path.join(this.dir, "epoch"), "utf8").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  /** Deletes every clip and returns how many there were. */
+  clear(): number {
+    fs.mkdirSync(this.dir, { recursive: true });
+    let removed = 0;
+    for (const name of fs.readdirSync(this.dir)) {
+      if (!name.endsWith(".wav") && !name.endsWith(".part")) continue;
+      fs.rmSync(path.join(this.dir, name), { force: true });
+      if (name.endsWith(".wav")) removed += 1;
+    }
+    fs.writeFileSync(path.join(this.dir, "epoch"), randomUUID());
+    return removed;
+  }
+
   private file(id: string): string {
     return path.join(this.dir, `${id}.wav`);
   }

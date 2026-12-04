@@ -1031,5 +1031,10 @@
   "nowPlaying.paused": "Dijeda",
   "nowPlaying.lyrics": "Lirik",
   "nowPlaying.noLyrics": "Lirik lagu ini tidak ditemukan",
-  "nowPlaying.lyricsFrom": "Lirik dari LRCLIB"
+  "nowPlaying.lyricsFrom": "Lirik dari LRCLIB",
+  "voice.clear": "Hapus semua rekaman",
+  "voice.clearTitle": "Hapus semua rekaman?",
+  "voice.clearHint": "Semua rekaman di server dihapus dan pembuatan yang sedang berjalan dihentikan. Setelah itu tekan “Buat rekaman” lagi.",
+  "voice.clearCancel": "Batal",
+  "voice.cleared": "{{count}} rekaman dihapus"
 }

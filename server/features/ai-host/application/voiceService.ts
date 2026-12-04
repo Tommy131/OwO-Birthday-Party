@@ -55,6 +55,8 @@ interface Job {
   text: string;
   locale: SupportedLocale;
   urgent: boolean;
+  /** The store's epoch when the job was asked for. */
+  epoch: string;
   settle: Array<(ok: boolean) => void>;
 }
 
@@ -118,12 +120,14 @@ export class VoiceService {
         ...pages.map((page) => this.pageText(page, locale)),
       ].map((text) => ({ text: text.trim().slice(0, MAX_TEXT), locale }))
     ).filter((item) => item.text && this.deps.tts.voiceFor(item.locale));
-    this.warmup = { running: wanted.length > 0, total: wanted.length, done: 0, failed: 0 };
+    const run = { running: wanted.length > 0, total: wanted.length, done: 0, failed: 0 };
+    this.warmup = run;
     for (const { text, locale } of wanted) {
+      // A cleared run is no longer shown, so late answers cannot disturb the next one.
       void this.request(text, locale, false).then((url) => {
-        if (url) this.warmup.done += 1;
-        else this.warmup.failed += 1;
-        this.warmup.running = this.warmup.done + this.warmup.failed < this.warmup.total;
+        if (url) run.done += 1;
+        else run.failed += 1;
+        run.running = run.done + run.failed < run.total;
       });
     }
     return this.status();
@@ -143,6 +147,15 @@ export class VoiceService {
 
   prewarmText(text: string, locale: SupportedLocale): void {
     void this.request(text.trim().slice(0, MAX_TEXT), locale, false);
+  }
+
+  /** Throws away every clip, including what is still waiting to be made. */
+  clear(): number {
+    for (const job of this.queue.splice(0)) this.finish(job, false);
+    this.pending.clear();
+    this.failedAt.clear();
+    this.warmup = { running: false, total: 0, done: 0, failed: 0 };
+    return this.deps.store.clear();
   }
 
   close(): void {
@@ -180,7 +193,8 @@ export class VoiceService {
     const text = spokenForm(written, locale);
     const voice = this.deps.tts.voiceFor(locale);
     if (!voice || !text || this.closed) return Promise.resolve(null);
-    const id = clipId(voice, locale, text);
+    const epoch = this.deps.store.epoch();
+    const id = clipId(epoch ? `${voice}#${epoch}` : voice, locale, text);
     if (this.deps.store.find(id)) return Promise.resolve(clipUrl(id));
     if (Date.now() - (this.failedAt.get(id) ?? -RETRY_AFTER_MS) < RETRY_AFTER_MS) {
       return Promise.resolve(null);
@@ -188,7 +202,7 @@ export class VoiceService {
 
     let job = this.pending.get(id);
     if (!job) {
-      job = { id, text, locale, urgent, settle: [] };
+      job = { id, text, locale, urgent, epoch, settle: [] };
       this.pending.set(id, job);
       this.queue.push(job);
     }
@@ -221,6 +235,8 @@ export class VoiceService {
       const result = await this.deps.tts.synthesize(job.text, job.locale, {
         timeoutMs: BACKGROUND_TIMEOUT_MS,
       });
+      // Cleared while it was being made: the old clip is not wanted any more.
+      if (job.epoch !== this.deps.store.epoch()) return false;
       if (result.mode === "cosyvoice-audio" && result.audioBase64) {
         this.deps.store.save(job.id, Buffer.from(result.audioBase64, "base64"));
         return true;

@@ -1031,5 +1031,10 @@
   "nowPlaying.paused": "Paused",
   "nowPlaying.lyrics": "Lyrics",
   "nowPlaying.noLyrics": "No lyrics found for this song",
-  "nowPlaying.lyricsFrom": "Lyrics from LRCLIB"
+  "nowPlaying.lyricsFrom": "Lyrics from LRCLIB",
+  "voice.clear": "Delete all clips",
+  "voice.clearTitle": "Delete all clips?",
+  "voice.clearHint": "This deletes every clip on the server and stops a running preparation. Press “Prepare clips” again afterwards.",
+  "voice.clearCancel": "Cancel",
+  "voice.cleared": "{{count}} clips deleted"
 }
