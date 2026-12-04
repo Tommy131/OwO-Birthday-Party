@@ -25,6 +25,8 @@ import { useGameSession } from "@modules/party-games/useGameSession";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { TvPresentation } from "./TvPresentation";
 import { useNarrator } from "./useNarrator";
+import { ScreenRemote } from "./ScreenRemote";
+import { useSlideshow } from "./useSlideshow";
 
 interface TvStagePageProps {
   locale: SupportedLocale;
@@ -35,8 +37,6 @@ interface TvStagePageProps {
   player: SharedPlayer;
   onOpenJam: () => void;
 }
-
-const SLIDE_MS = 4500;
 
 export function TvStagePage({
   locale,
@@ -50,15 +50,15 @@ export function TvStagePage({
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
   const isHost = user.role === "host";
-  const [slideId, setSlideId] = useState<string | null>(null);
-  const [flyingId, setFlyingId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(true);
-  const knownPhotosRef = useRef<Set<string> | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [presenting, setPresenting] = useState(false);
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
 
-  const { photos, danmu } = wall;
+  const { danmu } = wall;
+  const slides = useSlideshow(wall, playing);
+  const currentPhoto = slides.current;
+  const nextSlide = slides.next;
   // The shared screen always shows the audience view, whoever is signed in on it.
   const { data } = useGameSession(roomCode, bus, { audience: true, gameId: selectedGameId });
   const boardGames = data?.games ?? [];
@@ -70,41 +70,6 @@ export function TvStagePage({
   const narrator = useNarrator(roomCode, game, locale);
   const cake = useCakeTime(bus);
   const remaining = useCountdown(cake.cakeTimeUtc);
-
-  // A freshly posted Polaroid flies onto the stage immediately.
-  useEffect(() => {
-    if (wall.loading) {
-      knownPhotosRef.current = null;
-      return;
-    }
-    const known = knownPhotosRef.current;
-    if (known) {
-      const fresh = photos.find((p) => !known.has(p.id));
-      if (fresh) {
-        setSlideId(fresh.id);
-        setFlyingId(fresh.id);
-      }
-    }
-    knownPhotosRef.current = new Set(photos.map((p) => p.id));
-  }, [photos, wall.loading]);
-
-  const slideIndex = Math.max(
-    0,
-    photos.findIndex((p) => p.id === slideId)
-  );
-  const currentPhoto = photos[slideIndex];
-  const nextSlide = () => {
-    setFlyingId(null);
-    setSlideId(photos[(slideIndex + 1) % Math.max(1, photos.length)]?.id ?? null);
-  };
-  const nextSlideRef = useRef(nextSlide);
-  nextSlideRef.current = nextSlide;
-
-  useEffect(() => {
-    if (!playing || photos.length < 2) return;
-    const id = window.setTimeout(() => nextSlideRef.current(), SLIDE_MS);
-    return () => window.clearTimeout(id);
-  }, [playing, photos.length, slideId]);
 
   // Presenting uses the browser's fullscreen where it exists and a fixed layer elsewhere (iOS).
   const stopPresenting = () => {
@@ -153,8 +118,8 @@ export function TvStagePage({
           roomCode={roomCode}
           bus={bus}
           game={game}
-          photo={currentPhoto ?? null}
-          flying={flyingId === currentPhoto?.id}
+          photo={currentPhoto}
+          flying={slides.flying}
           remaining={remaining}
           danmu={danmu}
           exit={
@@ -192,6 +157,15 @@ export function TvStagePage({
           </p>
         ) : null}
       </section>
+
+      {isHost && player.screen ? (
+        <ScreenRemote
+          locale={locale}
+          screen={player.screen}
+          danmu={danmu}
+          onRemoveDanmu={(id) => void wall.removeDanmu(id)}
+        />
+      ) : null}
 
       {boardGames.length > 1 ? (
         <section className="party-card">
@@ -279,7 +253,7 @@ export function TvStagePage({
             <div
               key={currentPhoto.id}
               className={`tv-polaroid-spotlight ${
-                flyingId === currentPhoto.id ? "tv-polaroid-spotlight--fly-in" : ""
+                slides.flying ? "tv-polaroid-spotlight--fly-in" : ""
               }`}
             >
               <div className="tv-spotlight-frame">

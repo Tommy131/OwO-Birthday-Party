@@ -11,6 +11,8 @@ export interface AccessInfo {
   opensAt: string | null;
   closesAt: string | null;
   canUseTv: boolean;
+  /** This account is the television. */
+  isScreen: boolean;
 }
 
 const REFRESH_MS = 60_000;

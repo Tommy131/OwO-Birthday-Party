@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SupportedLocale, UserProfile } from "@domain/types";
+import type { ScreenSnapshot } from "@domain/screen";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { apiFetch, type ApiResponse } from "@app/apiClient";
 import { extractTitleFromFilename } from "@modules/music-player/domain/playlistLogic";
@@ -26,6 +27,8 @@ export interface SharedPlayer {
   /** `null` while loading and for visitors who are not signed in. */
   state: SharedPlayerState | null;
   tracks: SharedTrack[];
+  /** The television; it shares this instance-wide channel. */
+  screen: ScreenSnapshot | null;
   userId: string | null;
   isHost: boolean;
   canControl: boolean;
@@ -78,6 +81,7 @@ export function useSharedPlayer({
   const [deviceId] = useState(loadDeviceId);
   const [state, setState] = useState<SharedPlayerState | null>(null);
   const [tracks, setTracks] = useState<SharedTrack[]>([]);
+  const [screen, setScreen] = useState<ScreenSnapshot | null>(null);
   const clockOffsetRef = useRef(0);
   const userId = user?.id ?? null;
   const isHost = user?.role === "host";
@@ -105,6 +109,8 @@ export function useSharedPlayer({
         applyState(res.data.state, res.data.serverNowMs);
         setTracks(res.data.tracks);
       }
+      const shown = await apiFetch<ScreenSnapshot>("/api/screen");
+      if (!disposed && shown.ok) setScreen(shown.data);
     };
 
     const connect = () => {
@@ -122,7 +128,9 @@ export function useSharedPlayer({
             payload: Partial<Snapshot>;
           };
           const { state: next, tracks: list, serverNowMs } = message.payload;
-          if (message.type === "player.state.updated" && next && serverNowMs) {
+          if (message.type === "screen.updated") {
+            setScreen((message.payload as { screen: ScreenSnapshot }).screen);
+          } else if (message.type === "player.state.updated" && next && serverNowMs) {
             applyState(next, serverNowMs);
           } else if (message.type === "player.tracks.updated" && list) {
             setTracks(list);
@@ -184,6 +192,7 @@ export function useSharedPlayer({
     return {
       state: userId ? state : null,
       tracks,
+      screen: userId ? screen : null,
       userId,
       isHost,
       canControl,
@@ -216,6 +225,7 @@ export function useSharedPlayer({
     deviceId,
     isHost,
     locale,
+    screen,
     state,
     tracks,
     userId,

@@ -22,6 +22,8 @@ import { SqliteAuthStore } from "./features/auth/infrastructure/sqliteAuthStore.
 import { createAuthMiddleware, registerAuthRoutes } from "./features/auth/interface/httpRoutes.js";
 import { injectShareHead, previewLocale, renderShareHead } from "./features/invitations/domain/shareCard.js";
 import type { EnvFactory } from "./features/party-games/application/partyGameService.js";
+import { ScreenService } from "./features/screen/application/screenService.js";
+import { registerScreenRoutes } from "./features/screen/interface/httpRoutes.js";
 import { AccessService } from "./features/access/application/accessService.js";
 import { registerAccessGuard, registerAccessRoutes } from "./features/access/interface/httpRoutes.js";
 import { InvitationService } from "./features/invitations/application/invitationService.js";
@@ -127,7 +129,11 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   const gameStore = new SqliteGameStore(db);
   const issuerOrigin = originOf(config.oidcIssuerUrl);
   const roomStore = new SqliteRoomStore(db, issuerOrigin);
-  const roomService = new RoomService(roomStore, (roomId) => gameStore.listMemberActiveGames(roomId));
+  const roomService = new RoomService(
+    roomStore,
+    (roomId) => gameStore.listMemberActiveGames(roomId),
+    (userId) => settingsStore.getScreenUserId() === userId
+  );
 
   const realtimeHub = new RealtimeHub(logger);
   lifecycle.register({
@@ -262,6 +268,11 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   // Hooks only reach routes registered after them.
   registerAccessGuard(fastify, accessService, authMiddleware);
   registerAccessRoutes(fastify, accessService, authMiddleware);
+  const screenService = new ScreenService(settingsStore, authStore, realtimeHub);
+  const screenSweep = setInterval(() => screenService.sweep(), 5000);
+  screenSweep.unref();
+  lifecycle.register({ name: "screen-sweep", close: () => clearInterval(screenSweep) });
+  registerScreenRoutes(fastify, screenService, accessService, authMiddleware);
   registerSetupRoutes(fastify, setupService, authMiddleware);
   registerCountdownRoutes(fastify, settingsStore, authMiddleware, realtimeHub);
   registerAuthRoutes(fastify, config, oidcService, authMiddleware, (userId) =>

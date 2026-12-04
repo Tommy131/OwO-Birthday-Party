@@ -23,8 +23,14 @@ const hostRequired = () =>
 export class RoomService {
   constructor(
     private readonly roomStore: SqliteRoomStore,
-    private readonly getMemberGames?: (roomId: string) => Record<string, GameKind>
+    private readonly getMemberGames?: (roomId: string) => Record<string, GameKind>,
+    /** The television is in the room to watch; it is not one of the people. */
+    private readonly isScreen: (userId: string) => boolean = () => false
   ) {}
+
+  private people(roomId: string): RoomMemberView[] {
+    return this.roomStore.listMembers(roomId).filter((member) => !this.isScreen(member.userId));
+  }
 
   createRoom(hostUser: AuthUser, name: string): Result<RoomEntity> {
     const trimmed = name.trim();
@@ -63,7 +69,7 @@ export class RoomService {
     if (!room.ok) return room;
     return ok({
       room: room.data,
-      members: this.roomStore.listMembers(room.data.id),
+      members: this.people(room.data.id),
       memberGames: this.getMemberGames?.(room.data.id) ?? {},
     });
   }
@@ -82,7 +88,7 @@ export class RoomService {
     this.roomStore.addMember(room.id, user.id);
     return ok({
       room,
-      members: this.roomStore.listMembers(room.id),
+      members: this.people(room.id),
       memberGames: this.getMemberGames?.(room.id) ?? {},
     });
   }
@@ -110,7 +116,7 @@ export class RoomService {
     this.roomStore.removeMember(room.data.id, targetUserId);
     return ok({
       room: room.data,
-      members: this.roomStore.listMembers(room.data.id),
+      members: this.people(room.data.id),
       memberGames: this.getMemberGames?.(room.data.id) ?? {},
     });
   }

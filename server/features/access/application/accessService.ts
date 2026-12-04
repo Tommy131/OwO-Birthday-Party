@@ -8,6 +8,8 @@ export interface AccessSummary extends PartyAccess {
   /** Whether *this* user may use the photo wall and the games right now. */
   partyOpen: boolean;
   canUseTv: boolean;
+  /** This account is the television itself: it gets the full-screen view and nothing else. */
+  isScreen: boolean;
 }
 
 export interface TvUserEntry {
@@ -35,7 +37,15 @@ export class AccessService {
 
   /** The living-room screen: administrators and the guests they named. */
   canUseTv(user: AuthUser): boolean {
-    return user.role === "host" || this.settings.getTvUserIds().includes(user.id);
+    return (
+      user.role === "host" ||
+      this.isScreen(user) ||
+      this.settings.getTvUserIds().includes(user.id)
+    );
+  }
+
+  isScreen(user: AuthUser): boolean {
+    return user.role !== "host" && this.settings.getScreenUserId() === user.id;
   }
 
   summaryFor(user: AuthUser, nowMs: number = Date.now()): AccessSummary {
@@ -44,6 +54,7 @@ export class AccessService {
       ...access,
       partyOpen: user.role === "host" || access.open,
       canUseTv: this.canUseTv(user),
+      isScreen: this.isScreen(user),
     };
   }
 

@@ -41,6 +41,8 @@ import { usePhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { PartyLobbyPage } from "@modules/rooms/PartyLobbyPage";
 import { SetupWizardPage } from "@modules/setup/SetupWizardPage";
 import { PlayerDirectoryProvider } from "@modules/party-games/components/PlayerAvatar";
+import { ScreenPage } from "@modules/tv-stage/ScreenPage";
+import { ScreenAccountPanel } from "@modules/setup/ScreenAccountPanel";
 import { TvStagePage } from "@modules/tv-stage/TvStagePage";
 
 export function App() {
@@ -284,6 +286,7 @@ export function App() {
             onUpdated={setSetupStatus}
           />
           <TvAccessPanel locale={locale} />
+          <ScreenAccountPanel locale={locale} />
           <VoicePrewarmPanel locale={locale} />
         </>
       );
@@ -340,6 +343,7 @@ export function App() {
             externalMusicPlaying={globalMusicPlaying}
             onLocaleChange={(next) => void handleLocaleChange(next)}
             onOpenArtworks={() => handleSelectModule("artworks")}
+            screenSpeaking={player.screen?.speaking ?? false}
           />
           </PlayerDirectoryProvider>
         );
@@ -383,6 +387,11 @@ export function App() {
       />
     );
   };
+
+  // The television's account gets the show and nothing else.
+  if (user && access?.isScreen) {
+    return <ScreenPage live={live} player={player} onSignOut={() => void handleSignOut()} />;
+  }
 
   return (
     <AppShell

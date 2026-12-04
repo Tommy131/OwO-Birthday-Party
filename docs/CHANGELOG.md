@@ -11,6 +11,7 @@
 ### 移除
 
 ### 新增
+- 电视大屏模式（[ADR-0012](adr/0012-dedicated-screen-account.md)）：指定“大屏账号”后在电视上全屏投影对局、拍立得、正在播放与滚动弹幕，房主手机遥控。数据库升级到 Schema 16（只加列）。
 - 四语配音与缓存（[ADR-0011](adr/0011-cached-narration-and-piper-voices.md)）：手机可按自己的语言收听播报；教学朗读用同一套配音；设置页可预先生成。新增 `TTS_MODEL_DE`、`TTS_MODEL_ID`。移除自由文本接口 `/api/ai-host/speak`。
 - 你画我猜与传画接龙赛后投票选最好看的画，并有全屏颁奖仪式：猜词王、最佳画作、总分冠军（仅你画我猜），每位玩家都拿到一个搞笑称号；可跳过、可重看（[ADR-0009](adr/0009-drawing-games-individual-scoring-and-awards.md)）。
 - 你画我猜：画手三选一、字数提示、“很接近”提示；接受德语冠词与 ae/oe/ue 写法。

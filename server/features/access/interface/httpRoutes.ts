@@ -28,7 +28,13 @@ export function registerAccessGuard(
     const user = auth.resolveUserFromCookieHeader(request.headers.cookie);
     if (!user || user.role === "host") return;
 
-    if (game && (request.query as { audience?: string } | undefined)?.audience === "1") {
+    const audience = (request.query as { audience?: string } | undefined)?.audience === "1";
+    // The television only watches: no seats, no cards, no uploads, no wishes.
+    if (access.isScreen(user) && (request.method !== "GET" || (game && !audience))) {
+      return forbid(reply, "access.screenReadOnly", "The shared screen can only watch");
+    }
+
+    if (game && audience) {
       if (!access.canUseTv(user)) {
         return forbid(reply, "access.tvForbidden", "The shared screen is not open to you");
       }

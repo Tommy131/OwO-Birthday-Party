@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from "react";
 import type { GameView } from "@domain/gameViews";
+import type { ScreenMode } from "@domain/screen";
 import type { DanmuMessage, PolaroidPhotoItem, SupportedLocale } from "@domain/types";
 import type { RoomBus } from "@app/useLiveRoom";
 import { defaultLocalizer } from "@core/i18n/localizer";
@@ -13,6 +14,7 @@ import { CoDrawBoard } from "@modules/party-games/components/CoDrawBoard";
 import { DrawChainBoard } from "@modules/party-games/components/DrawChainBoard";
 import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
 import { GameStage } from "@modules/party-games/components/GameStage";
+import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 
 interface TvPresentationProps {
   locale: SupportedLocale;
@@ -25,6 +27,12 @@ interface TvPresentationProps {
   remaining: number | null;
   danmu: DanmuMessage[];
   exit: ReactNode;
+  /** What fills the screen; `auto` shows a running match and otherwise the photos. */
+  mode?: ScreenMode | undefined;
+  /** Replaces the wish list in the side column. */
+  music?: ReactNode;
+  /** Drawn over everything, e.g. scrolling wishes. */
+  overlay?: ReactNode;
 }
 
 /** Who is still in, as large pills; roles stay hidden until the audience view reveals them. */
@@ -53,24 +61,39 @@ export function TvPresentation({
   remaining,
   danmu,
   exit,
+  mode = "auto",
+  music,
+  overlay,
 }: TvPresentationProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
+  const showGame = mode === "auto" || mode === "game";
   const trivia = game?.play?.kind === "trivia" ? game.play : null;
   // A canvas needs the whole screen; photos and countdown return with the next game.
   const drawing =
-    game?.play?.kind === "draw_guess" ||
-    game?.play?.kind === "draw_chain" ||
-    game?.play?.kind === "co_draw";
+    showGame &&
+    (game?.play?.kind === "draw_guess" ||
+      game?.play?.kind === "draw_chain" ||
+      game?.play?.kind === "co_draw");
 
   return (
     <div
       className={`tv-presentation ${drawing ? "tv-presentation--drawing" : ""}`}
       data-testid="tv-presentation"
     >
-      <div className="tv-presentation__exit">{exit}</div>
+      {exit ? <div className="tv-presentation__exit">{exit}</div> : null}
+      {overlay}
 
-      {game?.play ? (
+      {showGame && game && !game.play ? (
+        <div className="tv-presentation__game">
+          <h2 className="party-h2">
+            {t("tv.lobbyOpen", { game: t(GAME_TITLE_KEYS[game.kind]) })}
+          </h2>
+          <p>{game.seats.map((s) => s.name).join(" · ")}</p>
+        </div>
+      ) : null}
+
+      {showGame && game?.play ? (
         <div className="tv-presentation__game">
           <GameStage locale={locale} game={game} />
           <Seats locale={locale} game={game} />
@@ -113,7 +136,9 @@ export function TvPresentation({
 
       <div className="tv-presentation__body">
         <section className="tv-presentation__photo" aria-live="off">
-          {photo ? (
+          {mode === "music" ? (
+            music
+          ) : photo ? (
             <div
               key={photo.id}
               className={`tv-polaroid-spotlight tv-presentation__frame ${
@@ -152,18 +177,24 @@ export function TvPresentation({
             )}
           </section>
 
-          <section className="party-card tv-presentation__danmu">
-            <h2 className="party-h2">{t("tv.danmuTitle")}</h2>
-            <ul className="party-list" aria-live="polite">
-              {danmu.slice(0, 5).map((item) => (
-                <li key={item.id} className="party-list__item">
-                  <span>
-                    <strong>{item.author}</strong>: {item.text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {music ? (
+            mode === "music" ? null : (
+              music
+            )
+          ) : (
+            <section className="party-card tv-presentation__danmu">
+              <h2 className="party-h2">{t("tv.danmuTitle")}</h2>
+              <ul className="party-list" aria-live="polite">
+                {danmu.slice(0, 5).map((item) => (
+                  <li key={item.id} className="party-list__item">
+                    <span>
+                      <strong>{item.author}</strong>: {item.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="party-card tv-presentation__qr">
             <QrCodeCard

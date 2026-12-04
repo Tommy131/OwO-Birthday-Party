@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import type { ScreenState } from "../../../../src/domain/screen.js";
 import type {
   GameControlPolicy,
   RoomCreationPolicy,
@@ -89,6 +90,35 @@ export class SqliteSettingsStore {
     this.db
       .prepare("UPDATE system_settings SET tv_user_ids = ? WHERE id = 1")
       .run(JSON.stringify(userIds));
+  }
+
+  getScreenUserId(): string | null {
+    const row = this.db.prepare("SELECT screen_user_id FROM system_settings WHERE id = 1").get() as
+      | { screen_user_id: string | null }
+      | undefined;
+    return row?.screen_user_id ?? null;
+  }
+
+  setScreenUserId(userId: string | null): void {
+    this.db.prepare("UPDATE system_settings SET screen_user_id = ? WHERE id = 1").run(userId);
+  }
+
+  getScreenState(): Partial<ScreenState> {
+    const row = this.db.prepare("SELECT screen_state FROM system_settings WHERE id = 1").get() as
+      | { screen_state: string | null }
+      | undefined;
+    try {
+      const parsed: unknown = row?.screen_state ? JSON.parse(row.screen_state) : null;
+      return parsed && typeof parsed === "object" ? (parsed as Partial<ScreenState>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  setScreenState(state: ScreenState): void {
+    this.db
+      .prepare("UPDATE system_settings SET screen_state = ? WHERE id = 1")
+      .run(JSON.stringify(state));
   }
 
   saveSetup(input: UpdateSetupInput, markCompleted = true): SystemSettings {
