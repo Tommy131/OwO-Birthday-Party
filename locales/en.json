@@ -983,7 +983,7 @@
   "voice.off": "Voice: off",
   "voice.mutedByScreen": "The shared screen is speaking, so this phone is muted.",
   "voice.panelTitle": "Narration clips",
-  "voice.panelHint": "Prepare the announcements, tutorials and quiz questions in all four languages. Finished clips are kept; the first run takes about an hour.",
+  "voice.panelHint": "Prepare the announcements, tutorials and quiz questions. Indonesian uses each device's own voice and is not prepared here. Finished clips are kept; the first run takes about an hour.",
   "voice.prepare": "Prepare clips",
   "voice.preparing": "Preparing…",
   "voice.progress": "{{done}} of {{total}} ready",

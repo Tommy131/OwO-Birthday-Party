@@ -983,7 +983,7 @@
   "voice.off": "Sprachausgabe: aus",
   "voice.mutedByScreen": "Der große Bildschirm spricht, daher ist dieses Handy stumm.",
   "voice.panelTitle": "Sprachaufnahmen",
-  "voice.panelHint": "Ansagen, Anleitungen und Quizfragen in allen vier Sprachen vorbereiten. Fertige Aufnahmen bleiben erhalten; der erste Durchlauf dauert etwa eine Stunde.",
+  "voice.panelHint": "Ansagen, Anleitungen und Quizfragen vorbereiten. Indonesisch nutzt die Stimme des jeweiligen Geräts und wird hier nicht erzeugt. Fertige Aufnahmen bleiben erhalten; der erste Durchlauf dauert etwa eine Stunde.",
   "voice.prepare": "Aufnahmen erzeugen",
   "voice.preparing": "Wird erzeugt…",
   "voice.progress": "{{done}} von {{total}} fertig",

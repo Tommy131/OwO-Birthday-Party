@@ -76,7 +76,7 @@ const envSchema = z.object({
   COSYVOICE_SPEAKER_EN: z.string().default("英文女"),
   COSYVOICE_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(15000),
   TTS_MODEL_DE: z.string().default("piper:de_DE-thorsten-medium"),
-  TTS_MODEL_ID: z.string().default("piper:id_ID-news_tts-medium"),
+  TTS_MODEL_ID: z.string().default(""),
   SPOTIFY_CLIENT_ID: z.string().default(""),
   SPOTIFY_CLIENT_SECRET: z.string().default(""),
   LOCAL_LLM_ENABLED: z.string().default("false"),

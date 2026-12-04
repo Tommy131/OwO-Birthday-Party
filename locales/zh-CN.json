@@ -983,7 +983,7 @@
   "voice.off": "语音播报：关",
   "voice.mutedByScreen": "大屏正在播报，本机已静音。",
   "voice.panelTitle": "配音准备",
-  "voice.panelHint": "提前生成四种语言的播报、教学和题目配音。已生成的会保留，首次大约需要一小时。",
+  "voice.panelHint": "提前生成播报、教学和题目配音（印尼语使用手机自带语音，不在此生成）。已生成的会保留，首次大约需要一小时。",
   "voice.prepare": "生成配音",
   "voice.preparing": "正在生成…",
   "voice.progress": "已生成 {{done}} / {{total}}",

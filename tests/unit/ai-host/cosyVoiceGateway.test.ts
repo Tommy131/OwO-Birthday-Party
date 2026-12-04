@@ -84,6 +84,10 @@ describe("CosyVoice through the owo-ai-studio gateway", () => {
     expect(calls[0]?.body).toEqual({ text: "Gute Nacht", model: "piper:de_DE-thorsten-medium" });
   });
 
+  it("leaves Indonesian to the browser voice unless a voice is configured", () => {
+    expect(new CosyVoiceAdapter(config(), logger).voiceFor("id")).toBeNull();
+  });
+
   it("leaves a language without a voice to the browser without calling the gateway", async () => {
     const calls = stubGateway(["done"]);
     const adapter = new CosyVoiceAdapter(config({ ttsModelDe: "", ttsModelId: "" }), logger);
