@@ -48,6 +48,7 @@ export function useGameSession(
   );
 
   const refresh = useCallback(async () => {
+    if (!roomCode) return;
     const request = ++requestRef.current;
     const res = await apiFetch<GameEnvelope>(`${base}${buildQuery()}`);
     // A slower, older response must not overwrite a newer one.
@@ -57,7 +58,7 @@ export function useGameSession(
     } else {
       setError(res.error);
     }
-  }, [base, buildQuery]);
+  }, [roomCode, base, buildQuery]);
 
   useEffect(() => {
     void refresh();

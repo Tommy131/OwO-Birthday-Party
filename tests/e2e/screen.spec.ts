@@ -1,0 +1,90 @@
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, makePng, openModule, test } from "./support/fixtures.js";
+
+async function seriousViolations(page: Page): Promise<string[]> {
+  await page.waitForTimeout(600);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  return results.violations
+    .filter((v) => v.impact === "critical" || v.impact === "serious")
+    .map((v) => `${v.id} → ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+
+test("the screen account shows the party, the host steers it and phones go quiet", async ({
+  app,
+  isMobile,
+}, testInfo) => {
+  test.skip(Boolean(isMobile), "the television is a large screen");
+  test.setTimeout(120_000);
+  const { party } = app;
+  const code = await party.openRoom(party.guests.slice(0, 4));
+  const tvUser = party.addUser("Living room TV");
+  await party.call(party.host, "PUT", "/api/screen/account", { userId: tvUser.userId });
+  await party.call(party.host, "POST", `/api/rooms/${code}/photos`, {
+    imageBase64: `data:image/png;base64,${makePng(640, 480).toString("base64")}`,
+    captionText: "Cake",
+    wishOriginal: "Happy birthday!",
+    naturalWidth: 640,
+    naturalHeight: 480,
+  });
+  for (const [guest, text] of [
+    [party.guests[0]!, "Happy birthday! 🎉"],
+    [party.guests[1]!, "Alles Gute zum Geburtstag"],
+    [party.guests[2]!, "生日快乐"],
+  ] as const) {
+    await party.call(guest, "POST", `/api/rooms/${code}/danmu`, { text, locale: "en" });
+  }
+
+  const tv = await app.openAs(tvUser, {
+    viewport: { width: 1920, height: 1080 },
+    colorScheme: "dark",
+    reducedMotion: "no-preference",
+  });
+  await expect(tv.getByTestId("tv-presentation")).toBeVisible();
+  await expect(tv.locator("nav")).toHaveCount(0);
+  await expect(tv.getByRole("img", { name: "Cake" })).toBeVisible();
+  await expect(tv.locator(".danmaku__item")).toHaveCount(3);
+  await tv.getByRole("button", { name: "Start the show" }).click();
+  await expect(tv.getByRole("button", { name: "Start the show" })).toHaveCount(0);
+  await tv.waitForTimeout(6000);
+  await tv.screenshot({ path: testInfo.outputPath("screen-photos.png") });
+
+  // A guest who listens on their phone is told the television is doing it.
+  const game = `/api/rooms/${code}/game`;
+  await party.call(party.host, "POST", `${game}/lobby`, { kind: "undercover" });
+  for (const guest of party.guests.slice(0, 4)) await party.call(guest, "POST", `${game}/seat`);
+  await party.call(party.host, "POST", `${game}/start`);
+  await expect(tv.locator(".tv-presentation__game")).toBeVisible();
+  await tv.waitForTimeout(1500);
+  await tv.screenshot({ path: testInfo.outputPath("screen-game.png") });
+
+  const phone = await app.openAs(party.guests[0]!, { viewport: { width: 390, height: 844 } });
+  await openModule(phone, "Party Games");
+  const voice = phone.getByRole("button", { name: /^Voice:/ }).first();
+  // The phone's match is the one-screen table; its tools sit in the menu.
+  if (!(await voice.isVisible().catch(() => false))) {
+    await phone.getByRole("button", { name: "Menu", exact: true }).click();
+  }
+  await voice.click();
+  await expect(phone.getByText("The shared screen is speaking")).toBeVisible();
+  await phone.screenshot({ path: testInfo.outputPath("phone-muted.png") });
+
+  const host = await app.openAs(party.host);
+  await openModule(host, "TV Stage");
+  await expect(host.getByRole("heading", { name: "Screen remote" })).toBeVisible();
+  expect(await seriousViolations(host)).toEqual([]);
+  await host.getByRole("button", { name: "Music", exact: true }).click();
+  await expect(tv.getByRole("heading", { name: "Now playing" })).toBeVisible();
+  await tv.screenshot({ path: testInfo.outputPath("screen-music.png") });
+  await host.screenshot({ path: testInfo.outputPath("host-remote.png"), fullPage: true });
+  expect(await seriousViolations(tv)).toEqual([]);
+
+  // Without the television the phone speaks again, also with its menu closed.
+  await phone.keyboard.press("Escape");
+  const asked = phone.waitForRequest(
+    (r) => r.url().endsWith("/api/voice/clips") && r.method() === "POST"
+  );
+  await party.call(party.host, "PATCH", "/api/screen/state", { narration: false });
+  await asked;
+  expect(app.errors).toEqual([]);
+});

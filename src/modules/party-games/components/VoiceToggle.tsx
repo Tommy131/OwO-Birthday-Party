@@ -1,22 +1,14 @@
-import type { GameView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { unlockVoice } from "@core/audio/voicePlayer";
 import { useVoiceSwitch } from "@core/audio/voiceSwitch";
 import { defaultLocalizer } from "@core/i18n/localizer";
-import { useNarration } from "@app/useNarration";
 
-interface VoiceToggleProps {
-  locale: SupportedLocale;
-  roomCode: string;
-  game: GameView;
-  /** The shared screen is speaking, so this phone stays quiet. */
-  muted: boolean;
-}
-
-/** The phone's own narration, in the language its owner reads. */
-export function VoiceToggle({ locale, roomCode, game, muted }: VoiceToggleProps) {
+/**
+ * Switches this phone's narration. It only shows the switch: on phones it sits in a menu that
+ * closes again, so the page itself does the speaking.
+ */
+export function VoiceToggle({ locale, muted }: { locale: SupportedLocale; muted: boolean }) {
   const [on, toggle] = useVoiceSwitch();
-  useNarration({ roomCode, game, locale, active: on && !muted });
   const t = (key: string) => defaultLocalizer.t(locale, key);
 
   return (

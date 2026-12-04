@@ -6,6 +6,8 @@ import { errorText } from "@core/i18n/errorText";
 import type { RoomBus } from "@app/useLiveRoom";
 import type { WakeCue } from "@app/useWakeCue";
 import { publishGameAudio } from "@core/audio/gameAudioChannel";
+import { useVoiceSwitch } from "@core/audio/voiceSwitch";
+import { useNarration } from "@app/useNarration";
 import {
   GAME_BACKGROUNDS,
   GAME_BGM_TRACKS,
@@ -110,6 +112,8 @@ export function PartyGamesPage({
   const focusedGame = selectedGame ?? myBoardGame ?? singleOpenLobby;
 
   const audioGame = focusedGame;
+  const [voiceOn] = useVoiceSwitch();
+  useNarration({ roomCode, game: focusedGame, locale, active: voiceOn && !screenSpeaking });
   const activePhase =
     audioGame?.play?.kind === "werewolf" || audioGame?.play?.kind === "undercover"
       ? audioGame.play.phase
@@ -239,7 +243,7 @@ export function PartyGamesPage({
           <>
             {howToButton(match.kind)}
             {match.gameId === focusedGame?.gameId ? (
-              <VoiceToggle locale={locale} roomCode={roomCode} game={match} muted={screenSpeaking} />
+              <VoiceToggle locale={locale} muted={screenSpeaking} />
             ) : null}
             {canGodView && match.stage === "playing" ? (
               <button

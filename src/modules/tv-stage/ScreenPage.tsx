@@ -17,7 +17,7 @@ import { GameEffectLayer } from "@modules/party-games/components/GameEffectLayer
 import { SharedScreen } from "@modules/party-games/components/useSfx";
 import { useGameEffects } from "@modules/party-games/components/useGameEffects";
 import { useGameSession } from "@modules/party-games/useGameSession";
-import { usePhotoWall } from "@modules/photo-wall/usePhotoWall";
+import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { DanmakuLayer } from "./DanmakuLayer";
 import { ScreenMusicCard } from "./ScreenMusicCard";
 import { TvPresentation } from "./TvPresentation";
@@ -28,17 +28,17 @@ const HEARTBEAT_MS = 10_000;
 
 interface ScreenPageProps {
   live: LiveRoom;
+  wall: PhotoWall;
   player: SharedPlayer;
   onSignOut: () => void;
 }
 
-export function ScreenPage({ live, player, onSignOut }: ScreenPageProps) {
+export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
   const state = player.screen?.state ?? DEFAULT_SCREEN_STATE;
   const locale = state.locale;
   const t = (key: string) => defaultLocalizer.t(locale, key);
   const [started, setStarted] = useState(false);
   const roomCode = live.room?.code ?? null;
-  const wall = usePhotoWall(roomCode, live.bus);
   const slides = useSlideshow(wall, state.slideshow);
   const cake = useCakeTime(live.bus);
   const remaining = useCountdown(cake.cakeTimeUtc);

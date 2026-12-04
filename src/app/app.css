@@ -4638,6 +4638,9 @@ body {
   overflow: hidden;
   background: var(--color-background);
 }
+.screen-page .tv-presentation__body {
+  grid-row: 2;
+}
 .screen-page__start {
   position: absolute;
   left: 50%;

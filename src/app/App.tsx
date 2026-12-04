@@ -77,7 +77,8 @@ export function App() {
   // Until the server has answered, assume open: it enforces the hours anyway.
   const partyOpen = access?.partyOpen ?? true;
   const tvAllowed = user?.role === "host" || (access?.canUseTv ?? false);
-  const openLobby = useOpenLobby(user ? roomCode : null, live.bus);
+  // Not until it is known that this is not the television, which may not see a player's view.
+  const openLobby = useOpenLobby(user && access && !access.isScreen ? roomCode : null, live.bus);
   const wallReloadRef = useRef(wall.reload);
   wallReloadRef.current = wall.reload;
   useEffect(() => {
@@ -390,7 +391,9 @@ export function App() {
 
   // The television's account gets the show and nothing else.
   if (user && access?.isScreen) {
-    return <ScreenPage live={live} player={player} onSignOut={() => void handleSignOut()} />;
+    return (
+      <ScreenPage live={live} wall={wall} player={player} onSignOut={() => void handleSignOut()} />
+    );
   }
 
   return (
