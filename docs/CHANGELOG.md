@@ -6,11 +6,16 @@
 ## 未发布
 
 ### 变更
+- 设置页按类别分成四个标签页：权限、大屏、Spotify、AI 与配音；当前标签记在地址里。
+- 配音已全部生成后“生成配音”不可点，清除全部语音后才能重新生成；有缺失时按钮改为补齐缺失的配音。
+- `GET /api/ai-host/status` 改为仅管理员可读（原为任意登录用户）。
 - CosyVoice 语音改走 owo-ai-studio 网关的异步接口（[ADR-0010](adr/0010-speech-through-owo-ai-studio-gateway.md)）：`COSYVOICE_VOICE_ID` 移除，新增 `COSYVOICE_API_KEY`、`COSYVOICE_MODEL`、`COSYVOICE_SPEAKER_ZH`、`COSYVOICE_SPEAKER_EN`；默认超时改为 15 秒。德语、印尼语固定使用浏览器语音。
 
 ### 移除
 
 ### 新增
+- 管理员可在设置页填写、修改或删除 Spotify 应用的 Client ID 与 Secret（Secret 加密存库、不回传浏览器），保存的值优先于环境变量（[ADR-0014](adr/0014-spotify-app-credentials-in-settings.md)）。数据库升级到 Schema 17（只加列）。
+- 设置页显示 owo-ai-studio 网关的连接状态（语音合成、语言模型），可手动重新检测。
 - 切蛋糕仪式：倒计时归零时，大屏和每位宾客的手机弹出毛玻璃遮罩，蛋糕旋转闪亮登场，小厨师把蛋糕均分成在场人数块（2–24 块）。手机可再看一遍或关掉，关掉后在大厅里重看；大屏自动循环播放。取代原来大屏上只有彩纸和祝福语的蛋糕时刻。
 - 正在播放增加波形动效：没有歌词时占歌词的位置，有歌词时缩在一角（大屏、K 歌画面、客厅大屏页）。声音从 Spotify 播出、网页拿不到音频，波形按歌曲和播放进度生成。
 - 扫码点歌：宾客在播放器里搜索 Spotify 并加入房主的播放队列（每人 10 分钟 3 首），大屏显示点歌人；房主可随时关闭。**需要重新连接一次 Spotify**（新增“修改播放状态”权限）。

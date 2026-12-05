@@ -28,8 +28,7 @@ import { useWakeCue } from "@app/useWakeCue";
 import { AccessNotice } from "@modules/access/AccessNotice";
 import { countPresent } from "@modules/countdown/cakeSlices";
 import { PartyCakeCeremony } from "@modules/countdown/PartyCakeCeremony";
-import { TvAccessPanel } from "@modules/access/TvAccessPanel";
-import { VoicePrewarmPanel } from "@modules/setup/VoicePrewarmPanel";
+import { SettingsPage } from "@modules/setup/SettingsPage";
 import { FeedbackPage } from "@modules/feedback/FeedbackPage";
 import { HostFeedbackPanel } from "@modules/feedback/HostFeedbackPanel";
 import { HostInvitationsPanel } from "@modules/invitations/HostInvitationsPanel";
@@ -44,8 +43,6 @@ import { PartyLobbyPage } from "@modules/rooms/PartyLobbyPage";
 import { SetupWizardPage } from "@modules/setup/SetupWizardPage";
 import { PlayerDirectoryProvider } from "@modules/party-games/components/PlayerAvatar";
 import { ScreenPage } from "@modules/tv-stage/ScreenPage";
-import { SpotifyPanel } from "@modules/setup/SpotifyPanel";
-import { ScreenAccountPanel } from "@modules/setup/ScreenAccountPanel";
 import { TvStagePage } from "@modules/tv-stage/TvStagePage";
 
 export function App() {
@@ -290,18 +287,7 @@ export function App() {
 
     if (activeModule === "settings" && user?.role === "host" && setupStatus) {
       return (
-        <div className="party-container">
-          <SetupWizardPage
-            locale={locale}
-            mode="settings"
-            currentStatus={setupStatus}
-            onUpdated={setSetupStatus}
-          />
-          <TvAccessPanel locale={locale} />
-          <ScreenAccountPanel locale={locale} />
-          <SpotifyPanel locale={locale} />
-          <VoicePrewarmPanel locale={locale} />
-        </div>
+        <SettingsPage locale={locale} currentStatus={setupStatus} onUpdated={setSetupStatus} />
       );
     }
 

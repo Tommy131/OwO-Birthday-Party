@@ -160,7 +160,7 @@ describe("FR-6 / NFR-2 Local Compute AI Adapters (CosyVoice & local LLM)", () =>
 
     const status = await service.getStatus();
     expect(status.cosyVoice.reachable).toBe(false);
-    expect(status.localLlm).toEqual({ enabled: true, reachable: false, model: cfg.localLlmModel });
+    expect(status.localLlm).toEqual({ enabled: true, reachable: false, baseUrl: expect.any(String), model: cfg.localLlmModel });
 
     const narration = await service.narrate(snapshot);
     expect(narration.source).toBe("template-fallback");

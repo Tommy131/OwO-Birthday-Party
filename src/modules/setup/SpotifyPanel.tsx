@@ -1,25 +1,33 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { SpotifyStatus } from "@domain/screen";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { apiFetch, apiSend } from "@app/apiClient";
 import { PartyIcon } from "@core/ui/icons";
+import { SpotifyAppForm } from "./SpotifyAppForm";
 
-/** The host lets the screen read what is playing on their Spotify. */
-export function SpotifyPanel({ locale }: { locale: SupportedLocale }) {
+interface SpotifyPanelProps {
+  locale: SupportedLocale;
+  /** What Spotify said when it sent the host back here. */
+  outcome: string | null;
+}
+
+/** The host enters the app, then lets the screen read what is playing on their Spotify. */
+export function SpotifyPanel({ locale, outcome }: SpotifyPanelProps) {
   const [status, setStatus] = useState<SpotifyStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const t = (key: string) => defaultLocalizer.t(locale, key);
-  // Spotify sends the host back here with the outcome.
-  const outcome = new URLSearchParams(window.location.search).get("spotify");
+
+  const load = useCallback(async () => {
+    const res = await apiFetch<SpotifyStatus>("/api/spotify");
+    if (res.ok) setStatus(res.data);
+    else setError(errorText(locale, res.error));
+  }, [locale]);
 
   useEffect(() => {
-    void apiFetch<SpotifyStatus>("/api/spotify").then((res) => {
-      if (res.ok) setStatus(res.data);
-      else setError(errorText(locale, res.error));
-    });
-  }, [locale]);
+    void load();
+  }, [load]);
 
   const disconnect = async () => {
     const res = await apiSend<SpotifyStatus>("/api/spotify", "DELETE");
@@ -29,6 +37,7 @@ export function SpotifyPanel({ locale }: { locale: SupportedLocale }) {
 
   return (
     <div className="party-container">
+      <SpotifyAppForm locale={locale} onChanged={() => void load()} />
       <section className="party-card">
         <h2 className="party-h2"><PartyIcon name="music" size={20} /> {t("nowPlaying.panelTitle")}</h2>
         <p className="party-muted">{t("nowPlaying.panelHint")}</p>

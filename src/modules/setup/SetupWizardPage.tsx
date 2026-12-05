@@ -66,12 +66,17 @@ export function SetupWizardPage({
 
   return (
     <div className="party-container">
-      <PageHeader
-        title={defaultLocalizer.t(locale, mode === "initial" ? "setup.title" : "setup.settingsTitle")}
-        subtitle={defaultLocalizer.t(locale, "setup.subtitle")}
-      />
+      {mode === "initial" ? (
+        <PageHeader
+          title={defaultLocalizer.t(locale, "setup.title")}
+          subtitle={defaultLocalizer.t(locale, "setup.subtitle")}
+        />
+      ) : null}
 
       <section className="party-card">
+        {mode === "settings" ? (
+          <h2 className="party-h2">{defaultLocalizer.t(locale, "setup.settingsTitle")}</h2>
+        ) : null}
         {errorMsg ? (
           <p className="party-banner party-banner--error" role="alert">
             {errorMsg}

@@ -70,8 +70,18 @@ export interface TrackLyrics {
   lines: LyricLine[];
 }
 
+export interface SpotifyAppSettings {
+  clientId: string;
+  /** Whether a client secret is in use; the secret itself is never sent to a browser. */
+  secretSet: boolean;
+  /** Where the values in use come from. */
+  source: "settings" | "environment" | "none";
+  /** To be entered at developer.spotify.com. */
+  redirectUri: string;
+}
+
 export interface SpotifyStatus {
-  /** The server has Spotify app credentials. */
+  /** Spotify app credentials are set, in the settings or the environment. */
   configured: boolean;
   connected: boolean;
   problem: "forbidden" | null;

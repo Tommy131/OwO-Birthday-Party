@@ -7,7 +7,7 @@ export function registerAiHostRoutes(
   aiHostService: AiHostService,
   auth: AuthMiddleware
 ): void {
-  app.get("/api/ai-host/status", { preHandler: auth.requireAuth }, async (_request, reply) => {
+  app.get("/api/ai-host/status", { preHandler: auth.requireHost }, async (_request, reply) => {
     const status = await aiHostService.getStatus();
     return reply.code(200).send({ ok: true, data: status });
   });

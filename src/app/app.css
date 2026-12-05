@@ -448,6 +448,21 @@ body {
   color: var(--color-status-ok);
 }
 
+/* Tab bar: equal columns that wrap, so no tab is ever scrolled out of sight. */
+.party-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.party-tabs > .party-chip {
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .party-row {
   display: flex;
   flex-wrap: wrap;

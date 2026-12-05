@@ -58,6 +58,7 @@ description: OwO-Birthday-Party 的前端 UI 设计与实现规则：页面骨�
 | 次要动作 | `.party-btn`（描边） |
 | 不可撤销 | `.party-btn--danger` + `ConfirmModal` 二次确认 |
 | 紧凑动作、开关、单选组 | `.party-chip`；选中 `.party-chip--active` + `aria-pressed` |
+| 一页里的几类内容 | `Tabs`（`@core/ui/Tabs`）+ `role="tabpanel"`，照 `SettingsPage` |
 | 单选题 / 一组选项 | `fieldset.party-fieldset` + `legend.party-legend` + `.party-radio-card` |
 | 输入 | `.party-field` + `label.party-label` + `.party-input` / `.party-select` / `.party-textarea` |
 | 行式列表 | `ul.party-list` > `li.party-list__item` |

@@ -34,6 +34,7 @@ export interface AiServiceStatus {
     enabled: boolean;
     reachable: boolean;
     model: string;
+    baseUrl: string;
   };
 }
 

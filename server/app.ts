@@ -29,6 +29,7 @@ import { SongRequestService } from "./features/spotify/application/songRequestSe
 import { LrclibClient, type LyricsPort } from "./features/spotify/infrastructure/lrclibClient.js";
 import { SpotifyService } from "./features/spotify/application/spotifyService.js";
 import { SpotifyClient, type SpotifyPort } from "./features/spotify/infrastructure/spotifyClient.js";
+import { SpotifyCredentialsStore } from "./features/spotify/infrastructure/spotifyCredentialsStore.js";
 import { SpotifyLinkStore } from "./features/spotify/infrastructure/spotifyLinkStore.js";
 import { registerSpotifyRoutes } from "./features/spotify/interface/httpRoutes.js";
 import { AccessService } from "./features/access/application/accessService.js";
@@ -277,10 +278,14 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   // Hooks only reach routes registered after them.
   registerAccessGuard(fastify, accessService, authMiddleware);
   registerAccessRoutes(fastify, accessService, authMiddleware);
+  const spotifyCredentials = new SpotifyCredentialsStore(db, config.sessionSecret, {
+    clientId: config.spotifyClientId,
+    clientSecret: config.spotifyClientSecret,
+  });
   const spotifyService = new SpotifyService({
-    client: deps.spotifyPort ?? new SpotifyClient(config),
+    client: deps.spotifyPort ?? new SpotifyClient(() => spotifyCredentials.current()),
     store: new SpotifyLinkStore(db, config.sessionSecret),
-    configured: Boolean(config.spotifyClientId && config.spotifyClientSecret),
+    credentials: spotifyCredentials,
     redirectUri: `${config.appBaseUrl}/api/spotify/callback`,
     logger,
   });

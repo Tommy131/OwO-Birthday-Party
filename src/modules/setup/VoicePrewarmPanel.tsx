@@ -11,11 +11,16 @@ interface PrewarmStatus {
   total: number;
   done: number;
   failed: number;
+  expected: number;
+  ready: number;
 }
 
 const POLL_MS = 3000;
 
-/** The host prepares the narration clips before the party; already made ones are kept. */
+/**
+ * The host prepares the narration clips before the party. Once the server has them all, preparing
+ * stays off until the host clears them.
+ */
 export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
   const [status, setStatus] = useState<PrewarmStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +33,8 @@ export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
   const refresh = useCallback(async () => {
     const res = await apiFetch<PrewarmStatus>("/api/voice/prewarm");
     if (res.ok) setStatus(res.data);
-  }, []);
+    else setError(errorText(locale, res.error));
+  }, [locale]);
 
   useEffect(() => {
     void refresh();
@@ -59,6 +65,14 @@ export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
     else setError(errorText(locale, res.error));
   };
 
+  const complete = status !== null && status.expected > 0 && status.ready >= status.expected;
+  const unavailable = status !== null && status.expected === 0;
+  const label = status?.running
+    ? "voice.preparing"
+    : status && status.ready > 0 && !complete
+      ? "voice.prepareMissing"
+      : "voice.prepare";
+
   return (
     <div className="party-container">
       <section className="party-card">
@@ -69,7 +83,20 @@ export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
             {error}
           </p>
         ) : null}
-        {status && status.total > 0 ? (
+        {status && !status.running && status.expected > 0 ? (
+          <p className="party-banner" role="status">
+            {t(complete ? "voice.complete" : "voice.ready", {
+              ready: status.ready,
+              total: status.expected,
+            })}
+          </p>
+        ) : null}
+        {unavailable ? (
+          <p className="party-banner" role="status">
+            {t("voice.unavailable")}
+          </p>
+        ) : null}
+        {status && status.total > 0 && (status.running || status.failed > 0) ? (
           <p className="party-banner" role="status">
             {t("voice.progress", { done: status.done, total: status.total })}
             {status.failed > 0 ? ` · ${t("voice.failed", { count: status.failed })}` : ""}
@@ -79,10 +106,10 @@ export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
           <button
             type="button"
             className="party-btn party-btn--primary"
-            disabled={status === null || status.running}
+            disabled={status === null || status.running || complete || unavailable}
             onClick={() => void start()}
           >
-            {t(status?.running ? "voice.preparing" : "voice.prepare")}
+            {t(label)}
           </button>
           <button type="button" className="party-btn" onClick={() => setConfirming(true)}>
             {t("voice.clear")}

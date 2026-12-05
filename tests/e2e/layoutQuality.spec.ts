@@ -49,13 +49,7 @@ test("settings cards keep their spacing and their choices stay inset", async ({ 
     path: "/settings",
     viewport: { width: 320, height: 700 },
   });
-  await expect(page.locator(".party-card")).toHaveCount(6);
-  const gaps = await page.locator(".party-card").evaluateAll((cards) =>
-    cards.slice(1).map((card, index) => {
-      return card.getBoundingClientRect().top - cards[index]!.getBoundingClientRect().bottom;
-    })
-  );
-  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
+  await expect(page.getByRole("tab")).toHaveCount(4);
   expect(await spilling(page, ".party-fieldset", ".party-card")).toBe(0);
   const insets = await page.locator("fieldset").first().evaluate((fieldset) => {
     const box = fieldset.getBoundingClientRect();
@@ -63,7 +57,45 @@ test("settings cards keep their spacing and their choices stay inset", async ({ 
     return [box.left - card.left, card.right - box.right];
   });
   expect(Math.min(...insets)).toBeGreaterThanOrEqual(12);
-  await expectNoHorizontalOverflow(page);
+
+  for (const [tab, count] of [["screen", 2], ["spotify", 2], ["ai", 2]] as const) {
+    await page.locator(`#settings-tab-${tab}`).click();
+    const cards = page.locator(`#settings-panel-${tab} .party-card`);
+    await expect(cards).toHaveCount(count);
+    const gap = await cards.evaluateAll(
+      ([first, second]) =>
+        second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom
+    );
+    expect(gap).toBeGreaterThanOrEqual(16);
+    expect(await spilling(page, `#settings-panel-${tab} .party-mono`, ".party-card")).toBe(0);
+    await expectNoHorizontalOverflow(page);
+  }
+});
+
+test("settings tabs work by keyboard, keep their address and pass axe", async ({ app }) => {
+  const page = await app.openAs(app.party.host, { path: "/settings" });
+  await page.getByRole("tab", { name: "Permissions" }).focus();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tab", { name: "AI & voice" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "owo-ai-studio connection" })).toBeVisible();
+  // No gateway is configured in the tests, and the page says so.
+  await expect(page.getByText("Turned off", { exact: true })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Prepare clips" })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "AI & voice" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  for (const tab of ["permissions", "screen", "spotify", "ai"]) {
+    await page.locator(`#settings-tab-${tab}`).click();
+    await expect(page.locator(`#settings-panel-${tab} .party-card`).first()).toBeVisible();
+    // A button that has just been enabled still fades in; check once it has settled.
+    await expect(async () => {
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    }).toPass({ timeout: 5000 });
+  }
+  expect(app.errors).toEqual([]);
 });
 
 test("the signed-out phone page has no bar covering its only action", async ({ app, isMobile }) => {
@@ -139,8 +171,11 @@ test("phone navigation labels fit their buttons without splitting short words", 
 });
 
 test("the top bar stays in reach while a long page scrolls", async ({ app }) => {
-  const page = await app.openAs(app.party.host, { path: "/settings" });
-  await expect(page.locator(".party-card")).toHaveCount(6);
+  const page = await app.openAs(app.party.host, {
+    path: "/settings?tab=spotify",
+    viewport: { width: 390, height: 500 },
+  });
+  await expect(page.locator("#settings-panel-spotify .party-card")).toHaveCount(2);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const box = await page.locator(".party-topbar").boundingBox();
   expect(Math.abs(box!.y)).toBeLessThan(1);

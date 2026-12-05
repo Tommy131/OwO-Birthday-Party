@@ -29,7 +29,13 @@ export interface PrewarmStatus {
   total: number;
   done: number;
   failed: number;
+  /** Sentences that need no player names: how many there are, and how many have a clip. */
+  expected: number;
+  ready: number;
 }
+
+/** One "prepare" run, kept in memory. */
+type PrewarmRun = Pick<PrewarmStatus, "running" | "total" | "done" | "failed">;
 
 export interface VoiceDeps {
   tts: LocalTtsPort;
@@ -66,7 +72,7 @@ export class VoiceService {
   private readonly failedAt = new Map<string, number>();
   private busy = false;
   private closed = false;
-  private warmup: PrewarmStatus = { running: false, total: 0, done: 0, failed: 0 };
+  private warmup: PrewarmRun = { running: false, total: 0, done: 0, failed: 0 };
 
   constructor(private readonly deps: VoiceDeps) {}
 
@@ -106,20 +112,18 @@ export class VoiceService {
   }
 
   status(): PrewarmStatus {
-    return { ...this.warmup };
+    const wanted = this.staticSentences();
+    const ready = wanted.filter(({ text, locale }) => {
+      const id = this.identify(text, locale)?.id;
+      return id !== undefined && this.deps.store.find(id) !== null;
+    }).length;
+    return { ...this.warmup, expected: wanted.length, ready };
   }
 
   /** Prepares everything that needs no player names. Already cached clips are skipped. */
   prewarmStatic(): PrewarmStatus {
     if (this.warmup.running) return this.status();
-    const parts = staticParts(this.deps.content());
-    const pages = this.pages();
-    const wanted = LOCALES.flatMap((locale) =>
-      [
-        ...parts.map((part) => this.render(part, locale)),
-        ...pages.map((page) => this.pageText(page, locale)),
-      ].map((text) => ({ text: text.trim().slice(0, MAX_TEXT), locale }))
-    ).filter((item) => item.text && this.deps.tts.voiceFor(item.locale));
+    const wanted = this.staticSentences();
     const run = { running: wanted.length > 0, total: wanted.length, done: 0, failed: 0 };
     this.warmup = run;
     for (const { text, locale } of wanted) {
@@ -163,6 +167,27 @@ export class VoiceService {
     for (const job of this.queue.splice(0)) this.finish(job, false);
   }
 
+  private staticSentences(): Array<{ text: string; locale: SupportedLocale }> {
+    const parts = staticParts(this.deps.content());
+    const pages = this.pages();
+    return LOCALES.flatMap((locale) =>
+      [
+        ...parts.map((part) => this.render(part, locale)),
+        ...pages.map((page) => this.pageText(page, locale)),
+      ].map((text) => ({ text: text.trim().slice(0, MAX_TEXT), locale }))
+    ).filter((item) => item.text && this.deps.tts.voiceFor(item.locale));
+  }
+
+  /** The clip a sentence is kept as; `null` when no voice would read it. */
+  private identify(written: string, locale: SupportedLocale) {
+    // Numbers become words before hashing too, so clips with garbled digits are not reused.
+    const text = spokenForm(written, locale);
+    const voice = this.deps.tts.voiceFor(locale);
+    if (!voice || !text) return null;
+    const epoch = this.deps.store.epoch();
+    return { id: clipId(epoch ? `${voice}#${epoch}` : voice, locale, text), text, epoch };
+  }
+
   private pages() {
     return tutorialPages(Object.keys(this.deps.dictionaries().en), this.deps.limits());
   }
@@ -189,12 +214,9 @@ export class VoiceService {
     locale: SupportedLocale,
     urgent: boolean
   ): Promise<string | null> {
-    // Numbers become words before hashing too, so clips with garbled digits are not reused.
-    const text = spokenForm(written, locale);
-    const voice = this.deps.tts.voiceFor(locale);
-    if (!voice || !text || this.closed) return Promise.resolve(null);
-    const epoch = this.deps.store.epoch();
-    const id = clipId(epoch ? `${voice}#${epoch}` : voice, locale, text);
+    const clip = this.identify(written, locale);
+    if (!clip || this.closed) return Promise.resolve(null);
+    const { id, text, epoch } = clip;
     if (this.deps.store.find(id)) return Promise.resolve(clipUrl(id));
     if (Date.now() - (this.failedAt.get(id) ?? -RETRY_AFTER_MS) < RETRY_AFTER_MS) {
       return Promise.resolve(null);

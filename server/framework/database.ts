@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { stripPlaceholderTranslations } from "../features/photo-wall/domain/photo.js";
 
-export const CURRENT_SCHEMA_VERSION = 16;
+export const CURRENT_SCHEMA_VERSION = 17;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -375,6 +375,10 @@ export function migrateDatabase(db: DatabaseSync): void {
   // v16: the account that runs the television, and how the host has set it
   ensureColumn(db, "system_settings", "screen_user_id", "TEXT");
   ensureColumn(db, "system_settings", "screen_state", "TEXT");
+
+  // v17: the Spotify app entered in the settings (client secret encrypted)
+  ensureColumn(db, "system_settings", "spotify_client_id", "TEXT");
+  ensureColumn(db, "system_settings", "spotify_client_secret", "TEXT");
 
   removePlaceholderTranslations(db);
   migrateLegacyGameSessions(db);

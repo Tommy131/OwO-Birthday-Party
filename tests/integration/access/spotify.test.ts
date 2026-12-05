@@ -92,6 +92,49 @@ describe("Spotify now playing", () => {
   const callback = (state: string, code = "good") =>
     party.call(party.host, "GET", `/api/spotify/callback?state=${state}&code=${code}`);
 
+  it("lets only the host change the app, and never sends the secret back", async () => {
+    const url = "/api/spotify/app";
+    const body = { clientId: "NewClient123", clientSecret: "TopSecret456" };
+    for (const method of ["GET", "PUT", "DELETE"] as const) {
+      expect((await party.call(party.guests[0]!, method, url, body)).statusCode).toBe(403);
+    }
+    expect((await party.call(party.host, "GET", url)).json().data).toMatchObject({
+      clientId: "id",
+      secretSet: true,
+      source: "environment",
+    });
+
+    await callback(await startConnect());
+    const saved = await party.call(party.host, "PUT", url, body);
+    expect(saved.json().data).toMatchObject({ clientId: "NewClient123", source: "settings" });
+    expect(saved.body).not.toContain("TopSecret456");
+    const row = party.built.db
+      .prepare("SELECT spotify_client_secret FROM system_settings WHERE id = 1")
+      .get() as { spotify_client_secret: string };
+    expect(row.spotify_client_secret).not.toContain("TopSecret456");
+    // The account was connected to the other app.
+    const connected = async () =>
+      (await party.call(party.host, "GET", "/api/spotify")).json().data.connected;
+    expect(await connected()).toBe(false);
+
+    // An empty secret keeps the stored one, and the connection with it.
+    await callback(await startConnect());
+    const kept = await party.call(party.host, "PUT", url, { ...body, clientSecret: "" });
+    expect(kept.statusCode).toBe(200);
+    expect(await connected()).toBe(true);
+
+    const other = { clientId: "AnotherClient1", clientSecret: "" };
+    const refused = await party.call(party.host, "PUT", url, other);
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().error.messageKey).toBe("spotifyApp.secretRequired");
+    const invalid = await party.call(party.host, "PUT", url, { ...body, clientId: "no spaces!" });
+    expect(invalid.json().error.messageKey).toBe("spotifyApp.invalid");
+
+    const reset = await party.call(party.host, "DELETE", url);
+    expect(reset.json().data).toMatchObject({ clientId: "id", source: "environment" });
+    expect(await connected()).toBe(false);
+  });
+
   it("connects the host once per state and stores the token encrypted", async () => {
     expect((await party.call(party.guests[0]!, "GET", "/api/spotify/connect")).statusCode).toBe(403);
 

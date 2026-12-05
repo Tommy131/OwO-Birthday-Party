@@ -30,6 +30,7 @@ export class AiHostService {
         enabled: this.config.localLlmEnabled,
         reachable: llmReachable,
         model: this.config.localLlmModel,
+        baseUrl: this.config.localLlmBaseUrl,
       },
     };
   }

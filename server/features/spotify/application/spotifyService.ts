@@ -3,7 +3,11 @@
  * that plays there. The only thing it can change is adding a song to the queue.
  */
 import { randomBytes } from "node:crypto";
-import type { NowPlaying, SpotifyStatus } from "../../../../src/domain/screen.js";
+import type {
+  NowPlaying,
+  SpotifyAppSettings,
+  SpotifyStatus,
+} from "../../../../src/domain/screen.js";
 import type { Logger } from "../../../framework/logger.js";
 import { parseNowPlaying } from "../domain/nowPlaying.js";
 import {
@@ -12,6 +16,7 @@ import {
   type SpotifyPort,
   type SpotifyTokens,
 } from "../infrastructure/spotifyClient.js";
+import type { SpotifyCredentialsStore } from "../infrastructure/spotifyCredentialsStore.js";
 import type { SpotifyLinkStore } from "../infrastructure/spotifyLinkStore.js";
 
 const STATE_TTL_MS = 10 * 60_000;
@@ -20,7 +25,7 @@ const REMEMBERED_REQUESTS = 200;
 export interface SpotifyDeps {
   client: SpotifyPort;
   store: SpotifyLinkStore;
-  configured: boolean;
+  credentials: SpotifyCredentialsStore;
   redirectUri: string;
   logger: Logger;
   now?: () => number;
@@ -42,10 +47,55 @@ export class SpotifyService {
     this.now = deps.now ?? Date.now;
   }
 
-  status(): SpotifyStatus {
-    const connected = this.deps.configured && this.deps.store.load() !== null;
+  private configured(): boolean {
+    const { clientId, clientSecret } = this.deps.credentials.current();
+    return Boolean(clientId && clientSecret);
+  }
+
+  /** What the settings page may know about the app; the secret itself never leaves. */
+  appSettings(): SpotifyAppSettings {
+    const saved = this.deps.credentials.saved();
+    const { clientId, clientSecret } = this.deps.credentials.current();
     return {
-      configured: this.deps.configured,
+      clientId,
+      secretSet: Boolean(clientSecret),
+      source: saved ? "settings" : clientId || clientSecret ? "environment" : "none",
+      redirectUri: this.deps.redirectUri,
+    };
+  }
+
+  /**
+   * Stores another app. An empty secret keeps the saved one, which only works for the same client
+   * id; returns `false` when a secret is needed.
+   */
+  saveApp(clientId: string, clientSecret: string): boolean {
+    const saved = this.deps.credentials.saved();
+    const secret = clientSecret || (saved?.clientId === clientId ? saved.clientSecret : "");
+    if (!secret) return false;
+    this.changeApp(() => this.deps.credentials.save({ clientId, clientSecret: secret }));
+    return true;
+  }
+
+  clearApp(): void {
+    this.changeApp(() => this.deps.credentials.clear());
+  }
+
+  /** A connected account belongs to one app, so another client id ends the connection. */
+  private changeApp(change: () => void): void {
+    const before = this.deps.credentials.current().clientId;
+    change();
+    this.states.clear();
+    this.access = null;
+    this.problem = null;
+    this.waitUntil = 0;
+    if (this.deps.credentials.current().clientId !== before) this.disconnect();
+  }
+
+  status(): SpotifyStatus {
+    const configured = this.configured();
+    const connected = configured && this.deps.store.load() !== null;
+    return {
+      configured,
       connected,
       problem: this.problem,
       canQueue: connected && this.canQueue(),
@@ -78,7 +128,7 @@ export class SpotifyService {
 
   /** Where to send the host to allow access; `null` when the app has no Spotify credentials. */
   authorizeUrl(userId: string): string | null {
-    if (!this.deps.configured) return null;
+    if (!this.configured()) return null;
     for (const [key, value] of this.states) {
       if (value.expiresAt <= this.now()) this.states.delete(key);
     }
@@ -116,7 +166,7 @@ export class SpotifyService {
 
   /** One look at what plays. Never throws. */
   async poll(): Promise<void> {
-    if (this.polling || !this.deps.configured || this.now() < this.waitUntil) return;
+    if (this.polling || !this.configured() || this.now() < this.waitUntil) return;
     this.polling = true;
     try {
       const token = await this.accessToken();

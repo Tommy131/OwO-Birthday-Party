@@ -62,6 +62,7 @@
 - **FR-16（配音缓存与播放）**：六个游戏的阶段播报、教学、问答题目、共创主题与赛后战报可朗读；底牌、词语、查验等私密信息与玩家手打的句子不配音。固定句子预先生成并缓存在应用服务器，带名字的句子开局时生成。手机播报默认关闭、按本人语言；大屏在线且开启声音时手机自动静音并提示。
 - **FR-17（电视大屏模式）**：房主指定一个非管理员账号为大屏账号；它登录后进入只读的全屏投屏页（对局或拍立得轮播、正在播放、倒计时、加入与 Jam 二维码、滚动弹幕），默认英语播报；房主在手机上遥控（[ADR-0012](adr/0012-dedicated-screen-account.md)）。
 - **FR-19（扫码点歌）**：宾客搜索歌曲并加入房主 Spotify 的播放队列，限次、可关闭，大屏显示点歌人（[ADR-0013](adr/0013-spotify-now-playing.md)）。
+- **FR-20（分类设置页）**：设置页按权限、大屏、Spotify、AI 与配音分标签页，仅管理员可用。管理员可修改 Spotify 应用凭据（[ADR-0014](adr/0014-spotify-app-credentials-in-settings.md)）、查看 owo-ai-studio 网关连接状态；静态配音全部存在时不能重复生成，清除后才可以。
 - **FR-18（Spotify 正在播放）**：房主连接账号后，大屏在线时显示该账号正在播放的曲目，含时长、播放状态与来自 LRCLIB 的歌词（可关闭；只读，[ADR-0013](adr/0013-spotify-now-playing.md)）；不可用时退回应用内播放器与 Jam 二维码。
 
 ### 非功能性需求（NFR · 对标 ISO/IEC 25010）
@@ -117,7 +118,7 @@ sequenceDiagram
 
 - 声明式 JSON 携带 `schemaVersion`；数据库版本由 `schema_meta` 幂等管理。
 - M1 核心表：`users`、`sessions`、`oidc_states`、`invitations`、`rsvps`、`rooms`、`room_members`。
-- M2/M3 增量扩展表：`photos`、`photo_reactions`、`game_sessions`、`room_removed_members`（当前 Schema v8，遵循 Expand/Contract 模式，见 [ADR-0006](adr/0006-current-party-room-and-authoritative-games.md)）。
+- M2/M3 增量扩展表：`photos`、`photo_reactions`、`game_sessions`、`room_removed_members`（当前 Schema v17，遵循 Expand/Contract 模式，见 [ADR-0006](adr/0006-current-party-room-and-authoritative-games.md)）。
 
 ## 7. 接口与 UI 状态契约
 

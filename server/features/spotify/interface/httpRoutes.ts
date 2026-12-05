@@ -10,6 +10,12 @@ import type { SpotifyService } from "../application/spotifyService.js";
 const searchSchema = z.object({ q: z.string().trim().min(1).max(80) });
 const requestSchema = z.object({ trackId: z.string().regex(/^[A-Za-z0-9]{22}$/) });
 
+// An empty secret keeps the stored one.
+const appSchema = z.object({
+  clientId: z.string().trim().regex(/^[A-Za-z0-9]{8,128}$/),
+  clientSecret: z.string().trim().regex(/^[A-Za-z0-9]{8,128}$/).or(z.literal("")),
+});
+
 const callbackSchema = z.object({
   state: z.string().min(1).max(200),
   code: z.string().min(1).max(2000),
@@ -28,6 +34,31 @@ export function registerSpotifyRoutes(
   app.get("/api/spotify", host, async (_request, reply) =>
     reply.send({ ok: true, data: spotify.status() })
   );
+
+  app.get("/api/spotify/app", host, async (_request, reply) =>
+    reply.send({ ok: true, data: spotify.appSettings() })
+  );
+
+  app.put("/api/spotify/app", host, async (request, reply) => {
+    const parsed = appSchema.safeParse(request.body);
+    const saved = parsed.success && spotify.saveApp(parsed.data.clientId, parsed.data.clientSecret);
+    if (!saved) {
+      return reply.code(400).send({
+        ok: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          messageKey: parsed.success ? "spotifyApp.secretRequired" : "spotifyApp.invalid",
+          message: "Invalid Spotify app credentials",
+        },
+      });
+    }
+    return reply.send({ ok: true, data: spotify.appSettings() });
+  });
+
+  app.delete("/api/spotify/app", host, async (_request, reply) => {
+    spotify.clearApp();
+    return reply.send({ ok: true, data: spotify.appSettings() });
+  });
 
   // For the screen: the words of the song it is showing, never of a song a client names.
   app.get("/api/spotify/lyrics", { preHandler: auth.requireAuth }, async (request, reply) => {

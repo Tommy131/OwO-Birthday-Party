@@ -45,6 +45,7 @@ test.describe("Party hours and the living-room screen", () => {
     await expect(guest.getByRole("navigation").getByRole("button", { name: "TV Stage" })).toHaveCount(0);
 
     await openModule(host, "Platform Settings");
+    await host.getByRole("tab", { name: "Big screen" }).click();
     await host.getByRole("checkbox", { name: /Friend 1/ }).check();
     await host.getByRole("button", { name: "Save", exact: true }).last().click();
     await expect(host.getByText("Saved.")).toBeVisible();

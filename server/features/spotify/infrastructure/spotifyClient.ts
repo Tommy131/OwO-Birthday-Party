@@ -3,7 +3,7 @@
  * error messages.
  */
 import { z } from "zod";
-import type { AppConfig } from "../../../framework/config.js";
+import type { SpotifyAppCredentials } from "./spotifyCredentialsStore.js";
 
 const ACCOUNTS = "https://accounts.spotify.com";
 const API = "https://api.spotify.com/v1";
@@ -46,12 +46,13 @@ export interface SpotifyPort {
 }
 
 export class SpotifyClient implements SpotifyPort {
-  constructor(private readonly config: AppConfig) {}
+  /** Read on every call: the host can change the app while the server runs. */
+  constructor(private readonly credentials: () => SpotifyAppCredentials) {}
 
   authorizeUrl(state: string, redirectUri: string): string {
     const params = new URLSearchParams({
       response_type: "code",
-      client_id: this.config.spotifyClientId,
+      client_id: this.credentials().clientId,
       scope: SPOTIFY_SCOPE,
       redirect_uri: redirectUri,
       state,
@@ -100,9 +101,8 @@ export class SpotifyClient implements SpotifyPort {
   }
 
   private async token(body: Record<string, string>): Promise<SpotifyTokens> {
-    const basic = Buffer.from(
-      `${this.config.spotifyClientId}:${this.config.spotifyClientSecret}`
-    ).toString("base64");
+    const { clientId, clientSecret } = this.credentials();
+    const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
     const res = await fetch(`${ACCOUNTS}/api/token`, {
       method: "POST",
       headers: {

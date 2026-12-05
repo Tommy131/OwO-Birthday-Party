@@ -105,4 +105,20 @@ describe("Cached narration routes", () => {
     expect(started.statusCode).toBe(202);
     expect(started.json().data.total).toBeGreaterThan(200);
   });
+
+  it("reports how much is already prepared, and starts over after clearing", async () => {
+    const status = async () =>
+      (await party.call(party.host, "GET", "/api/voice/prewarm")).json().data;
+    const before = await status();
+    expect(before.ready).toBe(0);
+    expect(before.expected).toBeGreaterThan(200);
+
+    await party.call(party.host, "POST", "/api/voice/prewarm", {});
+    await expect
+      .poll(async () => (await status()).ready, { timeout: 20_000 })
+      .toBe(before.expected);
+
+    await party.call(party.host, "DELETE", "/api/voice/clips");
+    expect((await status()).ready).toBe(0);
+  }, 30_000);
 });

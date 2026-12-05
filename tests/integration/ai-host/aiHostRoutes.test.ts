@@ -10,6 +10,7 @@ import { createLogger } from "../../../server/framework/logger.js";
 describe("AI Host status route", () => {
   let built: BuiltApp;
   let userCookie: string;
+  let guestCookie: string;
 
   beforeEach(() => {
     const logger = createLogger("test-ai-host");
@@ -47,15 +48,32 @@ describe("AI Host status route", () => {
     });
     const session = authStore.createSession(user.id, 3600);
     userCookie = `${config.sessionCookieName}=${signSessionId(session.id, config.sessionSecret)}`;
+    const guest = authStore.upsertUserFromSso({
+      ssoSub: "ai-test-guest",
+      username: "guest",
+      displayName: "Guest",
+      email: null,
+      roleIfNewOrWhitelisted: "guest",
+      isWhitelistedHost: false,
+      preferredLocale: "en",
+    });
+    const guestSession = authStore.createSession(guest.id, 3600);
+    guestCookie = `${config.sessionCookieName}=${signSessionId(guestSession.id, config.sessionSecret)}`;
   });
 
   afterEach(async () => {
     await built.lifecycle.shutdown("TEST");
   });
 
-  it("requires auth on /api/ai-host/status and returns CosyVoice status when signed in", async () => {
+  it("requires auth on /api/ai-host/status and shows the gateway status to the host only", async () => {
     const unauth = await built.fastify.inject({ method: "GET", url: "/api/ai-host/status" });
     expect(unauth.statusCode).toBe(401);
+    const asGuest = await built.fastify.inject({
+      method: "GET",
+      url: "/api/ai-host/status",
+      headers: { cookie: guestCookie },
+    });
+    expect(asGuest.statusCode).toBe(403);
 
     const okRes = await built.fastify.inject({
       method: "GET",
