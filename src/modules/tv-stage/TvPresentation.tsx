@@ -30,6 +30,8 @@ interface TvPresentationProps {
   flying: boolean;
   /** Seconds to the cake; `null` when no time is set. */
   remaining: number | null;
+  /** Guests in the room right now: the cake is cut into that many pieces. */
+  present: number;
   danmu: DanmuMessage[];
   exit: ReactNode;
   /** What fills the screen; `auto` shows a running match and otherwise the photos. */
@@ -74,6 +76,7 @@ export function TvPresentation({
   photo,
   flying,
   remaining,
+  present,
   danmu,
   exit,
   mode = "auto",
@@ -104,7 +107,7 @@ export function TvPresentation({
       data-testid="tv-presentation"
     >
       {exit ? <div className="tv-presentation__exit">{exit}</div> : null}
-      <CakeMoment locale={locale} remaining={remaining} />
+      <CakeMoment locale={locale} remaining={remaining} present={present} />
       <SongToast locale={locale} song={song} />
       {mode === "karaoke" && karaoke ? <div className="tv-presentation__karaoke">{karaoke}</div> : null}
       {/* Wishes stay over the picture, off the countdown and codes; a canvas has the whole width. */}

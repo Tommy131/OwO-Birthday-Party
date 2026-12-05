@@ -171,9 +171,19 @@ test("the screen account shows the party, the host steers it and phones go quiet
   await party.call(party.host, "PUT", "/api/countdown", {
     cakeTimeUtc: new Date(Date.now() + 4000).toISOString(),
   });
-  await expect(tv.locator(".cake-moment")).toBeVisible({ timeout: 12_000 });
+  await expect(tv.getByTestId("cake-show")).toBeVisible({ timeout: 12_000 });
   await tv.waitForTimeout(1500);
   await tv.screenshot({ path: testInfo.outputPath("screen-cake.png") });
+  // The screen has nobody to click: no buttons, and the show plays on by itself.
+  await expect(tv.getByTestId("cake-show").getByRole("button")).toHaveCount(0);
+  await expect(tv.getByTestId("cake-show").getByRole("status")).toHaveText(/pieces, one for everyone/, {
+    timeout: 15_000,
+  });
+  await tv.screenshot({ path: testInfo.outputPath("screen-cake-cut.png") });
+  // The phones saw it too; back to the party on each.
+  for (const page of [host, guest, phone]) {
+    await page.getByRole("button", { name: "Back to the party" }).click();
+  }
 
   // The host's living-room page shows the same song, also while presenting.
   await expect(host.locator(".screen-music__info").getByText("Birthday Song")).toBeVisible({

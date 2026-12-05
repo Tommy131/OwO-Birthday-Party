@@ -26,6 +26,7 @@ export type IconName =
   | "signal-off"
   | "dice"
   | "undo"
+  | "replay"
   | "trash"
   | "eraser"
   | "close"
@@ -83,6 +84,14 @@ export function PartyIcon({ name, size }: { name: IconName; size?: number | unde
         <Icon size={size}>
           <path d="M9 14 4 9l5-5" />
           <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+        </Icon>
+      );
+    case "replay":
+      return (
+        <Icon size={size}>
+          <path d="M3 12a9 9 0 1 0 3-6.7" />
+          <path d="M3 3v6h6" />
+          <path d="M10 9l5 3-5 3Z" />
         </Icon>
       );
     case "trash":

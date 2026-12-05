@@ -1,0 +1,423 @@
+/* The cake-cutting show (CakeCeremony.tsx). Colours of the cake and the chef are fixed tokens:
+   a real cake looks the same in both themes; the scrim and the words follow the theme. */
+
+.cake-show {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: var(--space-lg);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-background) 58%, transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  animation: cakeShowFade 0.45s ease-out backwards;
+}
+@keyframes cakeShowFade {
+  from {
+    opacity: 0;
+  }
+}
+
+.cake-show__rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax 0 0 -80vmax;
+  background: repeating-conic-gradient(from 0deg, var(--cake-rays) 0deg 9deg, transparent 9deg 24deg);
+  mask-image: radial-gradient(circle, black 6%, transparent 42%);
+  -webkit-mask-image: radial-gradient(circle, black 6%, transparent 42%);
+  animation: cakeRays 24s linear infinite;
+  pointer-events: none;
+}
+@keyframes cakeRays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cake-show__panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-md);
+  width: min(100%, 1640px);
+  max-height: 100%;
+  text-align: center;
+}
+.cake-show__panel > * {
+  min-width: 0;
+}
+
+.cake-show__title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: clamp(var(--font-size-display-sm), 6vh, 72px);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* The picture takes what the words and the buttons leave. */
+.cake-show__scene {
+  display: block;
+  width: min(100%, calc(64dvh * 560 / 360));
+  height: auto;
+  overflow: visible;
+}
+
+.cake-show__caption {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: clamp(var(--font-size-display-sm), 4.5vh, 56px);
+  font-weight: 800;
+  line-height: 1.3;
+}
+.cake-show--done .cake-show__caption {
+  animation: cakeCaption 0.6s var(--easing-spring) backwards;
+}
+@keyframes cakeCaption {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+}
+
+.cake-show__actions {
+  justify-content: center;
+}
+
+/* —— The cake —— */
+.cake-show__cake {
+  transform-box: view-box;
+  transform-origin: 230px 200px;
+}
+.cake-show--arrive .cake-show__cake {
+  animation: cakeArrive 2.2s var(--easing-spring) backwards;
+}
+@keyframes cakeArrive {
+  0% {
+    opacity: 0;
+    transform: scale(0.05) rotate(-720deg);
+    filter: brightness(2.2) drop-shadow(0 0 30px var(--cake-flame));
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12) rotate(-12deg);
+    filter: brightness(1.5) drop-shadow(0 0 26px var(--cake-flame));
+  }
+  80% {
+    transform: scale(0.97) rotate(4deg);
+    filter: brightness(1.15) drop-shadow(0 0 14px var(--cake-flame));
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+.cake-show__plate {
+  fill: var(--cake-plate);
+}
+.cake-show__plate-rim {
+  fill: var(--cake-plate-rim);
+}
+.cake-show__slice {
+  transition: transform 0.9s var(--easing-spring);
+}
+.cake-show--apart .cake-show__slice,
+.cake-show--done .cake-show__slice {
+  transform: translate(var(--dx), var(--dy));
+}
+.cake-show__top {
+  fill: var(--cake-cream);
+  stroke-linejoin: round;
+}
+/* The uncut cake is one piece; once apart, each slice gets its own edge. */
+.cake-show__whole .cake-show__top,
+.cake-show--apart .cake-show__top,
+.cake-show--done .cake-show__top {
+  stroke: var(--cake-cream-shade);
+  stroke-width: 1.5;
+}
+.cake-show--apart .cake-show__whole,
+.cake-show--done .cake-show__whole {
+  opacity: 0;
+}
+.cake-show__sponge {
+  fill: var(--cake-sponge);
+}
+.cake-show__jam {
+  fill: var(--cake-jam);
+}
+.cake-show__frosting {
+  fill: var(--cake-cream);
+}
+.cake-show__face {
+  fill: var(--cake-sponge-cut);
+  stroke: var(--cake-jam);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+}
+.cake-show--apart .cake-show__face,
+.cake-show--done .cake-show__face {
+  opacity: 1;
+}
+.cake-show__berry circle {
+  fill: var(--cake-berry);
+}
+.cake-show__leaf {
+  fill: none;
+  stroke: var(--cake-berry-leaf);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.cake-show__candle {
+  fill: var(--cake-candle);
+}
+.cake-show__flame {
+  fill: var(--cake-flame);
+  stroke: var(--cake-flame-core);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: cakeFlicker 0.5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+@keyframes cakeFlicker {
+  to {
+    transform: scale(0.82, 1.14) rotate(4deg);
+  }
+}
+/* Blown out just before the first cut. */
+.cake-show__candles {
+  transition:
+    opacity 0.4s ease-in,
+    transform 0.4s ease-in;
+}
+.cake-show--cut .cake-show__flame,
+.cake-show--apart .cake-show__flame,
+.cake-show--done .cake-show__flame {
+  animation: none;
+  opacity: 0;
+}
+.cake-show--cut .cake-show__candles,
+.cake-show--apart .cake-show__candles,
+.cake-show--done .cake-show__candles {
+  opacity: 0;
+  transform: translateY(-16px);
+}
+
+.cake-show__cuts line {
+  stroke: var(--cake-glint);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 5px var(--cake-flame));
+  animation: cakeCut calc(var(--cut-ms) * 0.7) ease-out calc(0.45s + var(--i) * var(--cut-ms))
+    backwards;
+}
+@keyframes cakeCut {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* —— The chef —— */
+.cake-show--arrive .cake-show__chef {
+  animation: chefWalkIn 0.9s ease-out 1.6s backwards;
+}
+@keyframes chefWalkIn {
+  0% {
+    opacity: 0;
+    transform: translateX(150px);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(100px, -14px);
+  }
+  55% {
+    transform: translate(50px, 0);
+  }
+  80% {
+    transform: translate(18px, -10px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.cake-show--done .cake-show__chef {
+  animation: chefCheer 0.8s ease-in-out infinite;
+}
+@keyframes chefCheer {
+  50% {
+    transform: translateY(-16px);
+  }
+}
+.cake-show__knife-arm {
+  transform-box: view-box;
+  transform-origin: -22px 228px;
+  transform: rotate(-8deg);
+}
+.cake-show--cut .cake-show__knife-arm {
+  animation: chefChop var(--cut-ms) ease-in-out 0.45s var(--cuts);
+}
+@keyframes chefChop {
+  0% {
+    transform: rotate(-8deg);
+  }
+  35% {
+    transform: rotate(-30deg);
+  }
+  70% {
+    transform: rotate(16deg);
+  }
+  100% {
+    transform: rotate(-8deg);
+  }
+}
+.cake-show__jacket,
+.cake-show__hat {
+  fill: var(--cake-cream);
+  stroke: var(--cake-ink);
+  stroke-width: 2.5;
+}
+.cake-show__apron {
+  fill: var(--cake-apron);
+}
+.cake-show__trousers {
+  fill: var(--cake-trousers);
+}
+.cake-show__skin {
+  fill: var(--cake-skin);
+  stroke: var(--cake-ink);
+  stroke-width: 2;
+}
+.cake-show__arm {
+  stroke: var(--cake-cream);
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.cake-show__ink {
+  fill: var(--cake-ink);
+}
+.cake-show__cheek {
+  fill: var(--cake-berry);
+  opacity: 0.35;
+}
+.cake-show__smile {
+  fill: none;
+  stroke: var(--cake-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.cake-show__handle {
+  fill: var(--cake-knife-handle);
+}
+.cake-show__blade {
+  fill: var(--cake-knife);
+  stroke: var(--cake-knife-edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.cake-show__glint {
+  fill: var(--cake-glint);
+  opacity: 0;
+}
+.cake-show--cut .cake-show__glint {
+  animation: cakeTwinkle var(--cut-ms) ease-in-out 0.45s var(--cuts);
+}
+
+/* —— Sparkles and confetti —— */
+.cake-show__sparkles path {
+  fill: var(--cake-glint);
+  stroke: var(--cake-flame);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cakeTwinkle 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.27s);
+}
+@keyframes cakeTwinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+.cake-show__confetti > span {
+  position: absolute;
+  top: -4vh;
+  left: var(--x);
+  width: 1.1vh;
+  height: 2.2vh;
+  border-radius: 2px;
+  background: var(--color-primary);
+  animation: cakeConfetti var(--fall) linear var(--delay) infinite;
+  pointer-events: none;
+}
+.cake-show__confetti > span:nth-child(4n + 1) {
+  background: var(--cake-flame);
+}
+.cake-show__confetti > span:nth-child(4n + 2) {
+  background: var(--color-secondary);
+}
+.cake-show__confetti > span:nth-child(4n + 3) {
+  background: var(--cake-candle);
+}
+@keyframes cakeConfetti {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+  to {
+    transform: translateY(112vh) rotate(720deg);
+  }
+}
+
+/* A phone: words a little smaller, the picture leaves room for the two buttons. */
+@media (max-width: 649px) {
+  .cake-show {
+    padding: var(--space-md);
+  }
+  .cake-show__title {
+    font-size: var(--font-size-display-sm);
+  }
+  .cake-show__scene {
+    width: min(100%, calc(56dvh * 560 / 360));
+  }
+  .cake-show__caption {
+    font-size: var(--font-size-headline);
+  }
+}
+@media (max-height: 560px) {
+  .cake-show__panel {
+    gap: var(--space-sm);
+  }
+  .cake-show__scene {
+    width: min(100%, calc(52dvh * 560 / 360));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cake-show,
+  .cake-show *,
+  .cake-show__rays {
+    animation: none !important;
+    transition: none !important;
+  }
+  .cake-show__rays {
+    display: none;
+  }
+}

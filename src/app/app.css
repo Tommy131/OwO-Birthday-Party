@@ -5442,72 +5442,9 @@ html {
     transform: translate(-50%, 40px);
   }
 }
-.cake-moment {
-  position: fixed;
-  inset: 0;
-  z-index: 96;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--color-background) 55%, transparent);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-}
-.cake-moment__greeting {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-lg);
-  padding: var(--space-xl);
-  color: var(--color-text-primary);
-  font-size: clamp(32px, 9vh, 120px);
-  font-weight: 800;
-  text-align: center;
-  animation: cakePop 0.8s var(--easing-spring) backwards;
-}
-.cake-moment__greeting p {
-  margin: 0;
-}
-@keyframes cakePop {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-}
-.cake-moment__confetti > span {
-  position: absolute;
-  top: -4vh;
-  left: var(--x);
-  width: 1.1vh;
-  height: 2.2vh;
-  border-radius: 2px;
-  background: var(--color-primary);
-  animation: confettiFall var(--fall) linear var(--delay) infinite;
-}
-.cake-moment__confetti > span:nth-child(5n + 1) {
-  background: var(--color-accent);
-}
-.cake-moment__confetti > span:nth-child(5n + 2) {
-  background: var(--color-secondary);
-}
-.cake-moment__confetti > span:nth-child(5n + 3) {
-  background: var(--color-success);
-}
-.cake-moment__confetti > span:nth-child(5n + 4) {
-  background: var(--lyric-calm-to);
-}
-@keyframes confettiFall {
-  to {
-    transform: translateY(112vh) rotate(720deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .song-toast,
-  .cake-moment__greeting {
+  .song-toast {
     animation: none;
-  }
-  .cake-moment__confetti {
-    display: none;
   }
   .screen-lyrics__word--now {
     transform: none;

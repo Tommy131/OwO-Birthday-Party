@@ -41,6 +41,8 @@ interface TvStagePageProps {
   wall: PhotoWall;
   player: SharedPlayer;
   onOpenJam: () => void;
+  /** Guests in the room right now, for the cake-cutting show. */
+  present: number;
 }
 
 export function TvStagePage({
@@ -51,6 +53,7 @@ export function TvStagePage({
   wall,
   player,
   onOpenJam,
+  present,
 }: TvStagePageProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
@@ -127,6 +130,7 @@ export function TvStagePage({
           photo={currentPhoto}
           flying={slides.flying}
           remaining={remaining}
+          present={present}
           danmu={danmu}
           music={<ScreenMusicCard locale={locale} player={player} compact />}
           jam={player.state?.jam ?? null}

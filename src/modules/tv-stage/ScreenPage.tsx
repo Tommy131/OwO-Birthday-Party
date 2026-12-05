@@ -11,6 +11,7 @@ import { useCountdown } from "@core/ui/useCountdown";
 import { apiSend } from "@app/apiClient";
 import type { LiveRoom } from "@app/useLiveRoom";
 import { useNarration } from "@app/useNarration";
+import { countPresent } from "@modules/countdown/cakeSlices";
 import { useCakeTime } from "@modules/countdown/useCakeTime";
 import type { SharedPlayer } from "@modules/music-player/useSharedPlayer";
 import { GameEffectLayer } from "@modules/party-games/components/GameEffectLayer";
@@ -104,6 +105,10 @@ export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
             photo={slides.current}
             flying={slides.flying}
             remaining={remaining}
+            present={countPresent(
+              live.members.map((m) => m.userId),
+              live.onlineIds
+            )}
             danmu={[]}
             mode={state.mode}
             music={<ScreenMusicCard locale={locale} player={player} />}

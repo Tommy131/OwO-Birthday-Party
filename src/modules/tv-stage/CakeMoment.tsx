@@ -1,29 +1,33 @@
 /**
- * The countdown reaching zero is the high point of the evening: confetti and the greeting take
- * the screen for a while. Only the moment of arrival counts, not a screen opened later.
+ * The countdown reaching zero is the high point of the evening: the cake-cutting show takes the
+ * screen for a while and plays on a loop. Only the moment of arrival counts, not a screen opened
+ * later.
  */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import type { SupportedLocale } from "@domain/types";
-import { defaultLocalizer } from "@core/i18n/localizer";
-import { PartyIcon } from "@core/ui/icons";
+import { CakeCeremony } from "@modules/countdown/CakeCeremony";
+import { useCakeArrival } from "@modules/countdown/useCakeArrival";
 
-const SHOWN_MS = 30_000;
-const PIECES = 80;
+/** Long enough for a few rounds of the show. */
+const SHOWN_MS = 60_000;
 
 export function CakeMoment({
   locale,
   remaining,
+  present,
 }: {
   locale: SupportedLocale;
   remaining: number | null;
+  /** Guests in the room: the cake is cut into that many pieces. */
+  present: number;
 }) {
   const [active, setActive] = useState(false);
-  const previous = useRef<number | null>(null);
+  const arrival = useCakeArrival(remaining);
 
   useEffect(() => {
-    const before = previous.current;
-    previous.current = remaining;
-    if (remaining === 0 && before !== null && before > 0) setActive(true);
+    if (arrival > 0) setActive(true);
+  }, [arrival]);
+  useEffect(() => {
     if (remaining !== 0) setActive(false);
   }, [remaining]);
 
@@ -31,30 +35,12 @@ export function CakeMoment({
     if (!active) return;
     const timer = window.setTimeout(() => setActive(false), SHOWN_MS);
     return () => window.clearTimeout(timer);
-  }, [active]);
+  }, [active, arrival]);
 
   if (!active) return null;
   return (
     <div className="cake-moment" role="alert">
-      <div className="cake-moment__confetti" aria-hidden="true">
-        {Array.from({ length: PIECES }, (_, i) => (
-          <span
-            key={i}
-            // Spread by a fixed pattern: every screen rains the same way, without randomness.
-            style={
-              {
-                "--x": `${(i * 37) % 100}%`,
-                "--delay": `${((i * 53) % 40) / 10}s`,
-                "--fall": `${3 + ((i * 29) % 25) / 10}s`,
-              } as CSSProperties
-            }
-          />
-        ))}
-      </div>
-      <div className="cake-moment__greeting">
-        <PartyIcon name="cake" size={96} />
-        <p>{defaultLocalizer.t(locale, "tv.cakeTimeBanner")}</p>
-      </div>
+      <CakeCeremony locale={locale} present={present} />
     </div>
   );
 }

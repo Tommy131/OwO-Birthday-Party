@@ -26,6 +26,8 @@ import { useLiveRoom } from "@app/useLiveRoom";
 import { useOpenLobby } from "@app/useOpenLobby";
 import { useWakeCue } from "@app/useWakeCue";
 import { AccessNotice } from "@modules/access/AccessNotice";
+import { countPresent } from "@modules/countdown/cakeSlices";
+import { PartyCakeCeremony } from "@modules/countdown/PartyCakeCeremony";
 import { TvAccessPanel } from "@modules/access/TvAccessPanel";
 import { VoicePrewarmPanel } from "@modules/setup/VoicePrewarmPanel";
 import { FeedbackPage } from "@modules/feedback/FeedbackPage";
@@ -68,6 +70,8 @@ export function App() {
   );
   const [globalMusicPlaying, setGlobalMusicPlaying] = useState(false);
   const [openJamSignal, setOpenJamSignal] = useState(0);
+  const [cakeReplay, setCakeReplay] = useState(0);
+  const [cakePassed, setCakePassed] = useState(false);
 
   const player = useSharedPlayer({ user, locale });
   const live = useLiveRoom(user, joinCode);
@@ -87,6 +91,12 @@ export function App() {
   }, [access?.partyOpen, access?.canUseTv]);
   const userRef = useRef(user);
   userRef.current = user;
+  const present = countPresent(
+    live.members.map((member) => member.userId),
+    live.onlineIds
+  );
+  // Every phone in a room sees the cake being cut; the television has its own show.
+  const cakeShow = Boolean(user && roomCode && access && !access.isScreen);
 
   useEffect(() => {
     persistLocale(locale);
@@ -373,6 +383,7 @@ export function App() {
             wall={wall}
             player={player}
             onOpenJam={() => setOpenJamSignal((s) => s + 1)}
+            present={present}
           />
         );
       }
@@ -387,6 +398,7 @@ export function App() {
         live={live}
         wall={wall}
         canUseDanmu={partyOpen || tvAllowed}
+        onReplayCake={cakeShow && cakePassed ? () => setCakeReplay((n) => n + 1) : undefined}
       />
     );
   };
@@ -428,6 +440,15 @@ export function App() {
             onDismissLobby={openLobby.dismiss}
             onOpenGames={() => handleSelectModule("party-games")}
           />
+          {cakeShow ? (
+            <PartyCakeCeremony
+              locale={locale}
+              bus={live.bus}
+              present={present}
+              replaySignal={cakeReplay}
+              onPassedChange={setCakePassed}
+            />
+          ) : null}
         </>
       }
       floatingDock={

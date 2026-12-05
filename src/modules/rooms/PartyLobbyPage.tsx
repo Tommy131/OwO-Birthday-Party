@@ -25,6 +25,8 @@ interface PartyLobbyPageProps {
   live: LiveRoom;
   wall: PhotoWall;
   canUseDanmu: boolean;
+  /** Shown once the cake has been cut: plays the cake-cutting show again. */
+  onReplayCake?: (() => void) | undefined;
 }
 
 const DANMU_MAX = 200;
@@ -39,6 +41,7 @@ export function PartyLobbyPage({
   live,
   wall,
   canUseDanmu,
+  onReplayCake,
 }: PartyLobbyPageProps) {
   const [roomName, setRoomName] = useState("");
   const [joinCode, setJoinCode] = useState("");
@@ -136,6 +139,13 @@ export function PartyLobbyPage({
       <PageHeader
         title={t("lobby.title")}
         subtitle={hostName ? t("app.welcome", { host: hostName }) : t("app.subtitle")}
+        actions={
+          onReplayCake ? (
+            <button type="button" className="party-chip" onClick={onReplayCake}>
+              <PartyIcon name="cake" /> {t("cake.watchAgain")}
+            </button>
+          ) : undefined
+        }
       >
         {live.notice ? (
           <p className="party-banner" role="status">

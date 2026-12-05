@@ -228,6 +228,29 @@
   --celebrate-button-text: #2a0f1c;
   --celebrate-shadow: 0 24px 60px rgb(124 29 90 / 0.45);
 
+  /* —— Cake-cutting show: a real cake and its chef look the same in both themes —— */
+  --cake-sponge: #f3c98b;
+  --cake-sponge-cut: #e2ac62;
+  --cake-jam: #c81e4a;
+  --cake-cream: #fff7ef;
+  --cake-cream-shade: #f1dccb;
+  --cake-berry: #e11d48;
+  --cake-berry-leaf: #3f9d4a;
+  --cake-plate: #e9eef5;
+  --cake-plate-rim: #b9c3d1;
+  --cake-candle: #8ec5ff;
+  --cake-flame: #ffb703;
+  --cake-flame-core: #fff3b0;
+  --cake-ink: #3b2418;
+  --cake-skin: #f6cfa8;
+  --cake-apron: #be123c;
+  --cake-trousers: #3b4a6b;
+  --cake-knife: #dfe6ef;
+  --cake-knife-edge: #8d99ab;
+  --cake-knife-handle: #7a4a2a;
+  --cake-glint: #fffbe6;
+  --cake-rays: rgb(255 209 102 / 0.32);
+
   /* —— Fixed colours of physical or night-time scenes: identical in both themes —— */
   --color-pure-black: #000000;
   --color-pure-white: #ffffff;
