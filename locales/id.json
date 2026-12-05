@@ -1069,6 +1069,7 @@
   "settings.tabsLabel": "Kategori pengaturan",
   "settings.tab_permissions": "Izin",
   "settings.tab_screen": "Layar besar",
+  "settings.tab_wifi": "Wi-Fi tamu",
   "settings.tab_spotify": "Spotify",
   "settings.tab_ai": "AI & suara",
   "spotifyApp.title": "Aplikasi Spotify",
@@ -1103,5 +1104,17 @@
   "voice.complete": "Semua {{total}} klip sudah siap. Untuk membuat ulang, hapus semua suara dulu.",
   "voice.prepareMissing": "Buat klip yang kurang",
   "voice.unavailable": "Sintesis suara dinonaktifkan di server.",
-  "music.openPlayer": "Buka pemutar"
+  "music.openPlayer": "Buka pemutar",
+  "guestWifi.title": "Gambar Wi-Fi tamu",
+  "guestWifi.hint": "Layar besar menampilkan gambar ini di sela foto, dan terus menampilkannya selama belum ada foto. Mengunggah gambar baru menghapus gambar lama secara permanen.",
+  "guestWifi.currentPicture": "Sedang tampil di layar besar",
+  "guestWifi.newPicture": "Gambar baru",
+  "guestWifi.empty": "Belum ada gambar: layar besar tidak menampilkan info Wi-Fi.",
+  "guestWifi.choose": "Pilih gambar lain",
+  "guestWifi.chooseFirst": "Pilih gambar",
+  "guestWifi.upload": "Ganti gambar",
+  "guestWifi.confirmTitle": "Ganti gambar Wi-Fi?",
+  "guestWifi.confirmDesc": "Gambar saat ini dihapus dan tidak dapat dipulihkan. Layar besar langsung menampilkan yang baru.",
+  "guestWifi.saved": "Layar besar kini menampilkan gambar baru.",
+  "guestWifi.alt": "Nama, kata sandi, dan kode QR Wi-Fi tamu"
 }

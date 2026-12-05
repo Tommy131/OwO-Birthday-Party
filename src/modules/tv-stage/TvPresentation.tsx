@@ -47,6 +47,9 @@ interface TvPresentationProps {
   songRequests?: boolean | undefined;
   /** Drawn over everything, e.g. scrolling wishes. */
   overlay?: ReactNode;
+  /** The guest Wi-Fi picture; shown in the photo place when `showWifi`. */
+  wifiImageUrl?: string | null | undefined;
+  showWifi?: boolean | undefined;
 }
 
 /** Who is still in, as large pills; roles stay hidden until the audience view reveals them. */
@@ -82,6 +85,8 @@ export function TvPresentation({
   karaoke,
   songRequests = false,
   overlay,
+  wifiImageUrl = null,
+  showWifi = false,
 }: TvPresentationProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
@@ -163,6 +168,10 @@ export function TvPresentation({
           {drawing ? null : overlay}
           {mode === "music" ? (
             music
+          ) : showWifi && wifiImageUrl ? (
+            <figure key="wifi" className="tv-wifi tv-polaroid-spotlight--fly-in">
+              <img src={wifiImageUrl} alt={t("guestWifi.alt")} className="tv-wifi__img" />
+            </figure>
           ) : photo ? (
             <div
               key={photo.id}

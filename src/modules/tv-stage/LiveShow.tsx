@@ -27,6 +27,9 @@ interface LiveShowProps {
   flying: boolean;
   /** Seconds to the cake; `null` when no time is set. */
   remaining: number | null;
+  /** The guest Wi-Fi picture and whether it has the screen right now. */
+  wifiImageUrl?: string | null | undefined;
+  showWifi?: boolean | undefined;
   /** The way out of presentation mode; the television has none. */
   exit?: ReactNode;
 }

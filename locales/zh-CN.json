@@ -1069,6 +1069,7 @@
   "settings.tabsLabel": "设置分类",
   "settings.tab_permissions": "权限",
   "settings.tab_screen": "大屏",
+  "settings.tab_wifi": "访客 Wi-Fi",
   "settings.tab_spotify": "Spotify",
   "settings.tab_ai": "AI 与配音",
   "spotifyApp.title": "Spotify 应用",
@@ -1103,5 +1104,17 @@
   "voice.complete": "{{total}} 条配音已全部生成。如需重新生成，请先清除全部语音。",
   "voice.prepareMissing": "补齐缺失的配音",
   "voice.unavailable": "服务器未启用语音合成。",
-  "music.openPlayer": "打开播放器"
+  "music.openPlayer": "打开播放器",
+  "guestWifi.title": "访客 Wi-Fi 信息图",
+  "guestWifi.hint": "大屏会在照片之间轮播这张图；还没有照片时一直显示它。上传新图后，旧图会被直接删除，无法恢复。",
+  "guestWifi.currentPicture": "大屏当前显示",
+  "guestWifi.newPicture": "新图片",
+  "guestWifi.empty": "还没有图片：大屏不会显示 Wi-Fi 信息。",
+  "guestWifi.choose": "选择其他图片",
+  "guestWifi.chooseFirst": "选择图片",
+  "guestWifi.upload": "替换图片",
+  "guestWifi.confirmTitle": "替换 Wi-Fi 信息图？",
+  "guestWifi.confirmDesc": "当前图片会被删除且无法恢复，大屏会立即显示新图片。",
+  "guestWifi.saved": "大屏已经换成新图片。",
+  "guestWifi.alt": "访客 Wi-Fi 名称、密码和二维码"
 }

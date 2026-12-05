@@ -2450,13 +2450,15 @@ body {
 }
 
 /* —— Photo composer —— */
-.photo-composer__pick {
+.photo-composer__pick,
+.guest-wifi__pick {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
 }
 
-.photo-composer__pick:focus-within {
+.photo-composer__pick:focus-within,
+.guest-wifi__pick:focus-within {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
@@ -3424,6 +3426,27 @@ body {
   max-height: 100%;
   height: 100%;
   min-height: 0;
+}
+
+/* The guest Wi-Fi picture takes the whole photo place: its text and QR code must read from the sofa. */
+.tv-wifi {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
+.tv-wifi__img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
 }
 
 .tv-presentation__side {
@@ -5507,4 +5530,21 @@ html {
   bottom: var(--space-md);
   width: clamp(120px, 14vw, 280px);
   height: clamp(40px, 8vh, 104px);
+}
+
+/* —— Guest Wi-Fi settings: the picture as the big screen will show it —— */
+.guest-wifi__preview {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  min-width: 0;
+}
+
+.guest-wifi__preview img {
+  max-width: min(100%, 640px);
+  max-height: 360px;
+  object-fit: contain;
+  justify-self: start;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
 }

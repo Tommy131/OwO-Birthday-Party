@@ -1069,6 +1069,7 @@
   "settings.tabsLabel": "Settings categories",
   "settings.tab_permissions": "Permissions",
   "settings.tab_screen": "Big screen",
+  "settings.tab_wifi": "Guest Wi-Fi",
   "settings.tab_spotify": "Spotify",
   "settings.tab_ai": "AI & voice",
   "spotifyApp.title": "Spotify app",
@@ -1103,5 +1104,17 @@
   "voice.complete": "All {{total}} clips are ready. To make them again, clear all voice clips first.",
   "voice.prepareMissing": "Make missing clips",
   "voice.unavailable": "Speech synthesis is turned off on the server.",
-  "music.openPlayer": "Open player"
+  "music.openPlayer": "Open player",
+  "guestWifi.title": "Guest Wi-Fi picture",
+  "guestWifi.hint": "The big screen shows this picture between the photos, and on its own while there are none yet. Uploading a new picture deletes the old one for good.",
+  "guestWifi.currentPicture": "On the big screen now",
+  "guestWifi.newPicture": "New picture",
+  "guestWifi.empty": "No picture yet: the big screen shows no Wi-Fi details.",
+  "guestWifi.choose": "Choose another picture",
+  "guestWifi.chooseFirst": "Choose a picture",
+  "guestWifi.upload": "Replace picture",
+  "guestWifi.confirmTitle": "Replace the Wi-Fi picture?",
+  "guestWifi.confirmDesc": "The current picture is deleted and cannot be restored. The big screen shows the new one at once.",
+  "guestWifi.saved": "The big screen now shows the new picture.",
+  "guestWifi.alt": "Guest Wi-Fi name, password and QR code"
 }

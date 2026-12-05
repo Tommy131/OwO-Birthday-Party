@@ -21,6 +21,7 @@ import { useGameSession } from "@modules/party-games/useGameSession";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { LiveShow } from "./LiveShow";
 import { useSlideshow } from "./useSlideshow";
+import { useGuestWifi } from "@modules/guest-wifi/useGuestWifi";
 import { useWakeLock } from "./useWakeLock";
 
 const HEARTBEAT_MS = 10_000;
@@ -38,7 +39,8 @@ export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
   const t = (key: string) => defaultLocalizer.t(locale, key);
   const [started, setStarted] = useState(false);
   const roomCode = live.room?.code ?? null;
-  const slides = useSlideshow(wall, state.slideshow);
+  const wifi = useGuestWifi(live.bus);
+  const slides = useSlideshow(wall, state.slideshow, wifi.imageUrl !== null);
   const cake = useCakeTime(live.bus);
   const remaining = useCountdown(cake.cakeTimeUtc);
   const { data } = useGameSession(roomCode ?? "", live.bus, { audience: true });
@@ -108,6 +110,8 @@ export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
             photo={slides.current}
             flying={slides.flying}
             remaining={remaining}
+            wifiImageUrl={wifi.imageUrl}
+            showWifi={slides.wifi}
           />
         ) : (
           <section className="party-card screen-page__rooms">

@@ -4,13 +4,14 @@ import { defaultLocalizer } from "@core/i18n/localizer";
 import { PageHeader } from "@core/ui/PageHeader";
 import { Tabs, tabId, tabPanelId } from "@core/ui/Tabs";
 import { TvAccessPanel } from "@modules/access/TvAccessPanel";
+import { GuestWifiPanel } from "@modules/guest-wifi/GuestWifiPanel";
 import { AiStatusPanel } from "./AiStatusPanel";
 import { ScreenAccountPanel } from "./ScreenAccountPanel";
 import { SetupWizardPage } from "./SetupWizardPage";
 import { SpotifyPanel } from "./SpotifyPanel";
 import { VoicePrewarmPanel } from "./VoicePrewarmPanel";
 
-const TABS = ["permissions", "screen", "spotify", "ai"] as const;
+const TABS = ["permissions", "screen", "wifi", "spotify", "ai"] as const;
 type SettingsTab = (typeof TABS)[number];
 
 /** The tab named in the address; the way back from Spotify opens its tab. */
@@ -58,6 +59,7 @@ export function SettingsPage({ locale, currentStatus, onUpdated }: SettingsPageP
         <ScreenAccountPanel locale={locale} />
       </>
     ),
+    wifi: <GuestWifiPanel locale={locale} />,
     spotify: <SpotifyPanel locale={locale} outcome={spotifyOutcome} />,
     ai: (
       <>

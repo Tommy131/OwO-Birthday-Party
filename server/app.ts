@@ -49,6 +49,8 @@ import { registerArtworkRoutes } from "./features/artworks/interface/httpRoutes.
 import { FeedbackService } from "./features/feedback/application/feedbackService.js";
 import { loadFeedbackQuestions } from "./features/feedback/infrastructure/questionLoader.js";
 import { SqliteFeedbackStore } from "./features/feedback/infrastructure/sqliteFeedbackStore.js";
+import { GuestWifiService } from "./features/guest-wifi/application/guestWifiService.js";
+import { registerGuestWifiRoutes } from "./features/guest-wifi/interface/httpRoutes.js";
 import { registerFeedbackRoutes } from "./features/feedback/interface/httpRoutes.js";
 import { PhotoWallService } from "./features/photo-wall/application/photoWallService.js";
 import { SqlitePhotoStore } from "./features/photo-wall/infrastructure/sqlitePhotoStore.js";
@@ -335,6 +337,12 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   registerPhotoWallRoutes(fastify, photoWallService, authMiddleware);
   registerPartyGameRoutes(fastify, partyGameService, authMiddleware);
   registerArtworkRoutes(fastify, artworkService, authMiddleware);
+  registerGuestWifiRoutes(
+    fastify,
+    new GuestWifiService(config.mediaUploadDir, config.maxPhotoSizeMb * 1024 * 1024),
+    authMiddleware,
+    realtimeHub
+  );
   registerPartyPlayerRoutes(fastify, config, partyPlayerService, authMiddleware);
   registerAiHostRoutes(fastify, aiHostService, authMiddleware);
   registerVoiceRoutes(

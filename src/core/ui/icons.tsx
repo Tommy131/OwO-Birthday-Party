@@ -52,7 +52,8 @@ export type IconName =
   | "notebook"
   | "camera"
   | "play"
-  | "pause";
+  | "pause"
+  | "wifi";
 
 export function PartyIcon({ name, size }: { name: IconName; size?: number | undefined }) {
   switch (name) {
@@ -266,6 +267,15 @@ export function PartyIcon({ name, size }: { name: IconName; size?: number | unde
       return (
         <Icon size={size}>
           <path d="m5 12.5 4.5 4.5L19 7" />
+        </Icon>
+      );
+    case "wifi":
+      return (
+        <Icon size={size}>
+          <path d="M2 8.8a15 15 0 0 1 20 0" />
+          <path d="M5 12.6a10 10 0 0 1 14 0" />
+          <path d="M8.5 16.4a5 5 0 0 1 7 0" />
+          <path d="M12 20h.01" />
         </Icon>
       );
   }

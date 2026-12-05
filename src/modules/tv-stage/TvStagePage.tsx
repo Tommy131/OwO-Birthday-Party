@@ -27,6 +27,7 @@ import { LiveShow } from "./LiveShow";
 import { useNarrator } from "./useNarrator";
 import { ScreenRemote } from "./ScreenRemote";
 import { useSlideshow } from "./useSlideshow";
+import { useGuestWifi } from "@modules/guest-wifi/useGuestWifi";
 import { MusicNowPlaying } from "./MusicNowPlaying";
 import { useScreenWatch } from "./useScreenWatch";
 import { PartyIcon } from "@core/ui/icons";
@@ -64,7 +65,8 @@ export function TvStagePage({
 
   const { danmu } = wall;
   useScreenWatch();
-  const slides = useSlideshow(wall, playing);
+  const wifi = useGuestWifi(bus);
+  const slides = useSlideshow(wall, playing, wifi.imageUrl !== null);
   const currentPhoto = slides.current;
   const nextSlide = slides.next;
   // The shared screen always shows the audience view, whoever is signed in on it.
@@ -132,6 +134,8 @@ export function TvStagePage({
           photo={currentPhoto}
           flying={slides.flying}
           remaining={remaining}
+          wifiImageUrl={wifi.imageUrl}
+          showWifi={slides.wifi}
           exit={
             <button type="button" className="party-btn" onClick={stopPresenting}>
               {t("tv.exitPresent")}

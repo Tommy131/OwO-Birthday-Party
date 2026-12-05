@@ -137,6 +137,7 @@ export function ThingPage({ locale }: { locale: SupportedLocale }) {
 
 - 电视账号（`ScreenPage`）和主持人的“演示模式”都渲染 `LiveShow` → `TvPresentation`。画面内容只在这两个组件里改，不要给演示模式另拼一套。
 - 侧栏顺序：倒计时、歌曲卡、（祝福）、加入码。照片画面只放一个二维码；需要第二个时放“音乐”画面。
+- 访客 Wi-Fi 图由 `useSlideshow` 的 `wifi` 轮次占照片格，不放侧栏（横版图在侧栏里字太小）。
 - 加入类二维码用 `QrCodeCard` 并传 `openLabel`（主色框）；Spotify Jam 不传（绿框，大屏上自动隐藏按钮和链接）。
 - 滚动祝福只在画面一栏内，不压侧栏。
 

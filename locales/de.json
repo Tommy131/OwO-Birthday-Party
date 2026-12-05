@@ -1069,6 +1069,7 @@
   "settings.tabsLabel": "Einstellungsbereiche",
   "settings.tab_permissions": "Rechte",
   "settings.tab_screen": "Großbildschirm",
+  "settings.tab_wifi": "Gast-WLAN",
   "settings.tab_spotify": "Spotify",
   "settings.tab_ai": "KI & Sprache",
   "spotifyApp.title": "Spotify-App",
@@ -1103,5 +1104,17 @@
   "voice.complete": "Alle {{total}} Aufnahmen sind fertig. Zum Neuerzeugen zuerst alle Sprachaufnahmen löschen.",
   "voice.prepareMissing": "Fehlende erzeugen",
   "voice.unavailable": "Die Sprachsynthese ist auf dem Server ausgeschaltet.",
-  "music.openPlayer": "Player öffnen"
+  "music.openPlayer": "Player öffnen",
+  "guestWifi.title": "Bild zum Gast-WLAN",
+  "guestWifi.hint": "Die große Leinwand zeigt dieses Bild zwischen den Fotos und allein, solange es noch keine gibt. Ein neues Bild löscht das alte endgültig.",
+  "guestWifi.currentPicture": "Jetzt auf der großen Leinwand",
+  "guestWifi.newPicture": "Neues Bild",
+  "guestWifi.empty": "Noch kein Bild: Die große Leinwand zeigt keine WLAN-Daten.",
+  "guestWifi.choose": "Anderes Bild wählen",
+  "guestWifi.chooseFirst": "Bild wählen",
+  "guestWifi.upload": "Bild ersetzen",
+  "guestWifi.confirmTitle": "WLAN-Bild ersetzen?",
+  "guestWifi.confirmDesc": "Das aktuelle Bild wird gelöscht und lässt sich nicht wiederherstellen. Die große Leinwand zeigt sofort das neue.",
+  "guestWifi.saved": "Die große Leinwand zeigt jetzt das neue Bild.",
+  "guestWifi.alt": "Name, Passwort und QR-Code des Gast-WLANs"
 }
