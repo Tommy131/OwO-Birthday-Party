@@ -34,7 +34,7 @@ test("a visitor without an account sees the city, never the address", async ({ a
 
   await expect(page.getByRole("heading", { level: 1, name: TITLES.en })).toBeVisible();
   await expect(page.getByText("Ingolstadt", { exact: true })).toBeVisible();
-  await expect(page.getByText(/full address appears after you register/i)).toBeVisible();
+  await expect(page.getByText(/confirm you're coming to see the full address/i)).toBeVisible();
   await expect(page.getByText("Esplanade")).toHaveCount(0);
   await expect.poll(() => responses.length).toBeGreaterThan(0);
   expect(responses.join("")).not.toContain("Esplanade");
@@ -55,7 +55,7 @@ test("accepting shows the countdown card; the address waits for the party day", 
   await expect(page.locator(".celebrate-card")).toHaveCount(0);
 
   await page.getByText("I will be there!").click();
-  await page.getByRole("button", { name: "Save RSVP" }).click();
+  await page.getByRole("button", { name: "Send reply" }).click();
 
   // Days before the party the address still waits for its day.
   await expect(page.getByText(/The full address appears on/)).toBeVisible();
@@ -128,6 +128,6 @@ test("on the party day a confirmed guest reads the full address", async ({ app }
   await expect(page.getByText("Esplanade")).toHaveCount(0);
 
   await page.getByText("I will be there!").click();
-  await page.getByRole("button", { name: "Save RSVP" }).click();
+  await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByText("Esplanade 10, 2nd floor", { exact: true })).toBeVisible();
 });

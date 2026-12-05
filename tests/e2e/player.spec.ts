@@ -9,7 +9,7 @@ test("shared playlist, speaker device, Spotify Jam on the TV and guest restricti
 
   // 2b. Shared party playlist: add by URL, claim this device as the sound output, play
   const audio = page.locator(".music-dock audio");
-  await page.getByPlaceholder(/https:\/\/\.\.\. or \/assets/i).fill("/assets/games/audio/bgm-party-upbeat.mp3");
+  await page.getByPlaceholder("Audio link, e.g. https://…").fill("/assets/games/audio/bgm-party-upbeat.mp3");
   await page.getByRole("button", { name: "Add to Playlist" }).click();
   await expect(page.locator(".music-track-row")).toHaveCount(6);
 

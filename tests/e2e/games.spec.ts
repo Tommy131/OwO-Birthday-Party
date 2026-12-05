@@ -11,7 +11,7 @@ async function openArena(
   const players: Page[] = [];
   for (const user of app.party.guests.slice(0, guests)) {
     const page = await app.openAs(user);
-    await expect(page.getByText("Live Sync Connected")).toBeVisible();
+    await expect(page.getByText("Connected", { exact: true })).toBeVisible();
     await openModule(page, "Party Games");
     players.push(page);
   }
@@ -92,11 +92,11 @@ async function skipPhase(host: Page): Promise<void> {
   const menu = host.getByRole("button", { name: "Menu", exact: true });
   const onTable = (await menu.count()) > 0;
   if (onTable) await menu.click({ timeout: 2000 }).catch(() => {});
-  const skip = host.getByRole("button", { name: "Skip waiting / next phase" }).first();
+  const skip = host.getByRole("button", { name: "Skip to next step" }).first();
   await skip.click({ timeout: 2000 }).catch(() => {});
   await host
     .locator(".party-modal")
-    .getByRole("button", { name: "Skip waiting / next phase" })
+    .getByRole("button", { name: "Skip to next step" })
     .click({ timeout: 1000 })
     .catch(() => {});
   if (onTable) {
@@ -143,7 +143,7 @@ test.describe("Party games", () => {
 
     await start.click();
     await expect(
-      players[0]!.locator('[aria-label="Hold to Peek Secret Card"], .gt-peek')
+      players[0]!.locator('[aria-label="Hold to see your card"], .gt-peek')
     ).toBeVisible();
     await playToTheEnd(host, players);
     // The report writes itself, in the language each player reads.

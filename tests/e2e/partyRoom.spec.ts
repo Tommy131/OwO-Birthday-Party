@@ -107,7 +107,7 @@ test.describe("Party room and photo wall", () => {
     await createRoom(host);
 
     const guest = await app.openAs(app.party.guests[0]!);
-    await expect(guest.getByRole("heading", { name: "Live Multilingual Wishes" })).toBeVisible();
+    await expect(guest.getByRole("heading", { name: "Birthday wishes" })).toBeVisible();
     await expect(guest.getByText("No wishes yet. Send the first birthday wish to the big screen!")).toBeVisible();
 
     const wishInput = guest.getByPlaceholder("Send a birthday wish to the TV screen...");

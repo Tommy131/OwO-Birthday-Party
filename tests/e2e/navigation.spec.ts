@@ -86,7 +86,7 @@ test.describe("Phone chrome", () => {
     await more.click();
     await expect(more).toHaveAttribute("aria-expanded", "true");
     const sheet = host.getByRole("list", { name: "More pages" });
-    await expect(sheet.getByRole("button", { name: "Platform Settings" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
     await sheet.getByRole("button", { name: "Feedback" }).click();
     await expect(host).toHaveURL(/feedback/);
     await expect(sheet).toBeHidden();

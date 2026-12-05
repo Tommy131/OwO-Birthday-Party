@@ -107,7 +107,7 @@ export async function openPlayer(page: Page): Promise<void> {
 /** The host creates the party room through the UI and returns its code. */
 export async function createRoom(host: Page, name = "Birthday Night"): Promise<string> {
   await host.getByLabel("Room name").fill(name);
-  await host.getByRole("button", { name: "Open New Party Room" }).last().click();
+  await host.getByRole("button", { name: "Open a party room" }).last().click();
   const code = host.locator(".party-card--highlight .party-muted.party-mono");
   await expect(code).toHaveText(/^[A-Z0-9]{6}$/);
   return (await code.textContent())!;

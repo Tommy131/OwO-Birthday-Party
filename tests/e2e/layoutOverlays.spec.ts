@@ -136,7 +136,7 @@ test.describe("Overlay positioning", () => {
   }) => {
     const page = await openHostView(app);
     await openModule(page, "Invitations");
-    await page.getByRole("button", { name: "Void / Delete" }).first().click();
+    await page.getByRole("button", { name: "Delete", exact: true }).first().click();
 
     await expectFillsViewport(page, ".party-modal-backdrop");
     const viewport = page.viewportSize()!;
@@ -309,7 +309,7 @@ test.describe("TV stage layout", () => {
         expect(Math.abs(slideshowCard.y - countdownCard.y)).toBeLessThanOrEqual(2);
 
         const headingBox = await boxOf(
-          page.getByRole("heading", { name: "Live Polaroid Showcase" })
+          page.getByRole("heading", { name: "Polaroid slideshow" })
         );
         expect(headingBox.y - slideshowCard.y).toBeLessThanOrEqual(48);
       }
