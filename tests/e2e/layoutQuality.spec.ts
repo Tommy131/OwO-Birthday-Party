@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, expectNoHorizontalOverflow, test, type App } from "./support/fixtures.js";
+import { expect, expectNoHorizontalOverflow, openPlayer, test, type App } from "./support/fixtures.js";
 
 /** A room with the host and every guest, with the party open today. */
 async function openParty(app: App): Promise<string> {
@@ -224,7 +224,7 @@ test("long player badges stay inside their cards", async ({ app, isMobile }) => 
 test("the expanded player still shows its skip icons", async ({ app, isMobile }) => {
   test.skip(isMobile, "desktop layout");
   const page = await app.openAs(app.party.host);
-  await page.getByRole("button", { name: /Playlist \/ Add/i }).click();
+  await openPlayer(page);
   await expect(page.locator(".music-dock__skip svg").first()).toBeVisible();
   await expect(page.locator(".music-dock__skip svg").last()).toBeVisible();
 });

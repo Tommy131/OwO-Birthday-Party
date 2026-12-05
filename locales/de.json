@@ -1102,5 +1102,6 @@
   "voice.ready": "Auf dem Server liegen {{ready}} von {{total}} Aufnahmen.",
   "voice.complete": "Alle {{total}} Aufnahmen sind fertig. Zum Neuerzeugen zuerst alle Sprachaufnahmen löschen.",
   "voice.prepareMissing": "Fehlende erzeugen",
-  "voice.unavailable": "Die Sprachsynthese ist auf dem Server ausgeschaltet."
+  "voice.unavailable": "Die Sprachsynthese ist auf dem Server ausgeschaltet.",
+  "music.openPlayer": "Player öffnen"
 }

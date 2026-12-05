@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { expect, expectNoHorizontalOverflow, makePng, openModule, showMusicDock, test, type App } from "./support/fixtures.js";
+import { expect, expectNoHorizontalOverflow, makePng, openModule, openPlayer, test, type App } from "./support/fixtures.js";
 
 const MOBILE_MAX_WIDTH = 649;
 
@@ -215,17 +215,11 @@ test.describe("Music dock footprint", () => {
       expect(intersects(tab, await boxOf(page.locator(".party-sidebar")))).toBe(false);
       await expect(bar).toBeHidden();
     }
-    await showMusicDock(page);
-    await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
-    await expect(volume).toBeHidden();
-
-    const collapsed = await boxOf(bar);
-    if (isMobile) {
-      expect(collapsed.width).toBeLessThanOrEqual(120);
-      // Two buttons under the drag grip.
-      expect(collapsed.height).toBeLessThanOrEqual(72);
-      expect(intersects(collapsed, await boxOf(page.locator(".party-sidebar")))).toBe(false);
-    } else {
+    if (!isMobile) {
+      // One button, and it holds everything the collapsed player shows.
+      await expect(bar.getByRole("button")).toHaveCount(1);
+      await expect(volume).toBeHidden();
+      const collapsed = await boxOf(bar);
       const main = await boxOf(page.locator(".party-main"));
       expect(collapsed.x + collapsed.width).toBeLessThanOrEqual(main.x);
       for (const navButton of await page.locator(".party-nav-btn").all()) {
@@ -239,10 +233,11 @@ test.describe("Music dock footprint", () => {
       .analyze();
     expect(axeResults.violations).toEqual([]);
 
-    await page.getByRole("button", { name: /Playlist \/ Add/i }).click();
+    await openPlayer(page);
+    await expect(page.getByRole("button", { name: "Collapse" })).toBeFocused();
     await expect(page.getByRole("button", { name: "Previous Track" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Next Track" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Spotify Jam", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Spotify Jam" })).toBeVisible();
     if (!isMobile) {
       await expect(volume).toBeVisible();
     }

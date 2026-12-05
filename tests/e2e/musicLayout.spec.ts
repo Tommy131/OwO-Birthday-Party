@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openModule, showMusicDock, test, type App } from "./support/fixtures.js";
+import { expect, openModule, openPlayer, test, type App } from "./support/fixtures.js";
 
 const TITLE = "Everything I Wanted To Say On Your Birthday Night (Remastered Anniversary Edition)";
 const SUNG = "Wir wünschen dir von Herzen alles Gute zum Geburtstag, du bist wunderbar";
@@ -194,9 +194,9 @@ test("the open player shows a short song card and stays inside the window", asyn
   await playMusic(app);
   const viewport = isMobile ? { width: 320, height: 700 } : { width: 900, height: 520 };
   const page = await app.openAs(app.party.host, { viewport });
-  if (isMobile) await showMusicDock(page);
-  else await expect(page.locator(".music-dock__source")).toBeAttached({ timeout: 15_000 });
-  await page.locator(".music-dock__bar").getByRole("button", { name: "Spotify Jam" }).click();
+  await expect(page.locator(".music-dock__source")).toBeAttached({ timeout: 15_000 });
+  await openPlayer(page);
+  await page.getByRole("tab", { name: "Spotify Jam" }).click();
   const card = page.locator(".music-dock__spotify");
   await expect(card).toBeVisible({ timeout: 15_000 });
   expect((await card.boundingBox())!.height).toBeLessThanOrEqual(150);

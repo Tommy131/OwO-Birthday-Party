@@ -1102,5 +1102,6 @@
   "voice.ready": "The server has {{ready}} of {{total}} clips.",
   "voice.complete": "All {{total}} clips are ready. To make them again, clear all voice clips first.",
   "voice.prepareMissing": "Make missing clips",
-  "voice.unavailable": "Speech synthesis is turned off on the server."
+  "voice.unavailable": "Speech synthesis is turned off on the server.",
+  "music.openPlayer": "Open player"
 }

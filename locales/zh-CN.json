@@ -1102,5 +1102,6 @@
   "voice.ready": "服务器已有 {{ready}} / {{total}} 条配音。",
   "voice.complete": "{{total}} 条配音已全部生成。如需重新生成，请先清除全部语音。",
   "voice.prepareMissing": "补齐缺失的配音",
-  "voice.unavailable": "服务器未启用语音合成。"
+  "voice.unavailable": "服务器未启用语音合成。",
+  "music.openPlayer": "打开播放器"
 }

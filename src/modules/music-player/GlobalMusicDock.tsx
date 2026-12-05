@@ -18,6 +18,12 @@ import {
 } from "@modules/music-player/domain/playlistLogic";
 import { useGameAudioControls } from "@core/audio/gameAudioChannel";
 import { PartyIcon } from "@core/ui/icons";
+import {
+  DockCover,
+  DockMini,
+  DockProgress,
+  SpotifyDockProgress,
+} from "@modules/music-player/components/DockMini";
 import { JamPanel } from "@modules/music-player/components/JamPanel";
 import { SongRequestPanel } from "@modules/music-player/components/SongRequestPanel";
 import { MusicNowPlaying } from "@modules/tv-stage/MusicNowPlaying";
@@ -65,7 +71,7 @@ const SOURCE_KEYS = {
   url: "music.sourceUrl",
 } as const;
 
-/** Shown in place of the text label while the dock is collapsed. */
+/** The glyph of a transport button without a text label. */
 function DockIcon({ path }: { path: string }) {
   return (
     <svg
@@ -142,13 +148,15 @@ export function GlobalMusicDock({
   const [uploading, setUploading] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<{ id: string; title: string } | null>(null);
   const [, setTick] = useState(0);
-  // Phones: the collapsed player rests half-hidden at the screen edge until tapped.
-  const [docked, setDocked] = useState(true);
   const [dockBottom, setDockBottom] = useState<number | null>(readStoredBottom);
   const [sheetDrag, setSheetDrag] = useState(0);
   const dockRef = useRef<HTMLElement | null>(null);
   const dragRef = useRef<{ startY: number; startBottom: number; moved: boolean } | null>(null);
   const sheetRef = useRef<{ startY: number } | null>(null);
+  const openRef = useRef<HTMLButtonElement | null>(null);
+  const peekRef = useRef<HTMLButtonElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const wasExpanded = useRef(false);
 
   const gameAudio = useGameAudioControls();
   const hidden = disabled || !state;
@@ -220,26 +228,27 @@ export function GlobalMusicDock({
     return () => document.body.classList.remove("music-sheet-open");
   }, [expanded]);
 
-  // A tap anywhere outside the floating player tucks it back to the edge.
+  // The button that opened the player is gone once it is open (and back once it closes), so the
+  // keyboard focus is handed over.
   useEffect(() => {
-    if (docked || drawerOpen) {
-      return;
+    if (expanded === wasExpanded.current) return;
+    wasExpanded.current = expanded;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !dockRef.current?.contains(focused)) return;
+    if (expanded) closeRef.current?.focus();
+    // Phones hide the card and desktops the edge tab; focusing a hidden one does nothing.
+    else {
+      openRef.current?.focus();
+      peekRef.current?.focus();
     }
-    const onOutside = (event: PointerEvent) => {
-      if (dockRef.current && !dockRef.current.contains(event.target as Node)) {
-        setDocked(true);
-      }
-    };
-    document.addEventListener("pointerdown", onOutside);
-    return () => document.removeEventListener("pointerdown", onOutside);
-  }, [docked, drawerOpen]);
+  }, [expanded]);
 
   const currentBottom = () => {
     const rect = dockRef.current?.getBoundingClientRect();
     return dockBottom ?? (rect ? window.innerHeight - rect.bottom : DOCK_DEFAULT_BOTTOM);
   };
 
-  /** Vertical drag on the edge tab or the grip; a short press is a tap. */
+  /** Vertical drag on the edge tab; a short press is a tap. */
   const beginDockDrag = (event: ReactPointerEvent<HTMLElement>) => {
     dragRef.current = { startY: event.clientY, startBottom: currentBottom(), moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -362,25 +371,38 @@ export function GlobalMusicDock({
     }
   };
 
-  const openTab = (next: DockTab) => {
-    if (drawerOpen && tab === next) {
-      setDrawerOpen(false);
-    } else {
-      setActiveTab(next);
-      setDrawerOpen(true);
-    }
-  };
-
   const outputText = isSpeaker
     ? t("player.outputHere")
     : state?.speaker
       ? t("player.outputOther", { name: state.speaker.name })
       : t("player.outputNone");
 
+  const barTitle = spotifyMode
+    ? (barSpotify?.title ?? state?.jam?.label ?? t("spotify.jamActiveTitle"))
+    : (activeTrack?.title ?? t("music.dockTitle"));
+  const barSubtitle = !spotifyMode ? (
+    outputText
+  ) : barSpotify ? (
+    <>
+      <PartyIcon name={barSpotify.playing ? "play" : "pause"} size={12} /> Spotify ·{" "}
+      {barSpotify.artists}
+    </>
+  ) : (
+    "Spotify Jam"
+  );
+  const cover = (
+    <DockCover imageUrl={barSpotify?.imageUrl ?? null} playing={!spotifyMode && isPlaying} />
+  );
+  const enableSound = blocked ? (
+    <button type="button" className="party-chip party-chip--active" onClick={unlock}>
+      {t("player.enableSound")}
+    </button>
+  ) : null;
+
   return (
     <aside
       ref={dockRef}
-      className={`music-dock ${expanded ? "music-dock--expanded" : ""} ${hidden ? "music-dock--hidden" : ""} ${docked && !expanded ? "music-dock--docked" : ""}`}
+      className={`music-dock ${expanded ? "music-dock--expanded" : ""} ${hidden ? "music-dock--hidden" : ""}`}
       style={
         dockBottom !== null ? ({ "--dock-bottom": `${dockBottom}px` } as CSSProperties) : undefined
       }
@@ -427,7 +449,12 @@ export function GlobalMusicDock({
               <strong className="party-label">{t("music.dockTitle")}</strong>
               <p className="party-muted party-caption">{t("player.sharedHint")}</p>
             </div>
-            <button type="button" className="party-chip" onClick={() => setDrawerOpen(false)}>
+            <button
+              ref={closeRef}
+              type="button"
+              className="party-chip"
+              onClick={() => setDrawerOpen(false)}
+            >
               {t("music.closeDrawer")}
             </button>
           </div>
@@ -698,23 +725,25 @@ export function GlobalMusicDock({
 
       {!hidden && !expanded ? (
         <button
+          ref={peekRef}
           type="button"
           className="music-dock__peek"
-          aria-label={t("music.dockTitle")}
+          aria-label={`${t("music.openPlayer")}: ${barTitle}`}
+          aria-expanded={false}
           onPointerDown={beginDockDrag}
           onPointerMove={moveDockDrag}
           onPointerUp={(e) => {
-            if (endDockDrag(e)) setDocked(false);
+            if (endDockDrag(e)) setDrawerOpen(true);
           }}
           onPointerCancel={endDockDrag}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              setDocked(false);
+              setDrawerOpen(true);
             }
           }}
         >
-          <DockIcon path="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
+          {cover}
           <span
             className={`music-eq music-eq--mini ${isPlaying ? "music-eq--running" : ""}`}
             aria-hidden="true"
@@ -726,140 +755,93 @@ export function GlobalMusicDock({
         </button>
       ) : null}
 
-      {!hidden ? (
+      {!hidden && !expanded ? (
         <div className="music-dock__bar">
-          <div
-            className="music-dock__grip"
-            aria-hidden="true"
-            onPointerDown={beginDockDrag}
-            onPointerMove={moveDockDrag}
-            onPointerUp={endDockDrag}
-            onPointerCancel={endDockDrag}
+          <DockMini
+            label={t("music.openPlayer")}
+            cover={cover}
+            title={barTitle}
+            subtitle={barSubtitle}
+            fromSpotify={spotifyMode}
+            progress={
+              barSpotify ? (
+                <SpotifyDockProgress track={barSpotify} />
+              ) : !spotifyMode && duration > 0 ? (
+                <DockProgress position={position} duration={duration} />
+              ) : null
+            }
+            buttonRef={openRef}
+            onOpen={() => setDrawerOpen(true)}
           />
-          <div className="music-dock__info">
-            <div
-              className={`music-eq ${isPlaying ? "music-eq--running" : ""}`}
-              aria-hidden="true"
-            >
-              <span />
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="music-dock__meta">
-              <strong className="music-dock__title">
-                {spotifyMode
-                  ? (barSpotify?.title ?? state?.jam?.label ?? t("spotify.jamActiveTitle"))
-                  : (activeTrack?.title ?? t("music.dockTitle"))}
-              </strong>
-              {spotifyMode ? (
-                // Stays visible in every bar size: the buttons here do not control Spotify.
-                <span className="party-mono music-dock__time music-dock__source">
-                  {barSpotify ? (
-                    <>
-                      <PartyIcon name={barSpotify.playing ? "play" : "pause"} size={12} /> Spotify ·{" "}
-                      {barSpotify.artists}
-                    </>
-                  ) : (
-                    "Spotify Jam"
-                  )}
-                </span>
-              ) : (
+          {enableSound}
+        </div>
+      ) : null}
+
+      {/* Under the open drawer: the party player's transport. Spotify is not controlled here. */}
+      {expanded && (!spotifyMode || blocked) ? (
+        <div className="music-dock__bar">
+          {spotifyMode ? null : (
+            <div className="music-dock__info">
+              <div
+                className={`music-eq ${isPlaying ? "music-eq--running" : ""}`}
+                aria-hidden="true"
+              >
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+              <div className="music-dock__meta">
+                <strong className="music-dock__title">{barTitle}</strong>
                 <span className="party-mono music-dock__time">
                   {formatTimeSeconds(position)} / {formatTimeSeconds(duration)} · {outputText}
                 </span>
-              )}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="music-dock__controls">
-            {/* These drive the party player only, so they make way while the bar names Spotify. */}
             {spotifyMode ? null : (
               <>
-              <button
-                type="button"
-                className="party-chip music-dock__skip"
-                aria-label={t("music.prev")}
-                disabled={!canControl}
-                onClick={() => void run(player.send({ action: "prev" }))}
-              >
-                <DockIcon path="M5 5v14M19 5 9 12l10 7z" />
-              </button>
-              <button
-                type="button"
-                className={`party-chip ${isPlaying ? "party-chip--active" : ""}`}
-                aria-label={isPlaying ? t("music.pause") : t("music.play")}
-                disabled={!canControl}
-                onClick={() => void handleTogglePlay()}
-              >
-                <DockIcon path={isPlaying ? "M8 5v14M16 5v14" : "M7 5l12 7-12 7z"} />
-                <span className="music-dock__btn-text">
+                <button
+                  type="button"
+                  className="party-chip music-dock__skip"
+                  aria-label={t("music.prev")}
+                  disabled={!canControl}
+                  onClick={() => void run(player.send({ action: "prev" }))}
+                >
+                  <DockIcon path="M5 5v14M19 5 9 12l10 7z" />
+                </button>
+                <button
+                  type="button"
+                  className={`party-chip ${isPlaying ? "party-chip--active" : ""}`}
+                  disabled={!canControl}
+                  onClick={() => void handleTogglePlay()}
+                >
                   {isPlaying ? t("music.pause") : t("music.play")}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="party-chip music-dock__skip"
-                aria-label={t("music.next")}
-                disabled={!canControl}
-                onClick={() => void run(player.send({ action: "next" }))}
-              >
-                <DockIcon path="M19 5v14M5 5l10 7-10 7z" />
-              </button>
-              <CommitSlider
-                className="game-audio-slider music-dock__volume"
-                min={0}
-                max={1}
-                step={0.05}
-                value={state?.volume ?? 0}
-                disabled={!canControl}
-                aria-label={t("music.volume")}
-                onCommit={(volume) => void run(player.send({ action: "volume", volume }))}
-              />
+                </button>
+                <button
+                  type="button"
+                  className="party-chip music-dock__skip"
+                  aria-label={t("music.next")}
+                  disabled={!canControl}
+                  onClick={() => void run(player.send({ action: "next" }))}
+                >
+                  <DockIcon path="M19 5v14M5 5l10 7-10 7z" />
+                </button>
+                <CommitSlider
+                  className="game-audio-slider music-dock__volume"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={state?.volume ?? 0}
+                  disabled={!canControl}
+                  aria-label={t("music.volume")}
+                  onCommit={(volume) => void run(player.send({ action: "volume", volume }))}
+                />
               </>
             )}
-            {blocked ? (
-              <button type="button" className="party-chip party-chip--active" onClick={unlock}>
-                {t("player.enableSound")}
-              </button>
-            ) : null}
-            {spotifyMode && !requestsOpen ? null : (
-              <button
-                type="button"
-                className={`party-chip party-chip--spotify music-dock__jam ${expanded && tab === "jam" ? "party-chip--active" : ""}`}
-                aria-expanded={expanded && tab === "jam"}
-                onClick={() => openTab("jam")}
-              >
-                {t("spotify.dockBtn")}
-              </button>
-            )}
-            {spotifyMode ? (
-              // The one way in that every bar size keeps: add a song, or else the Jam invite.
-              <button
-                type="button"
-                className={`party-chip ${requestsOpen ? "" : "party-chip--spotify"} ${expanded && tab === spotifyTab ? "party-chip--active" : ""}`}
-                aria-expanded={expanded && tab === spotifyTab}
-                aria-label={t(requestsOpen ? "songs.tab" : "spotify.dockBtn")}
-                onClick={() => openTab(spotifyTab)}
-              >
-                <DockIcon path="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
-                <span className="music-dock__btn-text">
-                  {t(requestsOpen ? "songs.tab" : "spotify.dockBtn")}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={`party-chip ${expanded && tab === "playlist" ? "party-chip--active" : ""}`}
-                aria-expanded={expanded && tab === "playlist"}
-                onClick={() => openTab("playlist")}
-              >
-                <DockIcon path="M4 6h11M4 12h11M4 18h7M19 17V8l2 1.5M19 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" />
-                <span className="music-dock__btn-text">
-                  {t("music.playlistBtn")} ({tracks.length})
-                </span>
-              </button>
-            )}
+            {enableSound}
           </div>
         </div>
       ) : null}

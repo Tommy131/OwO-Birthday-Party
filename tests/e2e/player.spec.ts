@@ -1,15 +1,14 @@
-import { expect, openModule, showMusicDock, test } from "./support/fixtures.js";
+import { expect, openModule, openPlayer, test } from "./support/fixtures.js";
 
 test("shared playlist, speaker device, Spotify Jam on the TV and guest restrictions", async ({
   app,
 }) => {
   await app.party.openRoom();
   const page = await app.openAs(app.party.host);
-  await showMusicDock(page);
+  await openPlayer(page);
 
   // 2b. Shared party playlist: add by URL, claim this device as the sound output, play
   const audio = page.locator(".music-dock audio");
-  await page.getByRole("button", { name: /Playlist \/ Add/i }).click();
   await page.getByPlaceholder(/https:\/\/\.\.\. or \/assets/i).fill("/assets/games/audio/bgm-party-upbeat.mp3");
   await page.getByRole("button", { name: "Add to Playlist" }).click();
   await expect(page.locator(".music-track-row")).toHaveCount(6);
@@ -29,7 +28,7 @@ test("shared playlist, speaker device, Spotify Jam on the TV and guest restricti
 
   // Guests see the shared player but cannot control it until the host allows it.
   const early = await app.openAs(app.party.guests[0]!);
-  await showMusicDock(early);
+  await openPlayer(early);
   await expect(early.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
   await early.close();
 
@@ -55,11 +54,10 @@ test("shared playlist, speaker device, Spotify Jam on the TV and guest restricti
 
   // With a Jam and the party player silent, its playlist, upload and controls step aside.
   const guest = await app.openAs(app.party.guests[0]!);
-  await showMusicDock(guest);
   await expect(guest.locator(".music-dock__source")).toHaveText("Spotify Jam");
+  await openPlayer(guest);
   await expect(guest.getByRole("button", { name: "Play", exact: true })).toHaveCount(0);
-  await expect(guest.getByRole("button", { name: /Playlist \/ Add/i })).toHaveCount(0);
-  await guest.locator(".music-dock__bar").getByRole("button", { name: "Spotify Jam" }).click();
+  await expect(guest.getByRole("tab", { name: /Playlist/i })).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Upload/i })).toHaveCount(0);
   await expect(guest.locator(".music-track-row")).toHaveCount(0);
   // The only failed request is the playlist link refused on purpose above.

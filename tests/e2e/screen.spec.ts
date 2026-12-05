@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, makePng, openModule, showMusicDock, test } from "./support/fixtures.js";
+import { expect, makePng, openModule, openPlayer, test } from "./support/fixtures.js";
 
 // A stand-in Spotify account with one paused song.
 test.use({
@@ -141,15 +141,16 @@ test("the screen account shows the party, the host steers it and phones go quiet
 
   // A guest's music player names the same song.
   const guest = await app.openAs(party.guests[1]!);
-  await showMusicDock(guest);
   await expect(guest.locator(".music-dock__title")).toHaveText("Birthday Song", {
     timeout: 12_000,
   });
+  await expect(guest.locator(".music-dock__open .music-dock__progress")).toContainText("3:20");
+  await openPlayer(guest);
   // Nothing in the bar pretends to control Spotify.
   await expect(guest.locator(".music-dock__skip")).toHaveCount(0);
   await expect(guest.locator(".music-dock__volume")).toHaveCount(0);
   // The guest asks for a song; the screens then say who did.
-  await guest.locator(".music-dock__bar").getByRole("button", { name: "Request a song" }).click();
+  await guest.getByRole("tab", { name: "Request a song" }).click();
   await expect(guest.locator(".music-dock__spotify").getByText("3:20")).toBeVisible();
   await guest.getByRole("searchbox", { name: /Search for a song/ }).fill("birthday");
   await guest.getByRole("button", { name: "Search", exact: true }).click();

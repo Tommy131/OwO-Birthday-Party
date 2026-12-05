@@ -1385,10 +1385,67 @@ body {
   background: var(--color-border-strong);
 }
 
-/* Edge tab and drag grip only exist on phones. */
-.music-dock__peek,
-.music-dock__grip {
+/* The edge tab only exists on phones. */
+.music-dock__peek {
   display: none;
+}
+
+/* Collapsed player: one button with cover, title and progress. */
+.music-dock__open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-dock__cover {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-highest);
+}
+
+.music-dock__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.music-dock__sub {
+  overflow: hidden;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-dock__progress {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.music-dock__progress progress {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  accent-color: var(--color-primary);
 }
 
 .music-dock__tabs {
@@ -1758,26 +1815,7 @@ body {
   display: none;
 }
 
-.music-dock:not(.music-dock--expanded) .music-dock__volume {
-  display: none;
-}
-
-.music-dock:not(.music-dock--expanded) .music-dock__btn-icon {
-  display: block;
-}
-
-/* Visually hidden, still part of the button's accessible name. */
-.music-dock:not(.music-dock--expanded) .music-dock__btn-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* The skip buttons have no visible text, so their icon shows in every state. */
+/* The skip buttons have no visible text. */
 .music-dock__skip .music-dock__btn-icon {
   display: block;
 }
@@ -1979,7 +2017,7 @@ body {
 @media (min-width: 650px) {
   /* Lets the last nav items scroll clear of the player on short screens. */
   .party-shell:has(.music-dock__bar) .party-sidebar {
-    padding-bottom: 168px;
+    padding-bottom: calc(var(--space-xl) * 4 + var(--space-sm));
   }
 
   .music-dock:not(.music-dock--expanded) {
@@ -1988,29 +2026,6 @@ body {
 
   .music-dock:not(.music-dock--expanded) .music-dock__bar {
     padding: var(--space-sm);
-  }
-
-  .music-dock:not(.music-dock--expanded) .music-dock__info {
-    flex-basis: 100%;
-  }
-
-  .music-dock:not(.music-dock--expanded) .music-dock__time {
-    display: none;
-  }
-
-  .music-dock:not(.music-dock--expanded) .music-dock__controls {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: 100%;
-  }
-
-  .music-dock:not(.music-dock--expanded) .music-dock__controls .party-chip {
-    padding-inline: 0;
-  }
-
-  .music-dock:not(.music-dock--expanded) .music-dock__jam {
-    grid-column: 1 / -1;
-    grid-row: 2;
   }
 }
 
@@ -2032,9 +2047,14 @@ body {
     bottom: var(--space-sm);
   }
 
-  .music-dock:not(.music-dock--expanded) .music-dock__info,
-  .music-dock:not(.music-dock--expanded) .music-dock__jam {
+  .music-dock__open .music-dock__sub,
+  .music-dock__open .music-dock__progress {
     display: none;
+  }
+
+  .music-dock__open .music-dock__cover {
+    width: 32px;
+    height: 32px;
   }
 }
 
@@ -2336,49 +2356,30 @@ body {
     cursor: pointer;
   }
 
-  .music-dock__peek .music-dock__btn-icon {
-    display: block;
+  .music-dock__peek .music-dock__cover {
+    width: 22px;
+    height: 22px;
+    background: none;
+  }
+
+  .music-dock__peek .music-eq {
+    height: 14px;
   }
 
   .music-dock__peek .music-eq--mini {
     transform: scale(0.6);
   }
 
-  .music-dock--docked {
+  /* Collapsed on phones: only the tab at the screen edge; a tap opens the player. */
+  .music-dock:not(.music-dock--expanded) {
     left: auto;
     right: 0;
     width: 26px;
     height: 56px;
   }
 
-  .music-dock--docked .music-dock__bar {
+  .music-dock:not(.music-dock--expanded) .music-dock__bar {
     display: none;
-  }
-
-  .music-dock:not(.music-dock--docked) .music-dock__peek {
-    display: none;
-  }
-
-  .music-dock:not(.music-dock--expanded):not(.music-dock--docked) .music-dock__grip {
-    display: block;
-    flex: 0 0 100%;
-    height: 14px;
-    margin: -6px 0 -4px;
-    position: relative;
-    touch-action: none;
-    cursor: grab;
-  }
-
-  .music-dock__grip::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 5px;
-    width: 32px;
-    height: 4px;
-    transform: translateX(-50%);
-    border-radius: var(--radius-pill);
-    background: var(--color-border-strong);
   }
 
   .music-dock__bar {
@@ -2396,27 +2397,6 @@ body {
     min-height: 36px;
     padding: 4px 9px;
     font-size: var(--font-size-caption);
-  }
-
-  /* Collapsed on phones: a two-button capsule above the bottom navigation. */
-  .music-dock:not(.music-dock--expanded) {
-    left: auto;
-  }
-
-  .music-dock:not(.music-dock--expanded) .music-dock__bar {
-    padding: var(--space-xs);
-  }
-
-  .music-dock:not(.music-dock--expanded) .music-dock__info,
-  .music-dock:not(.music-dock--expanded) .music-dock__skip,
-  .music-dock:not(.music-dock--expanded) .music-dock__jam {
-    display: none;
-  }
-
-  .music-dock:not(.music-dock--expanded) .music-dock__controls .party-chip {
-    width: var(--touch-target-min);
-    min-height: var(--touch-target-min);
-    padding: 0;
   }
 
   .music-dock__drawer {
@@ -5174,16 +5154,6 @@ html {
 .music-dock--expanded > .music-dock__drawer {
   flex-shrink: 1;
   min-height: 0;
-}
-
-/* The collapsed side-column bar still says that the title shown comes from Spotify. */
-@media (min-width: 650px) and (min-height: 561px) {
-  .music-dock:not(.music-dock--expanded) .music-dock__time.music-dock__source {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
 }
 
 /* —— QR codes: the party link in the party colour, the Spotify Jam in Spotify green —— */

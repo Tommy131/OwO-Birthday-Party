@@ -1102,5 +1102,6 @@
   "voice.ready": "Server memiliki {{ready}} dari {{total}} klip.",
   "voice.complete": "Semua {{total}} klip sudah siap. Untuk membuat ulang, hapus semua suara dulu.",
   "voice.prepareMissing": "Buat klip yang kurang",
-  "voice.unavailable": "Sintesis suara dinonaktifkan di server."
+  "voice.unavailable": "Sintesis suara dinonaktifkan di server.",
+  "music.openPlayer": "Buka pemutar"
 }
