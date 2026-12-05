@@ -3306,9 +3306,9 @@ body {
 
 .tv-presentation__exit {
   position: absolute;
-  top: clamp(8px, 1.2vh, 20px);
-  right: clamp(8px, 1.2vw, 24px);
-  z-index: 3;
+  bottom: clamp(8px, 1.2vh, 20px);
+  left: clamp(8px, 1.2vw, 24px);
+  z-index: 31;
   opacity: 0.35;
   transition: opacity var(--duration-fast) var(--easing-standard);
 }
@@ -3396,6 +3396,8 @@ body {
 }
 
 .tv-presentation__body {
+  /* Always the row that takes the rest of the window, also without a match above it. */
+  grid-row: 2;
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: clamp(10px, 1.4vw, 28px);
@@ -3441,10 +3443,6 @@ body {
 
 .tv-presentation__side .party-card {
   padding: clamp(8px, 1.2vh, 18px) clamp(10px, 1.2vw, 22px);
-}
-
-.tv-presentation__danmu .party-list__item {
-  padding: 0.3em 0.6em;
 }
 
 .tv-presentation .flip-countdown__digits {
@@ -4649,9 +4647,6 @@ body {
   overflow: hidden;
   background: var(--color-background);
 }
-.screen-page .tv-presentation__body {
-  grid-row: 2;
-}
 .screen-page__start {
   position: absolute;
   left: 50%;
@@ -5109,11 +5104,6 @@ html {
 .tv-presentation__side > * {
   flex: none;
 }
-.tv-presentation__side > .tv-presentation__danmu {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
 /* The same song card, sized for the player's drawer: cover beside four short rows. */
 .music-dock__spotify .screen-music__spotify {
   flex-wrap: nowrap;
@@ -5206,11 +5196,6 @@ html {
   flex: 0 1 auto;
   min-height: 0;
   overflow: hidden;
-}
-
-/* Keeps the exit button off the countdown. */
-.tv-presentation__exit ~ .tv-presentation__body .tv-presentation__side {
-  padding-top: calc(var(--touch-target-min) + var(--space-xs));
 }
 
 /* Music mode: the cover follows the window height so lyrics stay below it. */
@@ -5345,10 +5330,6 @@ html {
   }
 }
 
-/* The presenting host's small song card keeps its size; the wish list gives way. */
-.tv-presentation__exit ~ .tv-presentation__body .tv-presentation__side > .screen-music {
-  flex-shrink: 0;
-}
 
 /* —— Karaoke, song news, the cake moment and song requests —— */
 .screen-lyrics__word {

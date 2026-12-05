@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import type { GameView } from "@domain/gameViews";
 import type { ScreenMode } from "@domain/screen";
-import type { DanmuMessage, PolaroidPhotoItem, SupportedLocale } from "@domain/types";
+import type { PolaroidPhotoItem, SupportedLocale } from "@domain/types";
 import type { RoomBus } from "@app/useLiveRoom";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { FlipCountdown } from "@core/ui/FlipCountdown";
@@ -32,7 +32,6 @@ interface TvPresentationProps {
   remaining: number | null;
   /** Guests in the room right now: the cake is cut into that many pieces. */
   present: number;
-  danmu: DanmuMessage[];
   exit: ReactNode;
   /** What fills the screen; `auto` shows a running match and otherwise the photos. */
   mode?: ScreenMode | undefined;
@@ -46,8 +45,6 @@ interface TvPresentationProps {
   karaoke?: ReactNode;
   /** Guests can scan a code to add songs. */
   songRequests?: boolean | undefined;
-  /** The wishes as a list; off where they scroll over the picture instead. */
-  wishList?: boolean | undefined;
   /** Drawn over everything, e.g. scrolling wishes. */
   overlay?: ReactNode;
 }
@@ -77,7 +74,6 @@ export function TvPresentation({
   flying,
   remaining,
   present,
-  danmu,
   exit,
   mode = "auto",
   music,
@@ -85,7 +81,6 @@ export function TvPresentation({
   song = null,
   karaoke,
   songRequests = false,
-  wishList = true,
   overlay,
 }: TvPresentationProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
@@ -208,21 +203,6 @@ export function TvPresentation({
           </section>
 
           {mode === "music" ? null : music}
-          {wishList ? (
-            <section className="party-card tv-presentation__danmu">
-              <h2 className="party-h2">{t("tv.danmuTitle")}</h2>
-              <ul className="party-list" aria-live="polite">
-                {danmu.slice(0, 5).map((item) => (
-                  <li key={item.id} className="party-list__item">
-                    <span>
-                      <strong>{item.author}</strong>: {item.text}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
           <ScreenCodes
             locale={locale}
             roomCode={roomCode}

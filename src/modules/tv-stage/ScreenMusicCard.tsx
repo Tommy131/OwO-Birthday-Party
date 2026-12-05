@@ -7,12 +7,9 @@ import { MusicNowPlaying } from "./MusicNowPlaying";
 export function ScreenMusicCard({
   locale,
   player,
-  compact,
 }: {
   locale: SupportedLocale;
   player: SharedPlayer;
-  /** Just the song, without lyrics. */
-  compact?: boolean | undefined;
 }) {
   const t = (key: string) => defaultLocalizer.t(locale, key);
   const track = player.state?.isPlaying
@@ -25,7 +22,6 @@ export function ScreenMusicCard({
       <MusicNowPlaying
         locale={locale}
         player={player}
-        compact={compact}
         fallback={
           <p role="status">
             <strong>{track?.title ?? t("screen.musicNone")}</strong>

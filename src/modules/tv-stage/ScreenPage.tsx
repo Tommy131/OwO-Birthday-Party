@@ -19,10 +19,7 @@ import { SharedScreen } from "@modules/party-games/components/useSfx";
 import { useGameEffects } from "@modules/party-games/components/useGameEffects";
 import { useGameSession } from "@modules/party-games/useGameSession";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
-import { DanmakuLayer } from "./DanmakuLayer";
-import { ScreenMusicCard } from "./ScreenMusicCard";
-import { TvPresentation } from "./TvPresentation";
-import { KaraokeStage } from "./KaraokeStage";
+import { LiveShow } from "./LiveShow";
 import { useSlideshow } from "./useSlideshow";
 import { useWakeLock } from "./useWakeLock";
 
@@ -97,32 +94,20 @@ export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
         <h1 className="party-visually-hidden">{t("screen.title")}</h1>
         <GameEffectLayer locale={locale} effect={effect} />
         {roomCode ? (
-          <TvPresentation
+          <LiveShow
             locale={locale}
             roomCode={roomCode}
             bus={live.bus}
-            game={game}
-            photo={slides.current}
-            flying={slides.flying}
-            remaining={remaining}
             present={countPresent(
               live.members.map((m) => m.userId),
               live.onlineIds
             )}
-            danmu={[]}
-            mode={state.mode}
-            music={<ScreenMusicCard locale={locale} player={player} />}
-            jam={player.state?.jam ?? null}
-            song={player.screen?.nowPlaying ?? null}
-            songRequests={player.screen?.requestsOpen ?? false}
-            karaoke={<KaraokeStage locale={locale} player={player} />}
-            wishList={false}
-            overlay={
-              state.danmu ? (
-                <DanmakuLayer locale={locale} danmu={wall.danmu} speed={state.danmuSpeed} />
-              ) : null
-            }
-            exit={null}
+            wall={wall}
+            player={player}
+            game={game}
+            photo={slides.current}
+            flying={slides.flying}
+            remaining={remaining}
           />
         ) : (
           <section className="party-card screen-page__rooms">

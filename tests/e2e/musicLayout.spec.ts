@@ -117,6 +117,39 @@ for (const height of [720, 1080]) {
   });
 }
 
+/** Where every card of the side column sits, rounded to whole pixels. */
+function sideColumn(page: Page): Promise<number[][]> {
+  return page.locator(".tv-presentation__side > *").evaluateAll((cards) =>
+    cards.map((card) => {
+      const box = card.getBoundingClientRect();
+      return [box.left, box.top, box.width, box.height].map(Math.round);
+    })
+  );
+}
+
+test("presentation mode lays out the same show as the television", async ({ app, isMobile }) => {
+  test.skip(isMobile, "the television is a large screen");
+  const { tv } = await playMusic(app);
+  const viewport = { width: 1536, height: 730 };
+  const screen = await app.openAs(tv, { viewport });
+  const host = await app.openAs(app.party.host, { viewport });
+  await openModule(host, "TV Stage");
+  await host.getByRole("button", { name: "Presentation mode" }).click();
+  const presented = host.getByTestId("tv-presentation");
+  for (const page of [screen, host]) {
+    await expect(page.locator(".tv-presentation__side .screen-lyrics__now")).toHaveText(SUNG, {
+      timeout: 15_000,
+    });
+  }
+  await expect.poll(async () => sideColumn(host)).toEqual(await sideColumn(screen));
+  await expect(presented.locator(".danmaku")).toHaveCount(1);
+  expect(await bottomOf(host, ".screen-codes")).toBeLessThanOrEqual(viewport.height);
+  // The way out stands clear of the side column.
+  const exit = (await presented.locator(".tv-presentation__exit").boundingBox())!;
+  const side = (await presented.locator(".tv-presentation__side").boundingBox())!;
+  expect(exit.x + exit.width).toBeLessThan(side.x);
+});
+
 test.describe("a song nobody has written the words of", () => {
   test.use({
     partyOptions: async ({ partyOptions }, use) => {

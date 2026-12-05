@@ -23,12 +23,11 @@ import { WerewolfBoard } from "@modules/party-games/components/WerewolfBoard";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { useGameSession } from "@modules/party-games/useGameSession";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
-import { TvPresentation } from "./TvPresentation";
+import { LiveShow } from "./LiveShow";
 import { useNarrator } from "./useNarrator";
 import { ScreenRemote } from "./ScreenRemote";
 import { useSlideshow } from "./useSlideshow";
 import { MusicNowPlaying } from "./MusicNowPlaying";
-import { ScreenMusicCard } from "./ScreenMusicCard";
 import { useScreenWatch } from "./useScreenWatch";
 import { PartyIcon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/PageHeader";
@@ -122,20 +121,17 @@ export function TvStagePage({
     >
       <GameEffectLayer locale={locale} effect={effect} />
       {presenting ? (
-        <TvPresentation
+        <LiveShow
           locale={locale}
           roomCode={roomCode}
           bus={bus}
+          present={present}
+          wall={wall}
+          player={player}
           game={game}
           photo={currentPhoto}
           flying={slides.flying}
           remaining={remaining}
-          present={present}
-          danmu={danmu}
-          music={<ScreenMusicCard locale={locale} player={player} compact />}
-          jam={player.state?.jam ?? null}
-          song={player.screen?.nowPlaying ?? null}
-          songRequests={player.screen?.requestsOpen ?? false}
           exit={
             <button type="button" className="party-btn" onClick={stopPresenting}>
               {t("tv.exitPresent")}
