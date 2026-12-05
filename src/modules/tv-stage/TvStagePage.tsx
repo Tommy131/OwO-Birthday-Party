@@ -29,6 +29,7 @@ import { ScreenRemote } from "./ScreenRemote";
 import { useSlideshow } from "./useSlideshow";
 import { useGuestWifi } from "@modules/guest-wifi/useGuestWifi";
 import { MusicNowPlaying } from "./MusicNowPlaying";
+import { PolaroidPrint } from "./PolaroidPrint";
 import { useScreenWatch } from "./useScreenWatch";
 import { PartyIcon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/PageHeader";
@@ -264,30 +265,13 @@ export function TvStagePage({
           {isHost ? <p className="party-muted party-caption">{t("tv.previewHint")}</p> : null}
 
           {currentPhoto ? (
-            <div
-              key={currentPhoto.id}
-              className={`tv-polaroid-spotlight ${
-                slides.flying ? "tv-polaroid-spotlight--fly-in" : ""
-              }`}
-            >
-              <div className="tv-spotlight-frame">
-                <img
-                  src={currentPhoto.imageUrl}
-                  alt={defaultLocalizer.pick(currentPhoto.caption, locale)}
-                  className="tv-spotlight-img"
-                />
-              </div>
-              <div>
-                <h3 className="party-h2">
-                  {defaultLocalizer.pick(currentPhoto.caption, locale)}
-                </h3>
-                <p className="party-muted">
-                  {currentPhoto.authorName} · {currentPhoto.takenAtLabel}
-                </p>
-                <p className="party-banner">
-                  {currentPhoto.wishTranslations[locale] ?? currentPhoto.wishOriginal}
-                </p>
-              </div>
+            <div className="tv-print-preview">
+              <PolaroidPrint
+                key={currentPhoto.id}
+                locale={locale}
+                photo={currentPhoto}
+                flying={slides.flying}
+              />
             </div>
           ) : (
             <div className="tv-spotlight-empty">

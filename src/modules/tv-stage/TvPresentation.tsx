@@ -16,6 +16,7 @@ import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
 import { GameStage } from "@modules/party-games/components/GameStage";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { PartyIcon } from "@core/ui/icons";
+import { PolaroidPrint } from "./PolaroidPrint";
 import { ScreenCodes } from "./ScreenCodes";
 import { CakeMoment } from "./CakeMoment";
 import { JudgeAvatar } from "./JudgeAvatar";
@@ -184,25 +185,7 @@ export function TvPresentation({
               <img src={wifiImageUrl} alt={t("guestWifi.alt")} className="tv-wifi__img" />
             </figure>
           ) : photo ? (
-            <div
-              key={photo.id}
-              className={`tv-polaroid-spotlight tv-presentation__frame ${
-                flying ? "tv-polaroid-spotlight--fly-in" : ""
-              }`}
-            >
-              <div className="tv-spotlight-frame">
-                <img
-                  src={photo.imageUrl}
-                  alt={defaultLocalizer.pick(photo.caption, locale)}
-                  className="tv-spotlight-img"
-                />
-              </div>
-              <h2 className="party-h2">{defaultLocalizer.pick(photo.caption, locale)}</h2>
-              <p className="party-banner">{photo.wishTranslations[locale] ?? photo.wishOriginal}</p>
-              <p className="party-muted">
-                {photo.authorName} · {photo.takenAtLabel}
-              </p>
-            </div>
+            <PolaroidPrint key={photo.id} locale={locale} photo={photo} flying={flying} />
           ) : (
             <p className="party-muted">{t("photoWall.empty")}</p>
           )}

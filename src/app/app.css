@@ -1247,17 +1247,6 @@ body {
   align-content: start;
 }
 
-.tv-polaroid-spotlight {
-  display: grid;
-  gap: var(--space-md);
-}
-
-.tv-stage-grid .tv-spotlight-frame {
-  max-width: 460px;
-  width: 100%;
-  margin: 0 auto;
-}
-
 .tv-spotlight-empty {
   padding: var(--space-lg);
   border: 1px dashed var(--color-border);
@@ -1279,21 +1268,6 @@ body {
 .lobby-danmu-text {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.tv-spotlight-frame {
-  padding: var(--space-md);
-  border-radius: 4px;
-  border: 1px solid var(--polaroid-paper-edge);
-  background: var(--polaroid-paper);
-  box-shadow: var(--polaroid-shadow-rest);
-}
-
-.tv-spotlight-img {
-  width: 100%;
-  max-height: 360px;
-  object-fit: contain;
-  display: block;
 }
 
 .tv-countdown-clock {
@@ -3402,6 +3376,8 @@ body {
 }
 
 .tv-presentation__photo {
+  /* The print measures itself against this box. */
+  container-type: size;
   position: relative;
   display: grid;
   place-items: center;
@@ -3409,23 +3385,89 @@ body {
   min-width: 0;
 }
 
-.tv-presentation__frame {
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
-  max-height: 100%;
-  max-width: 100%;
-  min-height: 0;
-}
-
-.tv-presentation__frame .tv-spotlight-frame {
-  min-height: 0;
+/*
+ * An instant print: narrow paper edges and a wide bottom one. Its width follows from the picture's
+ * shape and the room there is, so no blank paper appears beside an upright photo.
+ */
+.tv-print {
+  --print-edge: clamp(8px, 1.8cqmin, 24px);
+  --print-chin: clamp(84px, 19cqh, 210px);
+  --print-photo: min(
+    calc(100cqw - 2 * var(--print-edge) - 2px),
+    calc((100cqh - var(--print-chin) - var(--print-edge) - 2px) * var(--print-ratio))
+  );
   display: grid;
+  grid-template-columns: var(--print-photo);
+  margin: 0;
+  padding: var(--print-edge) var(--print-edge) 0;
+  border: 1px solid var(--polaroid-paper-edge);
+  border-radius: var(--space-xs);
+  background: var(--polaroid-paper);
+  color: var(--polaroid-ink);
+  box-shadow: var(--polaroid-shadow-rest);
 }
 
-.tv-presentation__frame .tv-spotlight-img {
-  /* Whatever height the game banner and captions leave, the photo takes the rest. */
-  max-height: 100%;
-  height: 100%;
-  min-height: 0;
+.tv-print__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--print-ratio);
+  object-fit: cover;
+  box-shadow: var(--polaroid-well-shadow);
+}
+
+.tv-print__chin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: var(--print-chin);
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.tv-print__caption,
+.tv-print__wish,
+.tv-print__meta {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-print__caption {
+  font-family: var(--font-family-title);
+  font-size: calc(var(--print-chin) * 0.19);
+  line-height: var(--line-height-heading);
+}
+
+.tv-print__wish {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: max(var(--font-size-caption), calc(var(--print-chin) * 0.13));
+  line-height: var(--line-height-heading);
+}
+
+.tv-print__meta {
+  color: var(--polaroid-ink-muted);
+  font-size: max(var(--font-size-caption), calc(var(--print-chin) * 0.1));
+}
+
+/* The preview on the living-room page has a width to fill but no fixed height. */
+.tv-print-preview {
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+}
+
+.tv-print-preview .tv-print {
+  --print-edge: var(--space-4);
+  --print-chin: 112px;
+  --print-photo: min(calc(100cqw - 2 * var(--print-edge) - 2px), calc(360px * var(--print-ratio)));
 }
 
 /* The guest Wi-Fi picture takes the whole photo place: its text and QR code must read from the sofa. */
