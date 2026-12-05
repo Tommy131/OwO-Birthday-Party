@@ -20,6 +20,7 @@ import {
   advanceTrivia,
   applyTriviaAction,
   createTrivia,
+  upgradeTrivia,
   type TriviaState,
 } from "./casual.js";
 import { pickRandom, type EngineEnv, type EngineResult } from "./common.js";
@@ -256,6 +257,7 @@ export function upgradeSession(session: GameSession): GameSession {
   const engine = session.engine;
   if (engine?.kind === "draw_guess") return { ...session, engine: upgradeDrawGuess(engine) };
   if (engine?.kind === "draw_chain") return { ...session, engine: upgradeDrawChain(engine) };
+  if (engine?.kind === "trivia") return { ...session, engine: upgradeTrivia(engine) };
   return session;
 }
 

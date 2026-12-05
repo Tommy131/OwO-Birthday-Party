@@ -160,7 +160,10 @@ export interface TriviaQuestionItem {
   id: string;
   question: LocalizedTextMap;
   options: Record<SupportedLocale, string[]>;
-  correctIndex: number;
+  /** Whether players may pick several options. */
+  multiple: boolean;
+  /** Ascending; a single-choice question has exactly one. */
+  correctIndexes: number[];
   funFact: LocalizedTextMap;
 }
 

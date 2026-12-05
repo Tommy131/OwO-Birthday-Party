@@ -42,7 +42,10 @@ const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("peek_done") }),
   z.object({ type: z.literal("clue"), text: z.string().max(160) }),
   z.object({ type: z.literal("vote"), targetUserId: userId }),
-  z.object({ type: z.literal("trivia_answer"), optionIndex: z.number().int().min(0).max(10) }),
+  z.object({
+    type: z.literal("trivia_answer"),
+    optionIndexes: z.array(z.number().int().min(0).max(10)).min(1).max(6),
+  }),
   z.object({ type: z.literal("draw_guess_submit"), text: z.string().min(1).max(100) }),
   z.object({ type: z.literal("draw_guess_choose"), index: z.number().int().min(0).max(2) }),
   z.object({ type: z.literal("draw_chain_judge"), matched: z.boolean() }),

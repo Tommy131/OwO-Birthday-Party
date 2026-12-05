@@ -1,3 +1,4 @@
+import { upgradeTrivia } from "../../../server/features/party-games/domain/casual.js";
 import { describe, expect, it } from "vitest";
 import type { GameAction, GameKind, GameSeat } from "@domain/gameViews";
 import type { EngineEnv } from "../../../server/features/party-games/domain/common.js";
@@ -314,18 +315,32 @@ describe("Per-viewer privacy", () => {
     const answered = applyEngineAction(
       session.engine!,
       "u1",
-      { type: "trivia_answer", optionIndex: 0 },
+      { type: "trivia_answer", optionIndexes: [0] },
       env
     );
     if (!answered.ok) throw new Error(answered.reason);
     expect(
-      applyEngineAction(answered.state, "u1", { type: "trivia_answer", optionIndex: 1 }, env)
+      applyEngineAction(answered.state, "u1", { type: "trivia_answer", optionIndexes: [1] }, env)
     ).toEqual({ ok: false, reason: "alreadyDone" });
     session = { ...session, engine: advanceEngine(answered.state, env) };
     const after = projectGame(session, content, { userId: "u1", godView: false }).play!;
     if (after.kind !== "trivia") throw new Error("wrong game");
-    expect(after.reveal?.correctIndex).toBe(content.trivia[0]!.correctIndex);
+    expect(after.reveal?.correctIndexes).toEqual(content.trivia[0]!.correctIndexes);
     expect(after.reveal?.optionCounts[0]).toBe(1);
   });
 
+});
+
+describe("quiz matches stored before multiple choice", () => {
+  it("reads one answer index as a one-item selection", () => {
+    const stored = {
+      kind: "trivia",
+      questions: [{ id: "q", correctIndex: 2 }],
+      answers: { u1: { q: 2 } },
+    } as unknown as Parameters<typeof upgradeTrivia>[0];
+    const upgraded = upgradeTrivia(stored);
+    expect(upgraded.questions[0]).toEqual({ id: "q", multiple: false, correctIndexes: [2] });
+    expect(upgraded.answers).toEqual({ u1: { q: [2] } });
+    expect(upgradeTrivia(upgraded)).toEqual(upgraded);
+  });
 });

@@ -5,13 +5,14 @@ import { PageHeader } from "@core/ui/PageHeader";
 import { Tabs, tabId, tabPanelId } from "@core/ui/Tabs";
 import { TvAccessPanel } from "@modules/access/TvAccessPanel";
 import { GuestWifiPanel } from "@modules/guest-wifi/GuestWifiPanel";
+import { QuizBankPanel } from "@modules/party-games/trivia/QuizBankPanel";
 import { AiStatusPanel } from "./AiStatusPanel";
 import { ScreenAccountPanel } from "./ScreenAccountPanel";
 import { SetupWizardPage } from "./SetupWizardPage";
 import { SpotifyPanel } from "./SpotifyPanel";
 import { VoicePrewarmPanel } from "./VoicePrewarmPanel";
 
-const TABS = ["permissions", "screen", "wifi", "spotify", "ai"] as const;
+const TABS = ["permissions", "quiz", "screen", "wifi", "spotify", "ai"] as const;
 type SettingsTab = (typeof TABS)[number];
 
 /** The tab named in the address; the way back from Spotify opens its tab. */
@@ -53,6 +54,7 @@ export function SettingsPage({ locale, currentStatus, onUpdated }: SettingsPageP
         onUpdated={onUpdated}
       />
     ),
+    quiz: <QuizBankPanel locale={locale} />,
     screen: (
       <>
         <TvAccessPanel locale={locale} />

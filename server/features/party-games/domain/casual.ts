@@ -14,13 +14,24 @@ export interface TriviaState {
   players: GameSeat[];
   questions: TriviaQuestionItem[];
   index: number;
-  /** userId → questionId → chosen option. */
-  answers: Record<string, Record<string, number>>;
+  /** userId → questionId → chosen options, ascending. */
+  answers: Record<string, Record<string, number[]>>;
   autoAdvanceAt: number | null;
   timerEndsAt: number | null;
 }
 
 export const TRIVIA_POINTS = 10;
+
+/** All correct options and nothing else; there are no partial points. */
+export function isRightAnswer(
+  question: TriviaQuestionItem,
+  chosen: readonly number[] | undefined
+): boolean {
+  return (
+    chosen?.length === question.correctIndexes.length &&
+    question.correctIndexes.every((index) => chosen.includes(index))
+  );
+}
 
 export function createTrivia(
   players: readonly GameSeat[],
@@ -51,7 +62,7 @@ export function triviaLeaderboard(state: TriviaState): LeaderboardEntry[] {
   const revealed = state.questions.slice(0, revealedCount);
   return rank(state.players, (userId) =>
     revealed.reduce(
-      (sum, q) => sum + (state.answers[userId]?.[q.id] === q.correctIndex ? TRIVIA_POINTS : 0),
+      (sum, q) => sum + (isRightAnswer(q, state.answers[userId]?.[q.id]) ? TRIVIA_POINTS : 0),
       0
     )
   );
@@ -67,12 +78,14 @@ export function applyTriviaAction(
   if (state.phase !== "question") return reject("wrongPhase");
   const question = state.questions[state.index]!;
   if (state.answers[actorId]?.[question.id] !== undefined) return reject("alreadyDone");
-  if (action.optionIndex < 0 || action.optionIndex >= question.options.en.length) {
+  const chosen = [...new Set(action.optionIndexes)].sort((a, b) => a - b);
+  if (chosen.length === 0 || chosen.some((i) => i < 0 || i >= question.options.en.length)) {
     return reject("invalidTarget");
   }
+  if (!question.multiple && chosen.length > 1) return reject("invalidTarget");
   const answers = {
     ...state.answers,
-    [actorId]: { ...state.answers[actorId], [question.id]: action.optionIndex },
+    [actorId]: { ...state.answers[actorId], [question.id]: chosen },
   };
   const everyone = state.players.every((p) => answers[p.userId]?.[question.id] !== undefined);
   return accept({
@@ -80,6 +93,25 @@ export function applyTriviaAction(
     answers,
     ...(everyone ? { phase: "reveal" as const, step: state.step + 1 } : {}),
   });
+}
+
+/** Matches stored before multiple choice kept one number per question and answer. */
+export function upgradeTrivia(state: TriviaState): TriviaState {
+  type Stored = TriviaQuestionItem & { correctIndex?: number };
+  const questions = (state.questions as Stored[]).map(({ correctIndex, ...question }) =>
+    correctIndex === undefined
+      ? question
+      : { ...question, multiple: false, correctIndexes: [correctIndex] }
+  );
+  const answers = Object.fromEntries(
+    Object.entries(state.answers).map(([userId, byQuestion]) => [
+      userId,
+      Object.fromEntries(
+        Object.entries(byQuestion).map(([id, chosen]) => [id, [chosen].flat()])
+      ),
+    ])
+  );
+  return { ...state, questions, answers };
 }
 
 export function advanceTrivia(state: TriviaState, _env: EngineEnv): TriviaState {

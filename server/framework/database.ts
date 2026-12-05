@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { stripPlaceholderTranslations } from "../features/photo-wall/domain/photo.js";
 
-export const CURRENT_SCHEMA_VERSION = 17;
+export const CURRENT_SCHEMA_VERSION = 18;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   if (databasePath !== ":memory:") {
@@ -343,6 +343,15 @@ export function migrateDatabase(db: DatabaseSync): void {
   `);
 
   // Idempotent expand migration for existing invitations table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS quiz_questions (
+      id TEXT PRIMARY KEY,
+      position INTEGER NOT NULL,
+      body_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+
   ensureColumn(db, "rsvps", "participation", "TEXT NOT NULL DEFAULT 'dinner'");
   ensureColumn(db, "invitations", "location_lat", "REAL");
   ensureColumn(db, "invitations", "location_lng", "REAL");

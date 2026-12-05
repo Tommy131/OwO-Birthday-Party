@@ -43,6 +43,9 @@ import { PartyGameService } from "./features/party-games/application/partyGameSe
 import { loadGameContent } from "./features/party-games/infrastructure/gameContentLoader.js";
 import { SqliteGameStore } from "./features/party-games/infrastructure/sqliteGameStore.js";
 import { registerPartyGameRoutes } from "./features/party-games/interface/httpRoutes.js";
+import { QuizBankService } from "./features/party-games/application/quizBankService.js";
+import { SqliteQuizStore } from "./features/party-games/infrastructure/sqliteQuizStore.js";
+import { registerQuizRoutes } from "./features/party-games/interface/quizRoutes.js";
 import { ArtworkService } from "./features/artworks/application/artworkService.js";
 import { SqliteArtworkStore } from "./features/artworks/infrastructure/sqliteArtworkStore.js";
 import { registerArtworkRoutes } from "./features/artworks/interface/httpRoutes.js";
@@ -174,13 +177,20 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   loadGameContent();
   const artworkStore = new SqliteArtworkStore(db);
   const artworkService = new ArtworkService(config, artworkStore, roomStore, realtimeHub, logger);
+  const quizBank = new QuizBankService(new SqliteQuizStore(db, logger), logger);
+  // The host's own questions replace the example ones shipped in data/games.
+  const gameContent = () => {
+    const content = loadGameContent();
+    const own = quizBank.playable();
+    return own.length > 0 ? { ...content, trivia: own } : content;
+  };
   const partyGameService = new PartyGameService(
     gameStore,
     roomStore,
     settingsStore,
     realtimeHub,
     aiHostService,
-    () => loadGameContent(),
+    gameContent,
     deps.gameEnv,
     undefined,
     artworkService
@@ -191,7 +201,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     store: new VoiceClipStore(path.join(path.dirname(config.databasePath), "voice")),
     dictionaries: () => dictionaries,
     content: () => {
-      const content = loadGameContent();
+      const content = gameContent();
       return {
         triviaQuestions: content.trivia.map((q) => q.question),
         coDrawThemes: content.coDrawThemes.map((theme) => theme.title),
@@ -337,6 +347,7 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
   registerPhotoWallRoutes(fastify, photoWallService, authMiddleware);
   registerPartyGameRoutes(fastify, partyGameService, authMiddleware);
   registerArtworkRoutes(fastify, artworkService, authMiddleware);
+  registerQuizRoutes(fastify, quizBank, authMiddleware);
   registerGuestWifiRoutes(
     fastify,
     new GuestWifiService(config.mediaUploadDir, config.maxPhotoSizeMb * 1024 * 1024),

@@ -49,7 +49,7 @@ test("settings cards keep their spacing and their choices stay inset", async ({ 
     path: "/settings",
     viewport: { width: 320, height: 700 },
   });
-  await expect(page.getByRole("tab")).toHaveCount(5);
+  await expect(page.getByRole("tab")).toHaveCount(6);
   expect(await spilling(page, ".party-fieldset", ".party-card")).toBe(0);
   const insets = await page.locator("fieldset").first().evaluate((fieldset) => {
     const box = fieldset.getBoundingClientRect();

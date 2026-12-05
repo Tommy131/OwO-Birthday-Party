@@ -16,6 +16,8 @@
 ### 移除
 
 ### 新增
+- 寿星快问快答题库：设置页新增“快问快答”标签页，管理员可增删改题目，支持单选与多选（全部选对才得分），可从 JSON 文件批量导入。题目只存服务器数据库，不进代码仓库；有自己的题目时只问自己的，一道都没有时用 `data/games/trivia.json` 的示例题。新增 `GET/POST /api/quiz/questions`、`POST /api/quiz/questions/import`、`PUT/DELETE /api/quiz/questions/:id`（仅管理员），数据库升级到 Schema 18（只加表）（[ADR-0015](adr/0015-host-quiz-questions-in-the-database.md)）。答题动作由 `optionIndex` 改为 `optionIndexes`，升级前打开的页面需刷新一次。
+- 修复：很长的问答题目或选项会撑宽答题卡片。
 - AI 法官形象：狼人杀和谁是卧底时，大屏与演示模式的旁白卡左侧出现一位玻璃面罩 AI 法官，随阶段切换黑夜 / 白天 / 宣判 / 胜利氛围。播放 CosyVoice 配音时，嘴、光环与底部声纹由真实音频频谱驱动；用浏览器语音时按朗读节奏生成声纹。法官只朗读公开旁白，不参与任何裁决。
 - 访客 Wi-Fi 信息图：管理员在设置页“访客 Wi-Fi”上传一张图（PNG / JPEG / WebP / GIF，不压缩以保证二维码清晰），大屏在照片之间每 4 轮显示一次，还没有照片时一直显示；新图上传后旧图直接删除、不留备份，所有大屏立即更新。新增 `GET/PUT /api/guest-wifi`（读：登录用户；换：仅管理员），图片存于上传目录的 `guest-wifi/`。
 - 管理员可在设置页填写、修改或删除 Spotify 应用的 Client ID 与 Secret（Secret 加密存库、不回传浏览器），保存的值优先于环境变量（[ADR-0014](adr/0014-spotify-app-credentials-in-settings.md)）。数据库升级到 Schema 17（只加列）。

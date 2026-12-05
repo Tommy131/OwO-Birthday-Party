@@ -1,6 +1,8 @@
+import { useState } from "react";
 import type { GameAction, LeaderboardEntry, TriviaView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { PartyIcon } from "@core/ui/icons";
 
 export function Leaderboard({
   locale,
@@ -44,10 +46,30 @@ export function TriviaBoard({
   const t = (key: string, params?: Record<string, string | number>) =>
     defaultLocalizer.t(locale, key, params);
   const { question, reveal } = play;
+  // Multiple choice is collected first and sent once; it belongs to one question only.
+  const [picked, setPicked] = useState<{ id: string; indexes: number[] }>({ id: "", indexes: [] });
+  const selection = question && picked.id === question.id ? picked.indexes : [];
+  const choose = (idx: number) => {
+    if (!question?.multiple) {
+      onAct?.({ type: "trivia_answer", optionIndexes: [idx] });
+      return;
+    }
+    setPicked({
+      id: question.id,
+      indexes: selection.includes(idx)
+        ? selection.filter((i) => i !== idx)
+        : [...selection, idx],
+    });
+  };
+  const answeredRight =
+    play.myAnswer !== null &&
+    reveal !== null &&
+    play.myAnswer.length === reveal.correctIndexes.length &&
+    reveal.correctIndexes.every((i) => play.myAnswer!.includes(i));
   return (
     <div className="party-container">
       {question ? (
-        <section className="party-card">
+        <section className="party-card quiz-board">
           <span className="party-badge party-mono">
             {t("games.questionOf", {
               number: play.questionNumber,
@@ -55,45 +77,52 @@ export function TriviaBoard({
             })}
           </span>
           <h2 className="party-h2">{defaultLocalizer.pick(question.question, locale)}</h2>
-          <div className="party-grid">
+          {question.multiple ? <p className="party-muted">{t("games.triviaMultipleHint")}</p> : null}
+          <div className="party-grid quiz-choices">
             {question.options[locale].map((option, idx) => {
-              const chosen = play.myAnswer === idx;
-              const correct = reveal?.correctIndex === idx;
+              const chosen = play.myAnswer?.includes(idx) ?? false;
+              const pending = play.canAnswer && selection.includes(idx);
+              const correct = reveal?.correctIndexes.includes(idx) ?? false;
               return (
                 <button
-                  key={option}
+                  key={idx}
                   type="button"
                   className={`party-btn ${
-                    correct ? "party-btn--accent" : chosen ? "party-btn--primary" : ""
+                    correct || pending ? "party-btn--accent" : chosen ? "party-btn--primary" : ""
                   }`}
-                  aria-pressed={chosen}
+                  aria-pressed={chosen || pending}
                   disabled={busy || !onAct || !play.canAnswer}
-                  onClick={() => onAct?.({ type: "trivia_answer", optionIndex: idx })}
+                  onClick={() => choose(idx)}
                 >
-                  {correct ? "✓ " : ""}
+                  {correct || pending ? <PartyIcon name="check" size={16} /> : null}
                   {option}
                   {reveal ? ` (${reveal.optionCounts[idx] ?? 0})` : ""}
                 </button>
               );
             })}
           </div>
+          {question.multiple && onAct && play.canAnswer ? (
+            <button
+              type="button"
+              className="party-btn party-btn--primary"
+              disabled={busy || selection.length === 0}
+              onClick={() => onAct({ type: "trivia_answer", optionIndexes: selection })}
+            >
+              {t("games.triviaSubmit")}
+            </button>
+          ) : null}
           <p className="party-muted" role="status">
             {t("games.answerProgress", { ...play.answerProgress })}
           </p>
-          {reveal ? (
+          {reveal && (play.myAnswer !== null || defaultLocalizer.pick(reveal.funFact, locale)) ? (
             <p
-              className={`party-banner ${
-                play.myAnswer === reveal.correctIndex ? "party-banner--success" : ""
-              }`}
+              className={`party-banner ${answeredRight ? "party-banner--success" : ""}`}
               role="status"
             >
               {play.myAnswer === null
                 ? ""
-                : `${t(
-                    play.myAnswer === reveal.correctIndex
-                      ? "games.triviaCorrect"
-                      : "games.triviaWrong"
-                  )} — `}
+                : t(answeredRight ? "games.triviaCorrect" : "games.triviaWrong")}
+              {play.myAnswer !== null && defaultLocalizer.pick(reveal.funFact, locale) ? " — " : ""}
               {defaultLocalizer.pick(reveal.funFact, locale)}
             </p>
           ) : null}

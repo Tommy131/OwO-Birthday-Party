@@ -70,7 +70,7 @@ export type GameAction =
   | { type: "peek_done" }
   | { type: "clue"; text: string }
   | { type: "vote"; targetUserId: string }
-  | { type: "trivia_answer"; optionIndex: number }
+  | { type: "trivia_answer"; optionIndexes: number[] }
   | { type: "draw_guess_submit"; text: string }
   | { type: "draw_chain_submit_text"; text: string }
   | { type: "draw_chain_submit_drawing"; strokes: DrawingStroke[] }
@@ -233,10 +233,11 @@ export interface TriviaView {
     id: string;
     question: LocalizedTextMap;
     options: Record<SupportedLocale, string[]>;
+    multiple: boolean;
   } | null;
   /** Only present once the question has been revealed. */
-  reveal: { correctIndex: number; funFact: LocalizedTextMap; optionCounts: number[] } | null;
-  myAnswer: number | null;
+  reveal: { correctIndexes: number[]; funFact: LocalizedTextMap; optionCounts: number[] } | null;
+  myAnswer: number[] | null;
   canAnswer: boolean;
   answerProgress: { submitted: number; total: number };
   leaderboard: LeaderboardEntry[];

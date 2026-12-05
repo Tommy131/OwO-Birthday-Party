@@ -542,6 +542,60 @@ body {
   background: var(--color-primary-a10);
 }
 
+.quiz-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.quiz-option__correct {
+  display: grid;
+  place-items: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  cursor: pointer;
+}
+
+/* The host's own questions and options can be long: they wrap instead of widening the card. */
+.quiz-board {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.quiz-choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+
+.quiz-choices .party-btn {
+  min-width: 0;
+}
+
+/* The answer line takes its own row and breaks long words. */
+.quiz-answer {
+  flex-basis: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiz-import {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.quiz-import:focus-within {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .quiz-option .party-chip {
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+  }
+}
+
 .party-osm-map {
   width: 100%;
   height: 280px;

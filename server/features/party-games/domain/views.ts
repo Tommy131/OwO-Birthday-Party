@@ -257,7 +257,7 @@ export function projectTrivia(state: TriviaState, viewer: Viewer): TriviaView {
   const chosen = question
     ? state.players
         .map((p) => state.answers[p.userId]?.[question.id])
-        .filter((a): a is number => a !== undefined)
+        .filter((a): a is number[] => a !== undefined)
     : [];
   return {
     kind: "trivia",
@@ -265,15 +265,20 @@ export function projectTrivia(state: TriviaState, viewer: Viewer): TriviaView {
     questionNumber: state.index + 1,
     questionCount: state.questions.length,
     question: question
-      ? { id: question.id, question: question.question, options: question.options }
+      ? {
+          id: question.id,
+          question: question.question,
+          options: question.options,
+          multiple: question.multiple,
+        }
       : null,
     reveal:
       question && state.phase === "reveal"
         ? {
-            correctIndex: question.correctIndex,
+            correctIndexes: question.correctIndexes,
             funFact: question.funFact,
             optionCounts: question.options.en.map(
-              (_option, idx) => chosen.filter((a) => a === idx).length
+              (_option, idx) => chosen.filter((a) => a.includes(idx)).length
             ),
           }
         : null,

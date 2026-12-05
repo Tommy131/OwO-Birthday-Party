@@ -99,7 +99,13 @@ export function loadGameContent(dir = path.resolve(process.cwd(), "data/games"))
   return {
     werewolfPresets: readJson(dir, "werewolf-presets.json", presetsFile).presets,
     wordPairs: readJson(dir, "undercover-words.json", wordsFile).pairs,
-    trivia: readJson(dir, "trivia.json", triviaFile).questions,
+    trivia: readJson(dir, "trivia.json", triviaFile).questions.map(
+      ({ correctIndex, ...question }) => ({
+        ...question,
+        multiple: false,
+        correctIndexes: [correctIndex],
+      })
+    ),
     drawGuessWords: readJson(dir, "draw-guess-words.json", drawGuessFile).words,
     coDrawThemes: readJson(dir, "co-draw-themes.json", coDrawFile).themes,
   };
