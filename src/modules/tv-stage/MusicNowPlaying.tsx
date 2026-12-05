@@ -24,6 +24,7 @@ export function MusicNowPlaying({ locale, player, fallback, compact }: MusicNowP
       locale={locale}
       track={track}
       lyrics={!compact && (player.screen?.state.lyrics ?? false)}
+      wave={!compact}
     />
   );
 }

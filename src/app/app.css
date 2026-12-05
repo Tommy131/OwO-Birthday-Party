@@ -5557,3 +5557,51 @@ html {
     -webkit-backdrop-filter: none;
   }
 }
+
+/* —— The wave of the playing song —— */
+.waveform {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+/* Where the words would be: all the room they had. */
+.screen-lyrics--wave .waveform--stage {
+  flex: 1;
+  height: 9em;
+  min-height: 3em;
+}
+.screen-lyrics--wave .screen-lyrics__source {
+  margin: 0;
+  text-align: center;
+}
+.tv-presentation__side .screen-lyrics--wave .waveform--stage {
+  height: 0;
+}
+.tv-presentation__photo .screen-lyrics--wave .waveform--stage {
+  flex: none;
+  height: min(40vh, 14em);
+}
+.karaoke .screen-lyrics--wave .waveform--stage {
+  flex: 1;
+  height: 0;
+}
+/* With words on show the wave shrinks: a small strip of its own below them on a page… */
+.waveform--corner {
+  width: clamp(72px, 9vw, 168px);
+  height: var(--space-lg);
+  margin-left: auto;
+}
+/* …and on the big screen the free corner beside the card's title, outside the words' space. */
+.screen-music .waveform--corner {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-md);
+  height: clamp(24px, 4vh, 48px);
+}
+.karaoke .waveform--corner {
+  position: absolute;
+  right: var(--space-md);
+  bottom: var(--space-md);
+  width: clamp(120px, 14vw, 280px);
+  height: clamp(40px, 8vh, 104px);
+}

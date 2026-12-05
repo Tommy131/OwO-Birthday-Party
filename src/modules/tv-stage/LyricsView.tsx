@@ -9,6 +9,7 @@ import type { LyricLine, NowPlaying, TrackLyrics } from "@domain/screen";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { apiFetch } from "@app/apiClient";
+import { Waveform } from "./Waveform";
 
 /** A line followed by a long break is not sung that slowly. */
 const MAX_LINE_MS = 7000;
@@ -147,9 +148,21 @@ export function LyricsView({ locale, track, clock }: LyricsViewProps) {
     return () => observer.disconnect();
   }, [at, lyrics]);
 
-  if (!lyrics) return null;
-  if (lyrics.lines.length === 0) {
-    return <p className="party-muted party-caption">{t("nowPlaying.noLyrics")}</p>;
+  const wave = (variant: "stage" | "corner") => (
+    <Waveform seed={track.trackId} playing={track.playing} clock={clock} variant={variant} />
+  );
+  // Without words the wave takes their place; while they load, too.
+  if (!lyrics || lyrics.lines.length === 0) {
+    return (
+      <div className="screen-lyrics screen-lyrics--wave">
+        {wave("stage")}
+        {lyrics ? (
+          <p className="party-muted party-caption screen-lyrics__source">
+            {t("nowPlaying.noLyrics")}
+          </p>
+        ) : null}
+      </div>
+    );
   }
 
   return (
@@ -193,6 +206,8 @@ export function LyricsView({ locale, track, clock }: LyricsViewProps) {
       <span className="party-caption party-muted screen-lyrics__source">
         {t("nowPlaying.lyricsFrom")}
       </span>
+      {/* A small one in the card's corner, outside the space the words use. */}
+      {wave("corner")}
     </div>
   );
 }

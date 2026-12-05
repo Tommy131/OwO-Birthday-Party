@@ -89,6 +89,11 @@ for (const height of [720, 1080]) {
     expect(await bottomOf(page, ".screen-lyrics__now")).toBeLessThanOrEqual(
       await bottomOf(page, ".tv-presentation__side .screen-music")
     );
+    // A small wave sits in the card's corner, clear of the words.
+    const corner = (await page.locator(".screen-music .waveform--corner").boundingBox())!;
+    const words = (await page.locator(".tv-presentation__side .screen-lyrics__window").boundingBox())!;
+    expect(corner.width).toBeGreaterThan(40);
+    expect(corner.y + corner.height).toBeLessThanOrEqual(words.y);
     // Scrolling wishes stay in the picture column, clear of the countdown and the codes.
     const lane = (await page.locator(".danmaku").boundingBox())!;
     const side = (await page.locator(".tv-presentation__side").boundingBox())!;
@@ -111,6 +116,35 @@ for (const height of [720, 1080]) {
     await page.screenshot({ path: testInfo.outputPath(`music-${height}.png`) });
   });
 }
+
+test.describe("a song nobody has written the words of", () => {
+  test.use({
+    partyOptions: async ({ partyOptions }, use) => {
+      await use({
+        ...partyOptions,
+        deps: { ...partyOptions.deps, lyricsPort: { find: async () => null } },
+      });
+    },
+  });
+
+  test("shows a wave where the words would be", async ({ app, isMobile }, testInfo) => {
+    test.skip(isMobile, "the television is a large screen");
+    const { tv } = await playMusic(app);
+    const page = await app.openAs(tv, { viewport: { width: 1920, height: 1080 }, colorScheme: "dark" });
+    const wave = page.locator(".screen-music .waveform--stage");
+    await expect(wave).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("No lyrics found for this song")).toBeVisible();
+    expect((await wave.boundingBox())!.height).toBeGreaterThan(120);
+    expect(await spilling(page)).toBe(0);
+    await page.screenshot({ path: testInfo.outputPath("wave-side.png") });
+
+    await app.party.call(app.party.host, "PATCH", "/api/screen/state", { mode: "karaoke" });
+    const big = page.locator(".karaoke .waveform--stage");
+    await expect(big).toBeVisible();
+    expect((await big.boundingBox())!.height).toBeGreaterThan(400);
+    await page.screenshot({ path: testInfo.outputPath("wave-karaoke.png") });
+  });
+});
 
 test("a long song stays inside its card on the living-room page", async ({ app }) => {
   await playMusic(app);

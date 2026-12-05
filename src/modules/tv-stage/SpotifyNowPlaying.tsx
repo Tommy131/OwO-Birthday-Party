@@ -5,6 +5,7 @@ import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { PartyIcon } from "@core/ui/icons";
 import { LyricsView } from "./LyricsView";
+import { Waveform } from "./Waveform";
 import { usePlaybackClock } from "./usePlaybackClock";
 
 const TICK_MS = 500;
@@ -33,10 +34,13 @@ export function SpotifyNowPlaying({
   locale,
   track,
   lyrics,
+  wave,
 }: {
   locale: SupportedLocale;
   track: NowPlaying;
   lyrics: boolean;
+  /** Show the wave where the host switched the words off. */
+  wave: boolean;
 }) {
   const t = (key: string) => defaultLocalizer.t(locale, key);
   const clock = usePlaybackClock(track);
@@ -75,7 +79,13 @@ export function SpotifyNowPlaying({
           <span className="party-caption">Spotify</span>
         )}
       </div>
-      {lyrics ? <LyricsView locale={locale} track={track} clock={clock} /> : null}
+      {lyrics ? (
+        <LyricsView locale={locale} track={track} clock={clock} />
+      ) : wave ? (
+        <div className="screen-lyrics screen-lyrics--wave">
+          <Waveform seed={track.trackId} playing={track.playing} clock={clock} variant="stage" />
+        </div>
+      ) : null}
     </div>
   );
 }
