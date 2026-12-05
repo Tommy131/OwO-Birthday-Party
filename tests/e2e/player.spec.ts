@@ -27,6 +27,12 @@ test("shared playlist, speaker device, Spotify Jam on the TV and guest restricti
   await page.getByRole("button", { name: "Stop sound on this device" }).click();
   await expect(page.getByRole("status").filter({ hasText: "No device is playing sound" })).toBeVisible();
 
+  // Guests see the shared player but cannot control it until the host allows it.
+  const early = await app.openAs(app.party.guests[0]!);
+  await showMusicDock(early);
+  await expect(early.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
+  await early.close();
+
   // 2c. Spotify is Jam only: no embedded player, only a host-managed invite link
   await page.getByRole("tab", { name: "Spotify Jam" }).click();
   await expect(page.getByText(/No Spotify Jam yet/i)).toBeVisible();
@@ -47,10 +53,15 @@ test("shared playlist, speaker device, Spotify Jam on the TV and guest restricti
     "https://spotify.link/partyJam2026"
   );
 
-  // Guests see the shared player but cannot control it until the host allows it.
+  // With a Jam and the party player silent, its playlist, upload and controls step aside.
   const guest = await app.openAs(app.party.guests[0]!);
   await showMusicDock(guest);
-  await expect(guest.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
+  await expect(guest.locator(".music-dock__source")).toHaveText("Spotify Jam");
+  await expect(guest.getByRole("button", { name: "Play", exact: true })).toHaveCount(0);
+  await expect(guest.getByRole("button", { name: /Playlist \/ Add/i })).toHaveCount(0);
+  await guest.locator(".music-dock__bar").getByRole("button", { name: "Spotify Jam" }).click();
+  await expect(guest.getByRole("button", { name: /Upload/i })).toHaveCount(0);
+  await expect(guest.locator(".music-track-row")).toHaveCount(0);
   // The only failed request is the playlist link refused on purpose above.
   expect(app.errors).toEqual([expect.stringContaining("400")]);
 });

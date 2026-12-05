@@ -53,6 +53,11 @@ export function SpotifyNowPlaying({
             {track.artists}
           </span>
         </p>
+        {track.requestedBy ? (
+          <span className="party-badge party-badge--ok screen-music__requested">
+            {defaultLocalizer.t(locale, "songs.requestedBy", { name: track.requestedBy })}
+          </span>
+        ) : null}
         <span className={`party-badge ${track.playing ? "party-badge--playing" : ""}`}>
           <PartyIcon name={track.playing ? "play" : "pause"} size={12} />
           {t(track.playing ? "nowPlaying.playing" : "nowPlaying.paused")}

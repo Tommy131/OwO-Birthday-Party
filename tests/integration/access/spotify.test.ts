@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseSyncedLyrics } from "../../../server/features/spotify/domain/lyrics.js";
+import { parseWordLyrics } from "../../../server/features/spotify/domain/wordLyrics.js";
 import { parseNowPlaying } from "../../../server/features/spotify/domain/nowPlaying.js";
 import {
   SpotifyError,
@@ -22,6 +23,7 @@ const reply = {
 describe("Spotify now playing", () => {
   let party: TestParty;
   const exchanged: string[] = [];
+  const queued: string[] = [];
   const asked: string[] = [];
 
   const port: SpotifyPort = {
@@ -29,10 +31,31 @@ describe("Spotify now playing", () => {
     async exchangeCode(code) {
       exchanged.push(code);
       if (code === "bad") throw new SpotifyError(400, true);
-      return { access_token: "access", expires_in: 3600, refresh_token: "refresh-secret" };
+      return {
+        access_token: "access",
+        expires_in: 3600,
+        refresh_token: "refresh-secret",
+        scope: "user-read-currently-playing user-modify-playback-state",
+      };
     },
     refresh: async () => ({ access_token: "access", expires_in: 3600 }),
     currentlyPlaying: async () => reply,
+    search: async () => ({
+      tracks: {
+        items: [
+          {
+            id: "A".repeat(22),
+            name: "Cake Song",
+            duration_ms: 1000,
+            artists: [{ name: "B" }],
+            album: { images: [] },
+          },
+        ],
+      },
+    }),
+    async queue(_token, uri) {
+      queued.push(uri);
+    },
   };
 
   beforeEach(async () => {
@@ -81,7 +104,12 @@ describe("Spotify now playing", () => {
     expect(exchanged).toEqual(["good"]);
 
     const status = await party.call(party.host, "GET", "/api/spotify");
-    expect(status.json().data).toEqual({ configured: true, connected: true, problem: null });
+    expect(status.json().data).toEqual({
+      configured: true,
+      connected: true,
+      problem: null,
+      canQueue: true,
+    });
     expect(status.body).not.toContain("refresh-secret");
     const row = party.built.db.prepare("SELECT refresh_token FROM spotify_link").get() as {
       refresh_token: string;
@@ -114,6 +142,56 @@ describe("Spotify now playing", () => {
     const idle = await party.call(party.host, "GET", "/api/spotify/lyrics");
     expect(idle.json().data).toMatchObject({ lines: [] });
     expect(asked).toHaveLength(0);
+  });
+
+  it("lets a guest add a few songs to the queue and names them while they play", async () => {
+    await callback(await startConnect());
+    const [guest] = party.guests;
+    const found = await party.call(guest!, "GET", "/api/spotify/search?q=cake");
+    expect(found.json().data.tracks[0]).toMatchObject({ title: "Cake Song", artists: "B" });
+
+    const add = (trackId: string) =>
+      party.call(guest!, "POST", "/api/spotify/requests", { trackId });
+    expect((await add("spotify:playlist:x")).statusCode).toBe(400);
+    for (let i = 0; i < 3; i += 1) expect((await add("A".repeat(22))).statusCode).toBe(200);
+    expect((await add("A".repeat(22))).statusCode).toBe(429);
+    expect(queued).toEqual(Array(3).fill(`spotify:track:${"A".repeat(22)}`));
+
+    // The host's switch closes requests for everyone.
+    await party.call(party.host, "PATCH", "/api/screen/state", { requests: false });
+    expect((await party.call(guest!, "GET", "/api/spotify/search?q=cake")).statusCode).toBe(403);
+    expect(queued).toHaveLength(3);
+  });
+
+  it("reads word timings and gives up on anything it does not understand", () => {
+    const document = [
+      "version: '1.0'",
+      "metadata:",
+      "  title: x",
+      "lines:",
+      "- text: 'it''s two'",
+      "  start_ms: 1000",
+      "  end_ms: 3000",
+      "  words:",
+      "  - text: 'it''s '",
+      "    start_ms: 1000",
+      "  - text: two",
+      "    start_ms: 2000",
+      "plain: x",
+    ].join("\n");
+    expect(parseWordLyrics(document)).toEqual([
+      {
+        atMs: 1000,
+        endMs: 3000,
+        text: "it's two",
+        words: [
+          { atMs: 1000, text: "it's " },
+          { atMs: 2000, text: "two" },
+        ],
+      },
+    ]);
+    expect(parseWordLyrics("lines:\n- text: |\n    block")).toEqual([]);
+    expect(parseWordLyrics("nothing here")).toEqual([]);
   });
 
   it("reads timed lines in order and drops header tags", () => {

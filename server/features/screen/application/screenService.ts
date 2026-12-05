@@ -37,7 +37,8 @@ export class ScreenService {
     private readonly auth: SqliteAuthStore,
     private readonly hub: RealtimeHub,
     private readonly now: () => number = Date.now,
-    private readonly nowPlaying: () => NowPlaying | null = () => null
+    private readonly nowPlaying: () => NowPlaying | null = () => null,
+    private readonly canQueue: () => boolean = () => false
   ) {}
 
   state(): ScreenState {
@@ -53,6 +54,7 @@ export class ScreenService {
       speaking: online && this.reading && state.narration,
       // Only current while somebody is looking, because only then is it asked for.
       nowPlaying: this.isWatched() ? this.nowPlaying() : null,
+      requestsOpen: state.requests && this.canQueue(),
     };
   }
 

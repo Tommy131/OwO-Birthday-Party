@@ -14,6 +14,7 @@ const patchSchema = z
     slideshow: z.boolean(),
     narration: z.boolean(),
     lyrics: z.boolean(),
+    requests: z.boolean(),
     locale: z.enum(["de", "en", "zh-CN", "id"]),
     nextSlide: z.boolean(),
   })

@@ -19,18 +19,18 @@
   --color-on-accent-soft: #78350f;
 
   /* —— Surfaces (Brushed Aluminum Glass Light) —— */
-  --color-background: #e5e8ee;
-  --color-surface: rgb(255 255 255 / 0.82);
+  --color-background: #eceef6;
+  --color-surface: rgb(255 255 255 / 0.56);
   --color-surface-solid: #f3f5f8;
-  --color-surface-container-highest: rgb(241 245 249 / 0.78);
-  --color-nav: rgb(255 255 255 / 0.56);
+  --color-surface-container-highest: rgb(255 255 255 / 0.50);
+  --color-nav: rgb(255 255 255 / 0.44);
 
   /* —— Text / border (Light) —— */
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
   --color-text-tertiary: #526074;
-  --color-border: rgb(30 41 59 / 0.14);
-  --color-border-strong: rgb(30 41 59 / 0.24);
+  --color-border: rgb(30 41 59 / 0.10);
+  --color-border-strong: rgb(30 41 59 / 0.20);
   --color-outline: color-mix(in srgb, var(--color-primary) 32%, transparent);
   --color-focus-ring: var(--color-primary);
   --color-focus-ring-outer: color-mix(in srgb, var(--color-primary) 35%, transparent);
@@ -61,14 +61,18 @@
   --color-on-surface-a60: rgb(15 23 42 / 0.6);
 
   /* —— Frosted Glass & Industrial Chrome (Light) —— */
-  --glass-blur: 20px;
-  --glass-saturate: 165%;
-  --glass-highlight: rgb(255 255 255 / 0.88);
-  --glass-shadow: 0 12px 32px rgb(15 23 42 / 0.10);
+  --glass-blur: 40px;
+  --mesh-1: rgb(244 114 182 / 0.34);
+  --mesh-2: rgb(129 140 248 / 0.30);
+  --mesh-3: rgb(251 191 36 / 0.28);
+  --mesh-4: rgb(45 212 191 / 0.24);
+  --glass-saturate: 190%;
+  --glass-highlight: rgb(255 255 255 / 0.92);
+  --glass-shadow: 0 10px 36px rgb(31 38 90 / 0.12);
   --industrial-grid: rgb(30 41 59 / 0.07);
   --industrial-bracket: rgb(180 83 9 / 0.58);
-  --industrial-orb-primary: rgb(190 18 60 / 0.16);
-  --industrial-orb-amber: rgb(180 83 9 / 0.14);
+  --industrial-orb-primary: rgb(244 63 94 / 0.38);
+  --industrial-orb-amber: rgb(245 158 11 / 0.34);
   --industrial-stripe: repeating-linear-gradient(
     -45deg,
     rgb(190 18 60 / 0.10),
@@ -106,13 +110,13 @@
   --space-10: 64px;
 
   /* —— Radius —— */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  --radius-sm: 12px;
+  --radius-md: 22px;
+  --radius-lg: 28px;
   --radius-pill: 999px;
 
   /* —— Typography —— */
-  --font-family-sans: "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system,
+  --font-family-sans: -apple-system, BlinkMacSystemFont, "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui,
     Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-family-title: "Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif;
   --font-family-mono: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", "SF Mono", Consolas,
@@ -177,7 +181,7 @@
   --polaroid-shadow-rest: 0 12px 24px rgb(15 23 42 / 0.18), 0 2px 6px rgb(15 23 42 / 0.12);
   --polaroid-shadow-lift: 0 26px 46px rgb(15 23 42 / 0.28), 0 8px 16px rgb(15 23 42 / 0.18);
   --polaroid-well-shadow: inset 0 1px 4px rgb(0 0 0 / 0.18);
-  --wall-board-bg: rgb(220 226 235 / 0.72);
+  --wall-board-bg: rgb(228 232 243 / 0.45);
   --wall-board-grid: rgb(30 41 59 / 0.12);
 
   /* —— Game arena atmospheric backdrop & tabletop cards (Light) —— */
@@ -277,17 +281,17 @@
   --color-accent-soft: rgb(69 44 12 / 0.72);
   --color-on-accent-soft: #fde68a;
 
-  --color-background: #0c0e14;
-  --color-surface: rgb(20 25 36 / 0.80);
+  --color-background: #0a0b13;
+  --color-surface: rgb(30 32 46 / 0.52);
   --color-surface-solid: #151a26;
-  --color-surface-container-highest: rgb(30 37 52 / 0.74);
-  --color-nav: rgb(16 20 30 / 0.64);
+  --color-surface-container-highest: rgb(58 62 84 / 0.42);
+  --color-nav: rgb(20 22 34 / 0.46);
 
   --color-text-primary: #f1f5f9;
   --color-text-secondary: #94a3b8;
   --color-text-tertiary: #8493a8;
-  --color-border: rgb(226 232 240 / 0.14);
-  --color-border-strong: rgb(226 232 240 / 0.24);
+  --color-border: rgb(255 255 255 / 0.12);
+  --color-border-strong: rgb(255 255 255 / 0.24);
   --color-outline: color-mix(in srgb, var(--color-primary) 42%, transparent);
   --color-error: #f87171;
   --color-on-error: #1a0909;
@@ -314,12 +318,16 @@
   --color-on-surface-a40: rgb(255 255 255 / 0.4);
   --color-on-surface-a60: rgb(255 255 255 / 0.6);
 
-  --glass-highlight: rgb(255 255 255 / 0.16);
-  --glass-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+  --glass-highlight: rgb(255 255 255 / 0.18);
+  --mesh-1: rgb(190 24 93 / 0.34);
+  --mesh-2: rgb(79 70 229 / 0.30);
+  --mesh-3: rgb(180 83 9 / 0.22);
+  --mesh-4: rgb(13 148 136 / 0.20);
+  --glass-shadow: 0 18px 48px rgb(0 0 0 / 0.42);
   --industrial-grid: rgb(148 163 184 / 0.07);
   --industrial-bracket: rgb(245 158 11 / 0.58);
-  --industrial-orb-primary: rgb(244 63 94 / 0.24);
-  --industrial-orb-amber: rgb(245 158 11 / 0.20);
+  --industrial-orb-primary: rgb(244 63 94 / 0.34);
+  --industrial-orb-amber: rgb(245 158 11 / 0.22);
   --industrial-stripe: repeating-linear-gradient(
     -45deg,
     rgb(244 63 94 / 0.16),
@@ -343,7 +351,7 @@
   --polaroid-shadow-rest: 0 14px 30px rgb(0 0 0 / 0.55), 0 4px 10px rgb(0 0 0 / 0.4);
   --polaroid-shadow-lift: 0 28px 54px rgb(0 0 0 / 0.72), 0 10px 22px rgb(0 0 0 / 0.5);
   --polaroid-well-shadow: inset 0 1px 5px rgb(0 0 0 / 0.24);
-  --wall-board-bg: rgb(14 17 26 / 0.76);
+  --wall-board-bg: rgb(14 17 26 / 0.45);
   --wall-board-grid: rgb(148 163 184 / 0.11);
 
   /* —— Game arena atmospheric backdrop & tabletop cards (Dark) —— */

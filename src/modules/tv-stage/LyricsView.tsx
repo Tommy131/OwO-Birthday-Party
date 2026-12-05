@@ -1,7 +1,8 @@
 /**
  * The words of the song as a rolling column: the line being sung slides to the middle and fills
  * with colour as it goes by. The colour follows the pace of the line, from cool for slow ones to
- * warm for quick ones. Untimed lyrics just roll along with the song.
+ * warm for quick ones. Songs that time every word light up word by word. Untimed lyrics just roll
+ * along with the song.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { LyricLine, NowPlaying, TrackLyrics } from "@domain/screen";
@@ -30,7 +31,7 @@ export function currentLine(lyrics: TrackLyrics, positionMs: number, durationMs:
 
 function lineLength(lines: readonly LyricLine[], index: number): number {
   const from = lines[index]?.atMs ?? 0;
-  const to = lines[index + 1]?.atMs ?? from + LAST_LINE_MS;
+  const to = lines[index]?.endMs ?? lines[index + 1]?.atMs ?? from + LAST_LINE_MS;
   return Math.max(1, Math.min(MAX_LINE_MS, to - from));
 }
 
@@ -43,6 +44,20 @@ export function lineProgress(
   const from = lines[index]?.atMs;
   if (from === null || from === undefined) return 0;
   return Math.max(0, Math.min(1, (positionMs - from) / lineLength(lines, index)));
+}
+
+/** How much of one word has been sung; it lasts until the next word or the line's end. */
+export function wordProgress(
+  lines: readonly LyricLine[],
+  index: number,
+  word: number,
+  positionMs: number
+): number {
+  const line = lines[index];
+  const from = line?.words?.[word]?.atMs;
+  if (!line || from === undefined) return 0;
+  const to = line.words![word + 1]?.atMs ?? (line.atMs ?? from) + lineLength(lines, index);
+  return Math.max(0, Math.min(1, (positionMs - from) / Math.max(1, to - from)));
 }
 
 export type LinePace = "calm" | "bright" | "quick";
@@ -93,10 +108,20 @@ export function LyricsView({ locale, track, clock }: LyricsViewProps) {
       const position = clock();
       const index = currentLine(lyrics, position, track.durationMs);
       setAt(index);
-      sungRef.current?.style.setProperty(
-        "--sung",
-        `${(lineProgress(lyrics.lines, index, position) * 100).toFixed(1)}%`
-      );
+      const sung = sungRef.current;
+      const words = sung?.querySelectorAll<HTMLElement>(".screen-lyrics__word");
+      if (words && words.length > 0) {
+        words.forEach((word, i) => {
+          const done = wordProgress(lyrics.lines, index, i, position);
+          word.style.setProperty("--sung", `${(done * 100).toFixed(1)}%`);
+          word.classList.toggle("screen-lyrics__word--now", done > 0 && done < 1);
+        });
+      } else {
+        sung?.style.setProperty(
+          "--sung",
+          `${(lineProgress(lyrics.lines, index, position) * 100).toFixed(1)}%`
+        );
+      }
       frame = window.requestAnimationFrame(tick);
     };
     tick();
@@ -117,6 +142,8 @@ export function LyricsView({ locale, track, clock }: LyricsViewProps) {
     centre();
     const observer = new ResizeObserver(centre);
     observer.observe(frame);
+    // The list itself grows when the sung line takes its larger size or fonts arrive.
+    observer.observe(list);
     return () => observer.disconnect();
   }, [at, lyrics]);
 
@@ -143,7 +170,15 @@ export function LyricsView({ locale, track, clock }: LyricsViewProps) {
                 }
                 aria-current={current ? "true" : undefined}
               >
-                {current ? (
+                {current && line.words ? (
+                  <span className="screen-lyrics__words" ref={sungRef}>
+                    {line.words.map((word, i) => (
+                      <span key={i} className="screen-lyrics__sung screen-lyrics__word">
+                        {word.text}
+                      </span>
+                    ))}
+                  </span>
+                ) : current ? (
                   <span className="screen-lyrics__sung" ref={sungRef}>
                     {text}
                   </span>

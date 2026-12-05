@@ -17,6 +17,9 @@ import { GameStage } from "@modules/party-games/components/GameStage";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { PartyIcon } from "@core/ui/icons";
 import { ScreenCodes } from "./ScreenCodes";
+import { CakeMoment } from "./CakeMoment";
+import { SongToast } from "./SongToast";
+import type { NowPlaying } from "@domain/screen";
 
 interface TvPresentationProps {
   locale: SupportedLocale;
@@ -35,6 +38,12 @@ interface TvPresentationProps {
   music?: ReactNode;
   /** The Spotify Jam to invite to; its code takes turns with the join code. */
   jam?: JamBinding | null | undefined;
+  /** The song on Spotify; a new one is announced for a few seconds. */
+  song?: NowPlaying | null | undefined;
+  /** Fills the screen in karaoke mode. */
+  karaoke?: ReactNode;
+  /** Guests can scan a code to add songs. */
+  songRequests?: boolean | undefined;
   /** The wishes as a list; off where they scroll over the picture instead. */
   wishList?: boolean | undefined;
   /** Drawn over everything, e.g. scrolling wishes. */
@@ -70,6 +79,9 @@ export function TvPresentation({
   mode = "auto",
   music,
   jam = null,
+  song = null,
+  karaoke,
+  songRequests = false,
   wishList = true,
   overlay,
 }: TvPresentationProps) {
@@ -86,10 +98,15 @@ export function TvPresentation({
 
   return (
     <div
-      className={`tv-presentation ${drawing ? "tv-presentation--drawing" : ""}`}
+      className={`tv-presentation ${drawing ? "tv-presentation--drawing" : ""} ${
+        mode === "karaoke" && karaoke ? "tv-presentation--karaoke" : ""
+      }`}
       data-testid="tv-presentation"
     >
       {exit ? <div className="tv-presentation__exit">{exit}</div> : null}
+      <CakeMoment locale={locale} remaining={remaining} />
+      <SongToast locale={locale} song={song} />
+      {mode === "karaoke" && karaoke ? <div className="tv-presentation__karaoke">{karaoke}</div> : null}
       {/* Wishes stay over the picture, off the countdown and codes; a canvas has the whole width. */}
       {drawing ? overlay : null}
 
@@ -203,7 +220,12 @@ export function TvPresentation({
             </section>
           ) : null}
 
-          <ScreenCodes locale={locale} roomCode={roomCode} jam={jam} />
+          <ScreenCodes
+            locale={locale}
+            roomCode={roomCode}
+            jam={jam}
+            songRequests={songRequests}
+          />
         </aside>
       </div>
     </div>

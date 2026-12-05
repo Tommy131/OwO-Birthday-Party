@@ -1,7 +1,7 @@
 /** The television in the living room: what the host can steer and what everyone may know. */
 import type { SupportedLocale } from "./types.js";
 
-export const SCREEN_MODES = ["auto", "game", "photos", "music"] as const;
+export const SCREEN_MODES = ["auto", "game", "photos", "music", "karaoke"] as const;
 export type ScreenMode = (typeof SCREEN_MODES)[number];
 
 export const DANMU_SPEEDS = ["slow", "normal", "fast"] as const;
@@ -17,6 +17,8 @@ export interface ScreenState {
   narration: boolean;
   /** Show lyrics under the song. */
   lyrics: boolean;
+  /** Guests may add songs to the host's Spotify queue. */
+  requests: boolean;
   /** Language of the screen's texts and announcements. */
   locale: SupportedLocale;
 }
@@ -36,12 +38,30 @@ export interface NowPlaying {
   durationMs: number;
   playing: boolean;
   fetchedAtMs: number;
+  /** The guest who asked for this song. */
+  requestedBy?: string | null;
+}
+
+export interface SpotifySearchResult {
+  trackId: string;
+  title: string;
+  artists: string;
+  imageUrl: string | null;
+  durationMs: number;
+}
+
+export interface LyricWord {
+  atMs: number;
+  text: string;
 }
 
 export interface LyricLine {
   /** When the line is sung; `null` for lyrics without timing. */
   atMs: number | null;
   text: string;
+  endMs?: number;
+  /** Only some songs time every word. */
+  words?: LyricWord[];
 }
 
 export interface TrackLyrics {
@@ -55,6 +75,8 @@ export interface SpotifyStatus {
   configured: boolean;
   connected: boolean;
   problem: "forbidden" | null;
+  /** The connection allows adding songs to the queue; older ones have to connect again. */
+  canQueue: boolean;
 }
 
 export interface ScreenSnapshot {
@@ -63,6 +85,8 @@ export interface ScreenSnapshot {
   online: boolean;
   /** The screen is on and reading aloud, so phones keep quiet. */
   speaking: boolean;
+  /** Guests can add songs right now. */
+  requestsOpen: boolean;
 }
 
 export const DEFAULT_SCREEN_STATE: ScreenState = {
@@ -73,5 +97,6 @@ export const DEFAULT_SCREEN_STATE: ScreenState = {
   slideSeq: 0,
   narration: true,
   lyrics: true,
+  requests: true,
   locale: "en",
 };

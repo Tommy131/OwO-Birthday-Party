@@ -1,15 +1,21 @@
 /**
- * Connects the host's Spotify account and, while the screen is on, keeps track of the song that
- * plays there. Read-only: nothing here can control playback.
+ * Connects the host's Spotify account and, while somebody is watching, keeps track of the song
+ * that plays there. The only thing it can change is adding a song to the queue.
  */
 import { randomBytes } from "node:crypto";
 import type { NowPlaying, SpotifyStatus } from "../../../../src/domain/screen.js";
 import type { Logger } from "../../../framework/logger.js";
 import { parseNowPlaying } from "../domain/nowPlaying.js";
-import { SpotifyError, type SpotifyPort, type SpotifyTokens } from "../infrastructure/spotifyClient.js";
+import {
+  QUEUE_SCOPE,
+  SpotifyError,
+  type SpotifyPort,
+  type SpotifyTokens,
+} from "../infrastructure/spotifyClient.js";
 import type { SpotifyLinkStore } from "../infrastructure/spotifyLinkStore.js";
 
 const STATE_TTL_MS = 10 * 60_000;
+const REMEMBERED_REQUESTS = 200;
 
 export interface SpotifyDeps {
   client: SpotifyPort;
@@ -27,6 +33,9 @@ export class SpotifyService {
   private problem: SpotifyStatus["problem"] = null;
   private waitUntil = 0;
   private polling = false;
+  private scope = "";
+  /** Track id → who asked for it. */
+  private readonly requestedBy = new Map<string, string>();
   private readonly now: () => number;
 
   constructor(private readonly deps: SpotifyDeps) {
@@ -34,15 +43,37 @@ export class SpotifyService {
   }
 
   status(): SpotifyStatus {
+    const connected = this.deps.configured && this.deps.store.load() !== null;
     return {
       configured: this.deps.configured,
-      connected: this.deps.configured && this.deps.store.load() !== null,
+      connected,
       problem: this.problem,
+      canQueue: connected && this.canQueue(),
     };
   }
 
+  canQueue(): boolean {
+    return this.scope.split(" ").includes(QUEUE_SCOPE);
+  }
+
   nowPlaying(): NowPlaying | null {
-    return this.current;
+    if (!this.current) return null;
+    const requestedBy = this.requestedBy.get(this.current.trackId) ?? null;
+    return { ...this.current, requestedBy };
+  }
+
+  remember(trackId: string, name: string): void {
+    this.requestedBy.set(trackId, name);
+    if (this.requestedBy.size > REMEMBERED_REQUESTS) {
+      this.requestedBy.delete(this.requestedBy.keys().next().value!);
+    }
+  }
+
+  /** Runs one call for another service with a fresh token; the token never leaves this class. */
+  async withToken<T>(call: (client: SpotifyPort, token: string) => Promise<T>): Promise<T> {
+    const token = await this.accessToken();
+    if (!token) throw new SpotifyError(401, false);
+    return call(this.deps.client, token);
   }
 
   /** Where to send the host to allow access; `null` when the app has no Spotify credentials. */
@@ -65,7 +96,7 @@ export class SpotifyService {
       const tokens = await this.deps.client.exchangeCode(code, this.deps.redirectUri);
       if (!tokens.refresh_token) return false;
       this.deps.store.save(tokens.refresh_token);
-      this.remember(tokens);
+      this.keep(tokens);
       this.problem = null;
       this.waitUntil = 0;
       return true;
@@ -80,6 +111,7 @@ export class SpotifyService {
     this.access = null;
     this.current = null;
     this.problem = null;
+    this.scope = "";
   }
 
   /** One look at what plays. Never throws. */
@@ -118,11 +150,12 @@ export class SpotifyService {
     if (!refreshToken) return null;
     const tokens = await this.deps.client.refresh(refreshToken);
     if (tokens.refresh_token) this.deps.store.save(tokens.refresh_token);
-    this.remember(tokens);
+    this.keep(tokens);
     return tokens.access_token;
   }
 
-  private remember(tokens: SpotifyTokens): void {
+  private keep(tokens: SpotifyTokens): void {
+    if (tokens.scope !== undefined) this.scope = tokens.scope;
     this.access = {
       token: tokens.access_token,
       expiresAt: this.now() + (tokens.expires_in - 60) * 1000,

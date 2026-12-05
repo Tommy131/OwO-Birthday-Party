@@ -9,13 +9,16 @@ const ACCOUNTS = "https://accounts.spotify.com";
 const API = "https://api.spotify.com/v1";
 const TIMEOUT_MS = 8000;
 
-/** Reading what plays is all this app may do. */
-export const SPOTIFY_SCOPE = "user-read-currently-playing";
+/** Needed to add a song to the queue. */
+export const QUEUE_SCOPE = "user-modify-playback-state";
+/** Reading what plays and adding to the queue; nothing else is ever asked for or used. */
+export const SPOTIFY_SCOPE = `user-read-currently-playing ${QUEUE_SCOPE}`;
 
 const tokenSchema = z.object({
   access_token: z.string(),
   expires_in: z.number(),
   refresh_token: z.string().optional(),
+  scope: z.string().optional(),
 });
 
 export type SpotifyTokens = z.infer<typeof tokenSchema>;
@@ -37,6 +40,9 @@ export interface SpotifyPort {
   refresh(refreshToken: string): Promise<SpotifyTokens>;
   /** The raw reply, or `null` when nothing is playing. */
   currentlyPlaying(accessToken: string): Promise<unknown>;
+  /** The raw reply of a track search. */
+  search(accessToken: string, query: string): Promise<unknown>;
+  queue(accessToken: string, uri: string): Promise<void>;
 }
 
 export class SpotifyClient implements SpotifyPort {
@@ -72,6 +78,25 @@ export class SpotifyClient implements SpotifyPort {
       throw new SpotifyError(res.status, false, retry);
     }
     return res.json();
+  }
+
+  async search(accessToken: string, query: string): Promise<unknown> {
+    const params = new URLSearchParams({ q: query, type: "track", limit: "8" });
+    const res = await fetch(`${API}/search?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) throw new SpotifyError(res.status, false);
+    return res.json();
+  }
+
+  async queue(accessToken: string, uri: string): Promise<void> {
+    const res = await fetch(`${API}/me/player/queue?${new URLSearchParams({ uri }).toString()}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) throw new SpotifyError(res.status, false);
   }
 
   private async token(body: Record<string, string>): Promise<SpotifyTokens> {

@@ -55,6 +55,11 @@ export function SpotifyPanel({ locale }: { locale: SupportedLocale }) {
             )}
           </p>
         ) : null}
+        {status?.connected && !status.canQueue ? (
+          <p className="party-banner" role="status">
+            {t("songs.reconnect")}
+          </p>
+        ) : null}
         {status?.configured ? (
           <div className="party-row">
             <a className="party-btn party-btn--spotify" href="/api/spotify/connect">

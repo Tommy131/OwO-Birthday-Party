@@ -17,12 +17,32 @@ test.use({
       },
       spotifyPort: {
         authorizeUrl: (state: string) => `https://accounts.spotify.test/?state=${state}`,
-        exchangeCode: async () => ({ access_token: "a", expires_in: 3600, refresh_token: "r" }),
+        exchangeCode: async () => ({
+          access_token: "a",
+          expires_in: 3600,
+          refresh_token: "r",
+          scope: "user-read-currently-playing user-modify-playback-state",
+        }),
+        search: async () => ({
+          tracks: {
+            items: [
+              {
+                id: "S".repeat(22),
+                name: "Birthday Song",
+                duration_ms: 200_000,
+                artists: [{ name: "The Candles" }],
+                album: { images: [] },
+              },
+            ],
+          },
+        }),
+        queue: async () => {},
         refresh: async () => ({ access_token: "a", expires_in: 3600 }),
         currentlyPlaying: async () => ({
           is_playing: false,
           progress_ms: 65_000,
           item: {
+            id: "S".repeat(22),
             name: "Birthday Song",
             duration_ms: 200_000,
             artists: [{ name: "The Candles" }],
@@ -128,9 +148,32 @@ test("the screen account shows the party, the host steers it and phones go quiet
   // Nothing in the bar pretends to control Spotify.
   await expect(guest.locator(".music-dock__skip")).toHaveCount(0);
   await expect(guest.locator(".music-dock__volume")).toHaveCount(0);
-  await guest.locator(".music-dock__bar").getByRole("button", { name: /Playlist/ }).click();
+  // The guest asks for a song; the screens then say who did.
+  await guest.locator(".music-dock__bar").getByRole("button", { name: "Request a song" }).click();
   await expect(guest.locator(".music-dock__spotify").getByText("3:20")).toBeVisible();
+  await guest.getByRole("searchbox", { name: /Search for a song/ }).fill("birthday");
+  await guest.getByRole("button", { name: "Search", exact: true }).click();
+  await guest.getByRole("button", { name: "Add Birthday Song" }).click();
+  await expect(guest.getByText("Added to the queue: Birthday Song")).toBeVisible();
   await guest.screenshot({ path: testInfo.outputPath("guest-player.png") });
+  await expect(tv.getByText("Requested by Friend 2").first()).toBeVisible({ timeout: 12_000 });
+  expect(await seriousViolations(guest)).toEqual([]);
+
+  // Karaoke: the words take the whole screen.
+  await party.call(party.host, "PATCH", "/api/screen/state", { mode: "karaoke" });
+  await expect(tv.locator(".karaoke .screen-lyrics__now")).toHaveText("the line being sung");
+  await tv.waitForTimeout(1200);
+  await tv.screenshot({ path: testInfo.outputPath("screen-karaoke.png") });
+  expect(await seriousViolations(tv)).toEqual([]);
+  await party.call(party.host, "PATCH", "/api/screen/state", { mode: "auto" });
+
+  // The countdown reaching zero is celebrated.
+  await party.call(party.host, "PUT", "/api/countdown", {
+    cakeTimeUtc: new Date(Date.now() + 4000).toISOString(),
+  });
+  await expect(tv.locator(".cake-moment")).toBeVisible({ timeout: 12_000 });
+  await tv.waitForTimeout(1500);
+  await tv.screenshot({ path: testInfo.outputPath("screen-cake.png") });
 
   // The host's living-room page shows the same song, also while presenting.
   await expect(host.locator(".screen-music__info").getByText("Birthday Song")).toBeVisible({

@@ -21,6 +21,7 @@ import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { DanmakuLayer } from "./DanmakuLayer";
 import { ScreenMusicCard } from "./ScreenMusicCard";
 import { TvPresentation } from "./TvPresentation";
+import { KaraokeStage } from "./KaraokeStage";
 import { useSlideshow } from "./useSlideshow";
 import { useWakeLock } from "./useWakeLock";
 
@@ -107,6 +108,9 @@ export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
             mode={state.mode}
             music={<ScreenMusicCard locale={locale} player={player} />}
             jam={player.state?.jam ?? null}
+            song={player.screen?.nowPlaying ?? null}
+            songRequests={player.screen?.requestsOpen ?? false}
+            karaoke={<KaraokeStage locale={locale} player={player} />}
             wishList={false}
             overlay={
               state.danmu ? (

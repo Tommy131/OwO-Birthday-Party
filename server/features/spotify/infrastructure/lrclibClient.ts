@@ -14,6 +14,9 @@ const recordSchema = z.object({
   instrumental: z.boolean(),
   plainLyrics: z.string().nullable(),
   syncedLyrics: z.string().nullable(),
+  /** Word timings, for the songs that have them. */
+  lyricsfile: z.string().nullish(),
+  hasWordSync: z.boolean().optional(),
 });
 
 export type LyricsRecord = z.infer<typeof recordSchema>;
@@ -50,7 +53,12 @@ export class LrclibClient implements LyricsPort {
       .array(recordSchema)
       .parse(found ?? [])
       .filter((record) => Math.abs(record.duration - seconds) <= LENGTH_SLACK_S);
-    return close.find((record) => record.syncedLyrics) ?? close[0] ?? null;
+    return (
+      close.find((record) => record.hasWordSync) ??
+      close.find((record) => record.syncedLyrics) ??
+      close[0] ??
+      null
+    );
   }
 
   private async get(path: string, params: Record<string, string>): Promise<unknown> {

@@ -1,6 +1,6 @@
 /**
- * The codes of the big screen share one place and take turns: joining the party, and the Spotify
- * Jam while there is one. All of them are laid out at once, so the place never changes size.
+ * The codes of the big screen share one place and take turns: joining the party, adding a song,
+ * and the Spotify Jam while there is one. All of them are laid out at once, so the place never changes size.
  */
 import { useEffect, useState } from "react";
 import type { SupportedLocale } from "@domain/types";
@@ -14,12 +14,13 @@ interface ScreenCodesProps {
   locale: SupportedLocale;
   roomCode: string;
   jam: JamBinding | null;
+  songRequests: boolean;
 }
 
-export function ScreenCodes({ locale, roomCode, jam }: ScreenCodesProps) {
+export function ScreenCodes({ locale, roomCode, jam, songRequests }: ScreenCodesProps) {
   const t = (key: string, params?: Record<string, string>) =>
     defaultLocalizer.t(locale, key, params);
-  const count = jam ? 2 : 1;
+  const count = 1 + (songRequests ? 1 : 0) + (jam ? 1 : 0);
   const [turn, setTurn] = useState(0);
   const shown = turn % count;
 
@@ -39,6 +40,17 @@ export function ScreenCodes({ locale, roomCode, jam }: ScreenCodesProps) {
       subtitle={t("lobby.joinQrSubtitle", { code: roomCode })}
       openLabel={t("lobby.openJoinLink")}
     />,
+    songRequests ? (
+      <QrCodeCard
+        key="songs"
+        locale={locale}
+        compact
+        url={`${window.location.origin}/?songs=1`}
+        title={t("songs.qrTitle")}
+        subtitle={t("songs.qrSubtitle")}
+        openLabel={t("lobby.openJoinLink")}
+      />
+    ) : null,
     jam ? (
       <QrCodeCard
         key="jam"
@@ -49,7 +61,7 @@ export function ScreenCodes({ locale, roomCode, jam }: ScreenCodesProps) {
         subtitle={t("spotify.jamSubtitle")}
       />
     ) : null,
-  ].slice(0, count);
+  ].filter((slide) => slide !== null);
 
   return (
     <section className="party-card tv-presentation__qr screen-codes">

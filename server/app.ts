@@ -25,6 +25,7 @@ import type { EnvFactory } from "./features/party-games/application/partyGameSer
 import { ScreenService } from "./features/screen/application/screenService.js";
 import { registerScreenRoutes } from "./features/screen/interface/httpRoutes.js";
 import { LyricsService } from "./features/spotify/application/lyricsService.js";
+import { SongRequestService } from "./features/spotify/application/songRequestService.js";
 import { LrclibClient, type LyricsPort } from "./features/spotify/infrastructure/lrclibClient.js";
 import { SpotifyService } from "./features/spotify/application/spotifyService.js";
 import { SpotifyClient, type SpotifyPort } from "./features/spotify/infrastructure/spotifyClient.js";
@@ -287,11 +288,17 @@ export function createApp(deps: AppDependencies = {}): BuiltApp {
     fastify,
     spotifyService,
     new LyricsService(deps.lyricsPort ?? new LrclibClient(), logger),
+    new SongRequestService(spotifyService, () => screenService.state().requests),
     accessService,
     authMiddleware
   );
-  const screenService = new ScreenService(settingsStore, authStore, realtimeHub, Date.now, () =>
-    spotifyService.nowPlaying()
+  const screenService: ScreenService = new ScreenService(
+    settingsStore,
+    authStore,
+    realtimeHub,
+    Date.now,
+    () => spotifyService.nowPlaying(),
+    () => spotifyService.status().canQueue
   );
   // Spotify is only asked while somebody is watching.
   const screenSweep = setInterval(() => {

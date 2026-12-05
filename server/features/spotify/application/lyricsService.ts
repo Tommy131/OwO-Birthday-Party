@@ -5,6 +5,7 @@
 import type { NowPlaying, TrackLyrics } from "../../../../src/domain/screen.js";
 import type { Logger } from "../../../framework/logger.js";
 import { parsePlainLyrics, parseSyncedLyrics } from "../domain/lyrics.js";
+import { parseWordLyrics } from "../domain/wordLyrics.js";
 import type { LyricsPort } from "../infrastructure/lrclibClient.js";
 
 const KEPT_SONGS = 100;
@@ -37,6 +38,8 @@ export class LyricsService {
         durationMs: track.durationMs,
       });
       if (!record || record.instrumental) return none;
+      const timedWords = record.lyricsfile ? parseWordLyrics(record.lyricsfile) : [];
+      if (timedWords.length > 0) return { ...none, synced: true, lines: timedWords };
       const synced = record.syncedLyrics ? parseSyncedLyrics(record.syncedLyrics) : [];
       if (synced.length > 0) return { ...none, synced: true, lines: synced };
       return { ...none, lines: parsePlainLyrics(record.plainLyrics ?? "") };

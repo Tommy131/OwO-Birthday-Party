@@ -1,9 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { AccessService } from "../../access/application/accessService.js";
+import type { AuthUser } from "../../auth/domain/types.js";
 import type { AuthMiddleware } from "../../auth/interface/httpRoutes.js";
 import type { LyricsService } from "../application/lyricsService.js";
+import type { SongRequestService } from "../application/songRequestService.js";
 import type { SpotifyService } from "../application/spotifyService.js";
+
+const searchSchema = z.object({ q: z.string().trim().min(1).max(80) });
+const requestSchema = z.object({ trackId: z.string().regex(/^[A-Za-z0-9]{22}$/) });
 
 const callbackSchema = z.object({
   state: z.string().min(1).max(200),
@@ -14,6 +19,7 @@ export function registerSpotifyRoutes(
   app: FastifyInstance,
   spotify: SpotifyService,
   lyrics: LyricsService,
+  songs: SongRequestService,
   access: AccessService,
   auth: AuthMiddleware
 ): void {
@@ -40,6 +46,39 @@ export function registerSpotifyRoutes(
       ? await lyrics.forTrack(track)
       : { trackId: "", synced: false, lines: [] };
     return reply.send({ ok: true, data });
+  });
+
+  // Song requests: guests of a running party, never the television.
+  const guest = { preHandler: auth.requireAuth };
+  const mayRequest = (user: AuthUser) =>
+    !access.isScreen(user) && (access.canUsePartySpaces(user) || access.canUseTv(user));
+  const refused = {
+    ok: false,
+    error: { code: "FORBIDDEN", messageKey: "songs.closed", message: "Requests are closed" },
+  };
+  const invalid = {
+    ok: false,
+    error: { code: "VALIDATION_ERROR", messageKey: "common.errorGeneric", message: "Invalid" },
+  };
+
+  app.get("/api/spotify/search", guest, async (request, reply) => {
+    if (!mayRequest(request.authUser!)) return reply.code(403).send(refused);
+    const parsed = searchSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send(invalid);
+    const result = await songs.search(request.authUser!, parsed.data.q);
+    return result.ok
+      ? reply.send({ ok: true, data: { tracks: result.data } })
+      : reply.code(result.error.statusCode).send({ ok: false, error: result.error });
+  });
+
+  app.post("/api/spotify/requests", guest, async (request, reply) => {
+    if (!mayRequest(request.authUser!)) return reply.code(403).send(refused);
+    const parsed = requestSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send(invalid);
+    const result = await songs.request(request.authUser!, parsed.data.trackId);
+    return result.ok
+      ? reply.send({ ok: true, data: result.data })
+      : reply.code(result.error.statusCode).send({ ok: false, error: result.error });
   });
 
   app.delete("/api/spotify", host, async (_request, reply) => {

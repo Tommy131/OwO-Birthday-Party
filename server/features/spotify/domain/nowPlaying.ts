@@ -1,6 +1,6 @@
 /** Reads Spotify's "currently playing" reply into what the screen shows. Pure. */
 import { z } from "zod";
-import type { NowPlaying } from "../../../../src/domain/screen.js";
+import type { NowPlaying, SpotifySearchResult } from "../../../../src/domain/screen.js";
 
 const httpsUrl = z.string().url().startsWith("https://");
 
@@ -40,4 +40,31 @@ export function parseNowPlaying(raw: unknown, nowMs: number): NowPlaying | null 
     playing,
     fetchedAtMs: nowMs,
   };
+}
+
+const searchSchema = z.object({
+  tracks: z.object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        duration_ms: z.number(),
+        artists: z.array(z.object({ name: z.string() })),
+        album: z.object({ images: z.array(z.object({ url: httpsUrl })) }),
+      })
+    ),
+  }),
+});
+
+export function parseSearch(raw: unknown): SpotifySearchResult[] {
+  const parsed = searchSchema.safeParse(raw);
+  if (!parsed.success) return [];
+  return parsed.data.tracks.items.map((item) => ({
+    trackId: item.id,
+    title: item.name,
+    artists: item.artists.map((artist) => artist.name).join(", "),
+    // The smallest cover is enough for a list.
+    imageUrl: item.album.images.at(-1)?.url ?? null,
+    durationMs: item.duration_ms,
+  }));
 }

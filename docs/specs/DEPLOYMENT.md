@@ -40,7 +40,7 @@ docker exec owo-birthday-party node scripts/backup_data.mjs /app/data/runtime/ba
 | 能力 | 配置 | 未配置时 |
 |---|---|---|
 | 语音旁白（中、英用 CosyVoice；德语用 Piper；印尼语用浏览器语音） | `COSYVOICE_*`、`TTS_MODEL_*` | 使用浏览器语音 |
-| 大屏显示 Spotify 正在播放 | `SPOTIFY_CLIENT_ID`、`SPOTIFY_CLIENT_SECRET`（Spotify 后台的回调地址填 `<APP_BASE_URL>/api/spotify/callback`），房主在设置页连接 | 大屏显示应用内播放器与 Jam 二维码 |
+| 大屏显示 Spotify 正在播放 | `SPOTIFY_CLIENT_ID`、`SPOTIFY_CLIENT_SECRET`（Spotify 后台的回调地址填 `<APP_BASE_URL>/api/spotify/callback`），房主在设置页连接（扫码点歌需要含“修改播放状态”的授权，旧连接请重连；房主需 Premium 且有设备在播放） | 大屏显示应用内播放器与 Jam 二维码 |
 | 本机语言模型：战报与祝福翻译 | `LOCAL_LLM_*` | 战报用四语模板；祝福只显示原文并标注“未翻译” |
 
 - 容器内的 `127.0.0.1` 是容器自己。网关在同一台宿主机上时，添加 `extra_hosts: ["host.docker.internal:host-gateway"]` 并让两个 `*_BASE_URL` 指向它。

@@ -129,7 +129,7 @@ test("the open player shows a short song card and stays inside the window", asyn
   const page = await app.openAs(app.party.host, { viewport });
   if (isMobile) await showMusicDock(page);
   else await expect(page.locator(".music-dock__source")).toBeAttached({ timeout: 15_000 });
-  await page.getByRole("button", { name: /Playlist \/ Add/i }).click();
+  await page.locator(".music-dock__bar").getByRole("button", { name: "Spotify Jam" }).click();
   const card = page.locator(".music-dock__spotify");
   await expect(card).toBeVisible({ timeout: 15_000 });
   expect((await card.boundingBox())!.height).toBeLessThanOrEqual(150);
