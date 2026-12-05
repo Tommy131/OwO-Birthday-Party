@@ -7,6 +7,10 @@
 - **档位**：**B 档（团队 / 对外多用户实时派对 Web 应用）**
 - **门禁执行**：严格执行全部 B 档门禁（单向依赖、凭据不入库、文档落盘铁律、四语 i18n 键集校验、单元 + 集成 + Playwright E2E + 无障碍 `axe-core`、分支与合并门禁）。不申请 A 档豁免。
 
+## 界面改动
+
+改任何页面、组件、CSS 或布局前，**MUST** 先用项目 skill `party-ui`（[.claude/skills/party-ui/SKILL.md](.claude/skills/party-ui/SKILL.md)），改完运行 `python .claude/skills/party-ui/scripts/check_ui_rules.py`。
+
 ## 技术栈与命名规范
 
 - **前端**：React 19 + TypeScript（`strict: true`）+ Vite + 原生 CSS 语义 Token（`src/core/theme/tokens.css`，暖莓果红 × 香槟金生日派对色板）
