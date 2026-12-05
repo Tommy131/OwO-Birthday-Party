@@ -5,6 +5,7 @@ import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { PartyIcon } from "@core/ui/icons";
 import { LyricsView } from "./LyricsView";
+import { usePlaybackClock } from "./usePlaybackClock";
 
 const TICK_MS = 500;
 
@@ -13,27 +14,17 @@ export function formatTrackTime(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-/**
- * The server asks Spotify every few seconds; in between the bar keeps moving on this device's
- * clock, counted from when the answer arrived (the two clocks need not agree).
- */
-export function useTrackPosition(track: NowPlaying): number {
-  const [position, setPosition] = useState(track.progressMs);
+/** The position for the bar and the times, refreshed twice a second. */
+function useShownPosition(track: NowPlaying, clock: () => number): number {
+  const [position, setPosition] = useState(clock);
 
   useEffect(() => {
-    const arrivedAt = Date.now();
-    const update = () =>
-      setPosition(
-        Math.min(
-          track.durationMs,
-          track.progressMs + (track.playing ? Date.now() - arrivedAt : 0)
-        )
-      );
+    const update = () => setPosition(clock());
     update();
     if (!track.playing) return;
     const timer = window.setInterval(update, TICK_MS);
     return () => window.clearInterval(timer);
-  }, [track]);
+  }, [track, clock]);
 
   return position;
 }
@@ -48,7 +39,8 @@ export function SpotifyNowPlaying({
   lyrics: boolean;
 }) {
   const t = (key: string) => defaultLocalizer.t(locale, key);
-  const position = useTrackPosition(track);
+  const clock = usePlaybackClock(track);
+  const position = useShownPosition(track, clock);
 
   return (
     <div className="screen-music__spotify">
@@ -78,7 +70,7 @@ export function SpotifyNowPlaying({
           <span className="party-caption">Spotify</span>
         )}
       </div>
-      {lyrics ? <LyricsView locale={locale} track={track} position={position} /> : null}
+      {lyrics ? <LyricsView locale={locale} track={track} clock={clock} /> : null}
     </div>
   );
 }

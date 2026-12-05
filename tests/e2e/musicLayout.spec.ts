@@ -75,10 +75,10 @@ async function bottomOf(page: Page, selector: string): Promise<number> {
 }
 
 for (const height of [720, 1080]) {
-  test(`the ${height}p television keeps the join code and the sung line in view`, async ({
+  test(`the ${height}p television keeps the codes and the sung line in view`, async ({
     app,
     isMobile,
-  }) => {
+  }, testInfo) => {
     test.skip(isMobile, "the television is a large screen");
     const { tv } = await playMusic(app);
     const page = await app.openAs(tv, { viewport: { width: (height * 16) / 9, height } });
@@ -93,15 +93,22 @@ for (const height of [720, 1080]) {
     const lane = (await page.locator(".danmaku").boundingBox())!;
     const side = (await page.locator(".tv-presentation__side").boundingBox())!;
     expect(lane.x + lane.width).toBeLessThanOrEqual(side.x);
-    // Beside the photos there is one code only, with nothing to press.
-    await expect(page.locator(".spotify-qr-card:visible")).toHaveCount(1);
+    // The two codes share one place and take turns, with nothing to press.
+    const codes = page.locator(".screen-codes");
+    await expect(codes.locator(".spotify-qr-card:visible")).toHaveCount(1);
+    await expect(codes.getByRole("button")).toHaveCount(0);
+    const jam = codes.getByText("Party Jam");
+    await expect(jam).toBeVisible({ timeout: 8_000 });
+    await expect(codes.locator(".spotify-qr-card:visible")).toHaveCount(1);
+    expect(await bottomOf(page, ".screen-codes")).toBeLessThanOrEqual(height);
+    await expect(jam).toBeHidden({ timeout: 8_000 });
+    await page.screenshot({ path: testInfo.outputPath(`television-${height}.png`) });
 
     await app.party.call(app.party.host, "PATCH", "/api/screen/state", { mode: "music" });
-    const jam = page.locator(".tv-presentation__jam .spotify-qr-img");
-    await expect(jam).toBeVisible();
-    expect(await bottomOf(page, ".tv-presentation__jam .spotify-qr-img")).toBeLessThanOrEqual(height);
-    await expect(page.locator(".tv-presentation__jam").getByRole("button")).toHaveCount(0);
+    await expect(page.locator(".tv-presentation__photo .screen-lyrics__now")).toHaveText(SUNG);
+    expect(await bottomOf(page, ".screen-codes")).toBeLessThanOrEqual(height);
     expect(await spilling(page)).toBe(0);
+    await page.screenshot({ path: testInfo.outputPath(`music-${height}.png`) });
   });
 }
 

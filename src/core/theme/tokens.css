@@ -252,6 +252,14 @@
   --table-target: #6bd68a;
   --table-report: #14283c;
 
+  /* Lyrics on the big screen: the colour of the line being sung follows its pace. */
+  --lyric-calm-from: #4338ca;
+  --lyric-calm-to: #0e7490;
+  --lyric-bright-from: #047857;
+  --lyric-bright-to: #7c3aed;
+  --lyric-quick-from: #be123c;
+  --lyric-quick-to: #b45309;
+
   color-scheme: light;
 }
 
@@ -294,6 +302,12 @@
   --color-spotify: #1db954;
   --color-on-spotify: #041b0f;
   --color-spotify-soft: rgb(29 185 84 / 0.18);
+  --lyric-calm-from: #a5b4fc;
+  --lyric-calm-to: #67e8f9;
+  --lyric-bright-from: #6ee7b7;
+  --lyric-bright-to: #c4b5fd;
+  --lyric-quick-from: #fda4af;
+  --lyric-quick-to: #fcd34d;
 
   --color-on-surface-a04: rgb(255 255 255 / 0.05);
   --color-on-surface-a08: rgb(255 255 255 / 0.09);

@@ -129,6 +129,7 @@ export function TvStagePage({
           remaining={remaining}
           danmu={danmu}
           music={<ScreenMusicCard locale={locale} player={player} compact />}
+          jam={player.state?.jam ?? null}
           exit={
             <button type="button" className="party-btn" onClick={stopPresenting}>
               {t("tv.exitPresent")}

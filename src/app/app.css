@@ -4793,35 +4793,123 @@ body {
   width: clamp(200px, 22vw, 440px);
 }
 .screen-lyrics {
+  display: flex;
   flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-xs);
   min-width: 0;
+  min-height: 0;
+}
+/* A window onto the whole song; the list rolls behind it and fades out at both edges. */
+.screen-lyrics__window {
+  position: relative;
+  height: 11em;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, var(--color-pure-black) 22%, var(--color-pure-black) 78%, transparent);
 }
 .screen-lyrics ol {
-  margin: 0 0 var(--space-xs);
+  position: relative;
+  margin: 0;
   padding: 0;
   list-style: none;
   color: var(--color-text-secondary);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .screen-lyrics li {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: var(--space-xs) 0;
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+  transform-origin: left center;
+  transition:
+    transform 0.5s ease,
+    opacity 0.5s ease,
+    font-size 0.5s ease;
+}
+.screen-lyrics li.screen-lyrics__line--2 {
+  transform: scale(0.94);
+  opacity: 0.8;
+}
+.screen-lyrics li.screen-lyrics__line--3 {
+  transform: scale(0.9);
+  opacity: 0.6;
 }
 .screen-lyrics li.screen-lyrics__now {
-  /* The line being sung is read in full; its neighbours may be cut short. */
-  white-space: normal;
+  font-size: 1.5em;
+  font-weight: 800;
 }
-.screen-lyrics__now {
-  color: var(--color-text-primary);
-  font-size: 1.2em;
-  font-weight: 700;
+/* Filled from the left as it is sung, across wrapped rows too; the rest waits in grey. */
+.screen-lyrics__sung {
+  --sung: 0%;
+  --from: var(--lyric-calm-from);
+  --to: var(--lyric-calm-to);
+  background-image: linear-gradient(90deg, var(--from), var(--to)),
+    linear-gradient(var(--color-text-secondary), var(--color-text-secondary));
+  background-repeat: no-repeat;
+  background-size:
+    var(--sung) 100%,
+    100% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  box-decoration-break: slice;
 }
-/* The side column has room for the line before, the line sung and the one after. */
-.tv-presentation__side .screen-lyrics li:not(.screen-lyrics__now, :has(+ .screen-lyrics__now), .screen-lyrics__now + li) {
-  display: none;
+.screen-lyrics__now--bright .screen-lyrics__sung {
+  --from: var(--lyric-bright-from);
+  --to: var(--lyric-bright-to);
 }
-.tv-presentation__side .screen-lyrics ol:not(:has(.screen-lyrics__now)) li:nth-child(-n + 3) {
-  display: list-item;
+.screen-lyrics__now--quick .screen-lyrics__sung {
+  --from: var(--lyric-quick-from);
+  --to: var(--lyric-quick-to);
+}
+/* Every other line turns the colours round, so neighbours of one pace still differ. */
+.screen-lyrics__tone-1 .screen-lyrics__sung {
+  background-image: linear-gradient(90deg, var(--to), var(--from)),
+    linear-gradient(var(--color-text-secondary), var(--color-text-secondary));
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-lyrics ol,
+  .screen-lyrics li {
+    transition: none;
+  }
+}
+
+/* The television's side column: countdown, then the song with all the room left, then one code. */
+.tv-presentation__side > .screen-music:has(.screen-music__spotify) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-height: 0;
+}
+.tv-presentation__side .screen-music__spotify {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  min-height: 0;
+}
+.tv-presentation__side .screen-music__spotify img {
+  width: min(11vw, 18vh);
+}
+.tv-presentation__side .screen-music__spotify > .screen-music__info {
+  grid-column: 2;
+}
+.tv-presentation__side .screen-music__spotify > :not(img, .screen-lyrics, .screen-music__info) {
+  grid-column: 1 / -1;
+}
+.tv-presentation__side .screen-lyrics {
+  grid-column: 1 / -1;
+  align-self: stretch;
+}
+.tv-presentation__side .screen-lyrics__window {
+  flex: 1;
+  height: auto;
+  min-height: 3em;
+}
+/* In music mode the lyrics take whatever the cover leaves. */
+.tv-presentation__photo .screen-lyrics__window {
+  height: min(44vh, 14em);
 }
 
 /* —— Lobby: members beside the join code and wishes once there is room for two columns —— */
@@ -5164,22 +5252,63 @@ html {
   width: min(22vw, 34vh);
 }
 
-/*
- * Beside the photos there is room for one code only: with a Spotify song on the card, the Jam code
- * waits for music mode. Without a song the small card keeps it.
- */
-.tv-presentation__side .screen-music:has(.screen-music__spotify) .spotify-qr-card {
-  display: none;
+/* The two codes share one place and take turns. */
+.screen-codes {
+  gap: var(--space-xs);
+}
+.screen-codes__stack {
+  display: grid;
+}
+.screen-codes__slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease,
+    visibility 0s 0.5s;
+}
+.screen-codes__slide--on {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+}
+.screen-codes__slide > .spotify-qr-card {
+  height: 100%;
+  flex-wrap: nowrap;
+}
+.screen-codes__dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+.screen-codes__dots > span {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+.screen-codes__dots > .screen-codes__dot--on {
+  width: 20px;
+  background: var(--color-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-codes__slide,
+  .screen-codes__slide--on {
+    transform: none;
+    transition: none;
+  }
 }
 
 /* 720p and other short screens: cover beside the facts, lyrics underneath, smaller join code. */
 @media (max-height: 900px) {
   .tv-presentation__side .screen-music {
     gap: var(--space-xs);
-  }
-
-  .tv-presentation__side .screen-music .spotify-qr-card {
-    display: none;
   }
 
   .tv-presentation__side .screen-music__spotify {
@@ -5191,6 +5320,10 @@ html {
 
   .tv-presentation__side .screen-music__spotify img {
     width: 72px;
+  }
+
+  .tv-presentation__side .screen-lyrics__window {
+    font-size: var(--font-size-label);
   }
 
   .tv-presentation__side .screen-music__info {
@@ -5229,11 +5362,6 @@ html {
 
   .tv-presentation__side .screen-music__times {
     font-size: var(--font-size-caption);
-  }
-
-  .tv-presentation__side .screen-lyrics {
-    grid-column: 1 / -1;
-    line-height: var(--line-height-heading);
   }
 
   .tv-presentation__side .screen-lyrics > .party-caption {

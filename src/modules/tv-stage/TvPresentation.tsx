@@ -9,13 +9,14 @@ import type { DanmuMessage, PolaroidPhotoItem, SupportedLocale } from "@domain/t
 import type { RoomBus } from "@app/useLiveRoom";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { FlipCountdown } from "@core/ui/FlipCountdown";
-import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
+import type { JamBinding } from "@modules/music-player/domain/sharedPlayer";
 import { CoDrawBoard } from "@modules/party-games/components/CoDrawBoard";
 import { DrawChainBoard } from "@modules/party-games/components/DrawChainBoard";
 import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
 import { GameStage } from "@modules/party-games/components/GameStage";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { PartyIcon } from "@core/ui/icons";
+import { ScreenCodes } from "./ScreenCodes";
 
 interface TvPresentationProps {
   locale: SupportedLocale;
@@ -32,8 +33,8 @@ interface TvPresentationProps {
   mode?: ScreenMode | undefined;
   /** The music card in the side column. */
   music?: ReactNode;
-  /** A Jam code for the side column, when the music card does not carry its own. */
-  sideJam?: ReactNode;
+  /** The Spotify Jam to invite to; its code takes turns with the join code. */
+  jam?: JamBinding | null | undefined;
   /** The wishes as a list; off where they scroll over the picture instead. */
   wishList?: boolean | undefined;
   /** Drawn over everything, e.g. scrolling wishes. */
@@ -68,7 +69,7 @@ export function TvPresentation({
   exit,
   mode = "auto",
   music,
-  sideJam,
+  jam = null,
   wishList = true,
   overlay,
 }: TvPresentationProps) {
@@ -187,7 +188,6 @@ export function TvPresentation({
           </section>
 
           {mode === "music" ? null : music}
-          {sideJam ? <section className="party-card tv-presentation__jam">{sideJam}</section> : null}
           {wishList ? (
             <section className="party-card tv-presentation__danmu">
               <h2 className="party-h2">{t("tv.danmuTitle")}</h2>
@@ -203,16 +203,7 @@ export function TvPresentation({
             </section>
           ) : null}
 
-          <section className="party-card tv-presentation__qr">
-            <QrCodeCard
-              locale={locale}
-              compact
-              url={`${window.location.origin}/join/${roomCode}`}
-              title={t("lobby.joinQrTitle")}
-              subtitle={t("lobby.joinQrSubtitle", { code: roomCode })}
-              openLabel={t("lobby.openJoinLink")}
-            />
-          </section>
+          <ScreenCodes locale={locale} roomCode={roomCode} jam={jam} />
         </aside>
       </div>
     </div>
