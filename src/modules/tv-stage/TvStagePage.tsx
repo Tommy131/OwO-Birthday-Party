@@ -30,6 +30,8 @@ import { useSlideshow } from "./useSlideshow";
 import { MusicNowPlaying } from "./MusicNowPlaying";
 import { ScreenMusicCard } from "./ScreenMusicCard";
 import { useScreenWatch } from "./useScreenWatch";
+import { PartyIcon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/PageHeader";
 
 interface TvStagePageProps {
   locale: SupportedLocale;
@@ -135,14 +137,12 @@ export function TvStagePage({
         />
       ) : null}
 
-      <section className="party-card party-card--highlight">
-        <div className="party-row party-row--between tv-stage-header">
-          <div className="tv-stage-header__title">
-            <h1 className="party-h1">{t("tv.title")}</h1>
-            <p className="party-muted">{t("tv.subtitle")}</p>
-          </div>
-          <div className="party-row tv-stage-header__actions">
-            <button type="button" className="party-btn party-btn--accent" onClick={startPresenting}>
+      <PageHeader
+        title={t("tv.title")}
+        subtitle={t("tv.subtitle")}
+        actions={
+          <>
+            <button type="button" className="party-btn party-btn--primary" onClick={startPresenting}>
               {t("tv.present")}
             </button>
             <button
@@ -154,14 +154,15 @@ export function TvStagePage({
               {t(narrator.enabled ? "tv.narratorOn" : "tv.narratorOff")}
             </button>
             <PartySfxToggle locale={locale} device="tv" />
-          </div>
-        </div>
+          </>
+        }
+      >
         {wall.error ? (
           <p className="party-banner party-banner--error" role="alert">
             {errorText(locale, wall.error)}
           </p>
         ) : null}
-      </section>
+      </PageHeader>
 
       {isHost && player.screen ? (
         <ScreenRemote
@@ -242,17 +243,18 @@ export function TvStagePage({
             <div className="party-row">
               <button
                 type="button"
-                className="party-btn"
+                className="party-chip"
                 aria-pressed={playing}
                 onClick={() => setPlaying((p) => !p)}
               >
                 {t("tv.playPause")}
               </button>
-              <button type="button" className="party-btn party-btn--accent" onClick={nextSlide}>
+              <button type="button" className="party-chip" onClick={nextSlide}>
                 {t("tv.nextPhoto")}
               </button>
             </div>
           </div>
+          {isHost ? <p className="party-muted party-caption">{t("tv.previewHint")}</p> : null}
 
           {currentPhoto ? (
             <div
@@ -290,10 +292,11 @@ export function TvStagePage({
         <section className="party-card tv-stage-card">
           <h2 className="party-h2">{t("tv.countdownTitle")}</h2>
           {remaining === null ? (
-            <p className="party-banner">{t("tv.countdownUnset")}</p>
+            // The host's editor below already says that nothing is set.
+            isHost ? null : <p className="party-banner">{t("tv.countdownUnset")}</p>
           ) : remaining === 0 ? (
             <div className="tv-countdown-clock party-mono party-wake-pulse" role="status">
-              🎂 {t("tv.cakeTimeBanner")}
+              <PartyIcon name="cake" size={32} /> {t("tv.cakeTimeBanner")}
             </div>
           ) : (
             <FlipCountdown locale={locale} seconds={remaining} label={t("tv.countdownTitle")} />
@@ -302,25 +305,25 @@ export function TvStagePage({
         </section>
       </div>
 
-      <section className="party-card">
-        <QrCodeCard
-          locale={locale}
-          url={`${window.location.origin}/join/${roomCode}`}
-          title={t("lobby.joinQrTitle")}
-          subtitle={t("lobby.joinQrSubtitle", { code: roomCode })}
-          openLabel={t("lobby.openJoinLink")}
-        />
-      </section>
+      <div className="tv-join-grid">
+        <section className="party-card">
+          <QrCodeCard
+            locale={locale}
+            url={`${window.location.origin}/join/${roomCode}`}
+            title={t("lobby.joinQrTitle")}
+            subtitle={t("lobby.joinQrSubtitle", { code: roomCode })}
+            openLabel={t("lobby.openJoinLink")}
+          />
+        </section>
 
-      <section className="party-card party-card--highlight">
-        <div className="party-row party-row--between">
-          <h2 className="party-h2">{t("player.tvSectionTitle")}</h2>
-          <button type="button" className="party-chip party-chip--spotify" onClick={onOpenJam}>
-            {t("spotify.dockBtn")}
-          </button>
-        </div>
-        <div className="tv-stage-grid">
-          <div className="party-field">
+        <section className="party-card party-card--highlight">
+          <div className="party-row party-row--between">
+            <h2 className="party-h2">{t("player.tvSectionTitle")}</h2>
+            <button type="button" className="party-chip party-chip--spotify" onClick={onOpenJam}>
+              {t("spotify.dockBtn")}
+            </button>
+          </div>
+          <div className="tv-music">
             <MusicNowPlaying
               locale={locale}
               player={player}
@@ -338,28 +341,32 @@ export function TvStagePage({
                 </p>
               }
             />
-            <h3 className="party-label">{t("player.upNext")}</h3>
-            <ul className="party-list">
-              {upNext.map((track) => (
-                <li key={track.id} className="party-list__item">
-                  <strong>{track.title}</strong>
-                  <span className="party-muted">{track.artist}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="tv-music__extras">
+              <div className="party-field">
+                <h3 className="party-label">{t("player.upNext")}</h3>
+                <ul className="party-list">
+                  {upNext.map((track) => (
+                    <li key={track.id} className="party-list__item">
+                      <strong>{track.title}</strong>
+                      <span className="party-muted">{track.artist}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {jam ? (
+                <QrCodeCard
+                  locale={locale}
+                  url={jam.url}
+                  title={jam.label || t("spotify.jamActiveTitle")}
+                  subtitle={t("spotify.jamSubtitle")}
+                />
+              ) : (
+                <p className="party-banner">{t("spotify.noJam")}</p>
+              )}
+            </div>
           </div>
-          {jam ? (
-            <QrCodeCard
-              locale={locale}
-              url={jam.url}
-              title={jam.label || t("spotify.jamActiveTitle")}
-              subtitle={t("spotify.jamSubtitle")}
-            />
-          ) : (
-            <p className="party-banner">{t("spotify.noJam")}</p>
-          )}
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
     </SharedScreen.Provider>
   );

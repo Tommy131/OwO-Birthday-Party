@@ -1,6 +1,7 @@
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { useVoiceInput, type MicPermissionState } from "./useVoiceInput";
+import { PartyIcon } from "@core/ui/icons";
 
 interface VoiceInputControlProps {
   locale: SupportedLocale;
@@ -79,7 +80,7 @@ export function VoiceInputControl({
             else voice.requestAndStart();
           }}
         >
-          <span aria-hidden="true">{voice.listening ? "🎙️" : "🎤"}</span>
+          <PartyIcon name="mic" />
           <span>{label}</span>
         </button>
         {voice.listening ? (

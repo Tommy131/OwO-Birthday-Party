@@ -19,7 +19,7 @@ import { useGameEffects } from "@modules/party-games/components/useGameEffects";
 import { useGameSession } from "@modules/party-games/useGameSession";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { DanmakuLayer } from "./DanmakuLayer";
-import { ScreenMusicCard } from "./ScreenMusicCard";
+import { ScreenJamCode, ScreenMusicCard } from "./ScreenMusicCard";
 import { TvPresentation } from "./TvPresentation";
 import { useSlideshow } from "./useSlideshow";
 import { useWakeLock } from "./useWakeLock";
@@ -105,7 +105,13 @@ export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
             remaining={remaining}
             danmu={[]}
             mode={state.mode}
-            music={<ScreenMusicCard locale={locale} player={player} />}
+            music={
+              <ScreenMusicCard locale={locale} player={player} withJam={state.mode !== "music"} />
+            }
+            // The song fills the large side in music mode; the code moves beside it.
+            sideJam={
+              state.mode === "music" ? <ScreenJamCode locale={locale} player={player} /> : null
+            }
             wishList={false}
             overlay={
               state.danmu ? (

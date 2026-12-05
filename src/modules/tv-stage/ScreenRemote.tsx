@@ -51,40 +51,52 @@ export function ScreenRemote({ locale, screen, danmu, onRemoveDanmu }: ScreenRem
         </p>
       ) : null}
 
-      <h3 className="party-label">{t("screen.mode")}</h3>
-      <div className="party-row">
-        {SCREEN_MODES.map((mode) =>
-          chip(t(`screen.mode_${mode}`), state.mode === mode, { mode })
-        )}
-      </div>
+      <div className="screen-remote-groups">
+        <div className="screen-remote-group">
+          <h3 className="party-label">{t("screen.mode")}</h3>
+          <div className="party-row">
+            {SCREEN_MODES.map((mode) =>
+              chip(t(`screen.mode_${mode}`), state.mode === mode, { mode })
+            )}
+          </div>
+        </div>
 
-      <h3 className="party-label">{t("screen.photos")}</h3>
-      <div className="party-row">
-        {chip(t("screen.slideshow"), state.slideshow, { slideshow: !state.slideshow })}
-        <button type="button" className="party-btn" onClick={() => void steer({ nextSlide: true })}>
-          {t("tv.nextPhoto")}
-        </button>
-      </div>
+        <div className="screen-remote-group">
+          <h3 className="party-label">{t("screen.photos")}</h3>
+          <div className="party-row">
+            {chip(t("screen.slideshow"), state.slideshow, { slideshow: !state.slideshow })}
+            <button type="button" className="party-btn" onClick={() => void steer({ nextSlide: true })}>
+              {t("tv.nextPhoto")}
+            </button>
+          </div>
+        </div>
 
-      <h3 className="party-label">{t("screen.musicTitle")}</h3>
-      <div className="party-row">
-        {chip(t("nowPlaying.lyrics"), state.lyrics, { lyrics: !state.lyrics })}
-      </div>
+        <div className="screen-remote-group">
+          <h3 className="party-label">{t("screen.musicTitle")}</h3>
+          <div className="party-row">
+            {chip(t("nowPlaying.lyrics"), state.lyrics, { lyrics: !state.lyrics })}
+          </div>
+        </div>
 
-      <h3 className="party-label">{t("screen.narration")}</h3>
-      <div className="party-row">
-        {chip(t("screen.narrationToggle"), state.narration, { narration: !state.narration })}
-        {SUPPORTED_LOCALES.map(({ code, nativeLabel }) =>
-          chip(nativeLabel, state.locale === code, { locale: code })
-        )}
-      </div>
+        <div className="screen-remote-group">
+          <h3 className="party-label">{t("screen.narration")}</h3>
+          <div className="party-row">
+            {chip(t("screen.narrationToggle"), state.narration, { narration: !state.narration })}
+            {SUPPORTED_LOCALES.map(({ code, nativeLabel }) =>
+              chip(nativeLabel, state.locale === code, { locale: code })
+            )}
+          </div>
+        </div>
 
-      <h3 className="party-label">{t("tv.danmuTitle")}</h3>
-      <div className="party-row">
-        {chip(t("screen.danmuToggle"), state.danmu, { danmu: !state.danmu })}
-        {DANMU_SPEEDS.map((danmuSpeed) =>
-          chip(t(`screen.speed_${danmuSpeed}`), state.danmuSpeed === danmuSpeed, { danmuSpeed })
-        )}
+        <div className="screen-remote-group">
+          <h3 className="party-label">{t("tv.danmuTitle")}</h3>
+          <div className="party-row">
+            {chip(t("screen.danmuToggle"), state.danmu, { danmu: !state.danmu })}
+            {DANMU_SPEEDS.map((danmuSpeed) =>
+              chip(t(`screen.speed_${danmuSpeed}`), state.danmuSpeed === danmuSpeed, { danmuSpeed })
+            )}
+          </div>
+        </div>
       </div>
       <ul className="party-list">
         {danmu.slice(0, LISTED).map((item) => (

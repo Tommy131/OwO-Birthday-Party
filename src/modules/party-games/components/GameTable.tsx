@@ -23,12 +23,13 @@ import {
   UNDERCOVER_WORD_CARD_URL,
   WEREWOLF_ROLE_ASSETS,
 } from "@modules/party-games/domain/gameAssets";
-import { PlayerAvatar, usePlayerDirectory } from "./PlayerAvatar";
+import { PlayerAvatar } from "./PlayerAvatar";
 import { GAME_TITLE_KEYS, guidanceFor, narrationFor } from "@modules/party-games/domain/gameText";
 import type { MicPermissionState } from "./useVoiceInput";
 import { VoiceInputControl } from "./VoiceInputControl";
 import { usePeek } from "./usePeek";
 import "../gameTable.css";
+import { PartyIcon } from "@core/ui/icons";
 
 const ROLE_EMOJI: Record<string, string> = {
   werewolf: "🐺",
@@ -516,8 +517,6 @@ export function GameTable({
         }
       : null;
 
-  const directory = usePlayerDirectory();
-
   /**
    * Game artwork for players without an SSO picture. Only the viewer's own role card is specific;
    * everybody else gets the neutral card back (or their role once the game has revealed it).
@@ -557,9 +556,6 @@ export function GameTable({
           className={cls}
           disabled={!targetable || busy}
           aria-pressed={targetable ? selected : undefined}
-          aria-label={`#${p.seat} ${p.name}${p.alive ? "" : ` (${t("games.out")})`}${
-            directory.isOnline(p.userId) ? "" : ` (${t("lobby.offline")})`
-          }`}
           onClick={() => setPick({ key: turnKey, id: p.userId })}
         >
           <span className="gt-seat__no">{p.seat}</span>
@@ -578,6 +574,7 @@ export function GameTable({
           {p.userId === userId ? <span className="gt-seat__me">{t("games.you")}</span> : null}
           {voteCount(p.userId) > 0 ? <span className="gt-seat__votes">🗳{voteCount(p.userId)}</span> : null}
           <span className="gt-seat__name">{p.name}</span>
+          {p.alive ? null : <span className="party-visually-hidden"> ({t("games.out")})</span>}
         </button>
       </li>
     );
@@ -598,7 +595,7 @@ export function GameTable({
       <div className="gt-scrim" aria-hidden="true" />
       <header className="gt-head">
         <button type="button" className="gt-iconbtn" aria-label={t("games.table.back")} onClick={onClose}>
-          ←
+          <PartyIcon name="chevron-left" />
         </button>
         <div className="gt-head__title">
           <strong>
@@ -608,7 +605,7 @@ export function GameTable({
         </div>
         {remaining !== null ? (
           <span className="gt-timer party-mono" role="timer">
-            ⏱ {formatClock(remaining)}
+            <PartyIcon name="clock" size={14} /> {formatClock(remaining)}
           </span>
         ) : null}
         <button
@@ -618,7 +615,7 @@ export function GameTable({
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(true)}
         >
-          ☰
+          <PartyIcon name="menu" />
         </button>
       </header>
 
@@ -762,7 +759,7 @@ export function GameTable({
                 onClick={() => setNotesOpen((o) => !o)}
                 aria-expanded={notesOpen}
               >
-                📓 {t("games.table.notes")}
+                <PartyIcon name="notebook" /> {t("games.table.notes")}
               </button>
             ) : null}
             {werewolf && notesOpen ? (

@@ -28,6 +28,7 @@ import { HowToPlayDialog } from "./tutorial/HowToPlayDialog";
 import { hasSeenTutorial, markTutorialSeen } from "./tutorial/tutorialScripts";
 import { useGameSession } from "./useGameSession";
 import { PartyIcon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/PageHeader";
 
 /** Where each room's games page was left, surviving the page unmounting on a tab switch. */
 const navMemory = new Map<string, { selectedGameId: string | null; dismissedKeys: string[] }>();
@@ -141,7 +142,6 @@ export function PartyGamesPage({
       setVolume: audio.setVolume,
     });
     // The toggles only depend on the state listed here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackTitleKey, playing, muted, sfxEnabled, volume]);
   useEffect(() => () => publishGameAudio(null), []);
 
@@ -160,7 +160,7 @@ export function PartyGamesPage({
   };
 
   const howToButton = (kind: GameKind) => (
-    <button type="button" className="party-btn party-btn--accent" onClick={() => setTutorial(kind)}>
+    <button type="button" className="party-btn" onClick={() => setTutorial(kind)}>
       {t("tutorial.openBtn")}
     </button>
   );
@@ -272,7 +272,7 @@ export function PartyGamesPage({
             {focusedGame?.gameId !== myOpenLobby.gameId ? (
               <button
                 type="button"
-                className="party-btn party-btn--accent"
+                className="party-btn party-btn--primary"
                 onClick={() => setSelectedGameId(myOpenLobby.gameId)}
               >
                 {t("games.goToMyLobbyBtn")}
@@ -364,7 +364,7 @@ export function PartyGamesPage({
                 {g.stage === "lobby" && !g.seated ? (
                   <button
                     type="button"
-                    className="party-btn party-btn--accent"
+                    className="party-btn party-btn--primary"
                     disabled={session.busy || g.seats.length >= g.limits.max}
                     onClick={async () => {
                       if (g.kind === "werewolf" || g.kind === "undercover") {
@@ -437,17 +437,16 @@ export function PartyGamesPage({
       {focusedGame ? (
         errorBanner
       ) : (
-        <section
-          className="party-card party-card--highlight"
+        <PageHeader
+          title={t("games.title")}
+          subtitle={
+            boardGames.length === 0
+              ? t(envelope.canControl ? "games.pickGame" : "games.waitHostOpen")
+              : null
+          }
         >
-          <h1 className="party-h1">{t("games.title")}</h1>
-          {boardGames.length === 0 ? (
-            <p className="party-muted">
-              {t(envelope.canControl ? "games.pickGame" : "games.waitHostOpen")}
-            </p>
-          ) : null}
           {errorBanner}
-        </section>
+        </PageHeader>
       )}
 
       {activeHubCards}
@@ -456,7 +455,7 @@ export function PartyGamesPage({
           <span className="app-alert__text"><PartyIcon name="dice" /> {t("app.lobbyOpen", { game: t(GAME_TITLE_KEYS[g.kind]) })}</span>
           <button
             type="button"
-            className="party-btn party-btn--accent"
+            className="party-btn party-btn--primary"
             onClick={() => setSelectedGameId(g.gameId)}
           >
             {t("games.viewLobby")}

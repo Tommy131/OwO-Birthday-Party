@@ -74,7 +74,7 @@ export function PhotoComposer({
   return (
     <form className="party-card photo-composer" onSubmit={(e) => void handleSubmit(e)}>
       <div className="party-row">
-        <label className="party-btn party-btn--accent photo-composer__pick">
+        <label className="party-btn photo-composer__pick">
           {t("photoWall.takePhoto")}
           <input
             type="file"

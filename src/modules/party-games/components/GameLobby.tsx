@@ -165,7 +165,7 @@ export function GameLobby({
         ) : (
           <button
             type="button"
-            className="party-btn party-btn--accent"
+            className="party-btn party-btn--primary"
             disabled={busy || full}
             onClick={onJoin}
           >

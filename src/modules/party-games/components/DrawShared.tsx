@@ -46,7 +46,7 @@ export function WordChoices({
   const t = translator(locale);
   return (
     <section className="draw-choices" aria-label={t("games.drawGuess.chooseTitle")}>
-      <h3 className="party-h2">{t("games.drawGuess.chooseTitle")}</h3>
+      <h2 className="party-h2">{t("games.drawGuess.chooseTitle")}</h2>
       {choices.map((word, index) => (
         <button
           key={word.en}
@@ -103,7 +103,7 @@ export function GalleryVote({
   return (
     <section className="draw-vote">
       <div className="party-row party-row--between">
-        <h3 className="party-h2">{t("games.vote.title")}</h3>
+        <h2 className="party-h2">{t("games.vote.title")}</h2>
         <span className="party-badge party-mono" role="status">
           {t("games.vote.progress", vote.progress)}
         </span>

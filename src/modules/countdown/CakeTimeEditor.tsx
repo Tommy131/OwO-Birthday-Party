@@ -5,6 +5,7 @@ import { errorText } from "@core/i18n/errorText";
 import { formatDateTime } from "@core/i18n/formatDate";
 import type { ApiErrorBody } from "@app/apiClient";
 import type { CakeTime } from "./useCakeTime";
+import { PartyIcon } from "@core/ui/icons";
 
 const QUICK_MINUTES = [5, 15, 30, 60];
 
@@ -43,7 +44,7 @@ export function CakeTimeEditor({ locale, cake }: { locale: SupportedLocale; cake
           </button>
         ))}
         <button type="button" className="party-chip" onClick={() => inMinutes(0)}>
-          🎂 {t("tv.celebrateNow")}
+          <PartyIcon name="cake" size={16} /> {t("tv.celebrateNow")}
         </button>
         {cake.cakeTimeUtc ? (
           <button type="button" className="party-chip" onClick={() => apply(null)}>

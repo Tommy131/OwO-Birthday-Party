@@ -6,6 +6,7 @@ import { errorText } from "@core/i18n/errorText";
 import { formatDateTime } from "@core/i18n/formatDate";
 import { apiFetch } from "@app/apiClient";
 import "./feedback.css";
+import { PageHeader } from "@core/ui/PageHeader";
 
 interface HostFeedbackPanelProps {
   locale: SupportedLocale;
@@ -45,13 +46,14 @@ export function HostFeedbackPanel({ locale }: HostFeedbackPanelProps) {
 
   return (
     <div className="party-container">
-      <section className="party-card party-card--highlight">
-        <h1 className="party-h1">{t("feedback.host.title")}</h1>
+      <PageHeader title={t("feedback.host.title")}>
         {errorMsg ? (
           <p className="party-banner party-banner--error" role="alert">
             {errorMsg}
           </p>
         ) : null}
+      </PageHeader>
+      <section className="party-card">
         {data ? (
           <>
             <label className="feedback-anon">

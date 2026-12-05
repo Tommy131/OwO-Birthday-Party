@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { NowPlaying } from "@domain/screen";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { PartyIcon } from "@core/ui/icons";
 import { LyricsView } from "./LyricsView";
 
 const TICK_MS = 500;
@@ -54,12 +55,14 @@ export function SpotifyNowPlaying({
       {track.imageUrl ? <img src={track.imageUrl} alt={track.album} /> : null}
       <div className="screen-music__info">
         <p role="status">
-          <strong>{track.title}</strong>
+          <strong title={track.title}>{track.title}</strong>
           <br />
-          <span className="party-muted">{track.artists}</span>
+          <span className="party-muted" title={track.artists}>
+            {track.artists}
+          </span>
         </p>
         <span className={`party-badge ${track.playing ? "party-badge--playing" : ""}`}>
-          <span aria-hidden="true">{track.playing ? "▶ " : "⏸ "}</span>
+          <PartyIcon name={track.playing ? "play" : "pause"} size={12} />
           {t(track.playing ? "nowPlaying.playing" : "nowPlaying.paused")}
         </span>
         <progress aria-label={t("screen.musicTitle")} max={track.durationMs} value={position} />

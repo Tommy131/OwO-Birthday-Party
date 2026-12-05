@@ -62,7 +62,12 @@ export function QrCodeCard({
   };
 
   return (
-    <div className={`spotify-qr-card ${compact ? "spotify-qr-card--compact" : ""}`}>
+    <div
+      // A caller with its own open label shows a party link, not a Spotify one: told apart by colour.
+      className={`spotify-qr-card ${compact ? "spotify-qr-card--compact" : ""} ${
+        openLabel ? "spotify-qr-card--link" : ""
+      }`}
+    >
       <div className="spotify-qr-frame">
         {qrDataUrl ? (
           <img

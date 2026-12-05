@@ -769,9 +769,9 @@
   position: absolute;
   inset: 0;
   border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
-  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.65) 0, transparent 34%),
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--color-pure-white) 65%, transparent) 0, transparent 34%),
     var(--fx-color);
-  box-shadow: inset -6px -8px 14px rgb(0 0 0 / 0.18);
+  box-shadow: inset -6px -8px 14px color-mix(in srgb, var(--color-pure-black) 18%, transparent);
   animation: fxSway 2.2s ease-in-out infinite alternate;
   transform-origin: 50% 100%;
 }
@@ -795,7 +795,7 @@
   top: 100%;
   width: 1.5px;
   height: calc(var(--s) * 0.9);
-  background: rgb(255 255 255 / 0.7);
+  background: color-mix(in srgb, var(--color-pure-white) 70%, transparent);
   transform: translateX(-50%);
 }
 
@@ -809,7 +809,7 @@
   background: repeating-linear-gradient(
     180deg,
     var(--fx-color) 0 26px,
-    rgb(255 255 255 / 0.55) 26px 34px
+    color-mix(in srgb, var(--color-pure-white) 55%, transparent) 26px 34px
   );
   transform-origin: 50% 0;
   animation: fxStreamer var(--t) ease-in var(--d) both, fxTwist 0.8s ease-in-out infinite alternate;

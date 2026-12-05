@@ -460,7 +460,9 @@ export function PolaroidWallPage({ locale, user, roomCode, wall }: PolaroidWallP
 
       {arrivedId ? (
         <div className="polaroid-arrival" role="status">
-          <span>📸 {t("photoWall.newArrival")}</span>
+          <span>
+            <PartyIcon name="camera" /> {t("photoWall.newArrival")}
+          </span>
           <button
             type="button"
             className="party-btn party-btn--primary"

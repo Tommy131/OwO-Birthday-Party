@@ -11,6 +11,7 @@ import {
   renderStrokesToPngDataUrl,
 } from "@modules/party-games/components/DrawingCanvas";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
+import { PageHeader } from "@core/ui/PageHeader";
 
 interface ArtworksPageProps {
   locale: SupportedLocale;
@@ -191,13 +192,11 @@ export function ArtworksPage({ locale, roomCode, bus, onBackToGames }: ArtworksP
 
   return (
     <div className="party-container">
-      <section className="party-card party-card--highlight">
-        <div className="party-row party-row--between">
-          <div>
-            <h1 className="party-h1">{t("artworks.title")}</h1>
-            <p className="party-muted">{t("artworks.subtitle", { code: roomCode })}</p>
-          </div>
-          <div className="party-row">
+      <PageHeader
+        title={t("artworks.title")}
+        subtitle={t("artworks.subtitle", { code: roomCode })}
+        actions={
+          <>
             <a className="party-btn" href={exportHtmlUrl} download>
               {t("artworks.downloadHtmlBtn")}
             </a>
@@ -209,9 +208,9 @@ export function ArtworksPage({ locale, roomCode, bus, onBackToGames }: ArtworksP
             >
               {t("artworks.downloadAllPngBtn")}
             </button>
-          </div>
-        </div>
-
+          </>
+        }
+      >
         {availableKinds.length > 1 ? (
           <div className="party-row">
             <button
@@ -246,7 +245,7 @@ export function ArtworksPage({ locale, roomCode, bus, onBackToGames }: ArtworksP
             {actionNotice.text}
           </p>
         ) : null}
-      </section>
+      </PageHeader>
 
       {loading ? (
         <section className="party-card" aria-busy="true">
@@ -341,7 +340,7 @@ export function ArtworksPage({ locale, roomCode, bus, onBackToGames }: ArtworksP
                     </a>
                     <button
                       type="button"
-                      className="party-btn party-btn--accent"
+                      className="party-btn"
                       disabled={postingId === item.id || Boolean(postedIds[item.id])}
                       onClick={() => void handlePostToWall(item)}
                     >

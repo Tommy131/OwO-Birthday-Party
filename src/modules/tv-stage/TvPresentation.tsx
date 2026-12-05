@@ -15,6 +15,7 @@ import { DrawChainBoard } from "@modules/party-games/components/DrawChainBoard";
 import { DrawGuessBoard } from "@modules/party-games/components/DrawGuessBoard";
 import { GameStage } from "@modules/party-games/components/GameStage";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
+import { PartyIcon } from "@core/ui/icons";
 
 interface TvPresentationProps {
   locale: SupportedLocale;
@@ -31,6 +32,8 @@ interface TvPresentationProps {
   mode?: ScreenMode | undefined;
   /** The music card in the side column. */
   music?: ReactNode;
+  /** A Jam code for the side column, when the music card does not carry its own. */
+  sideJam?: ReactNode;
   /** The wishes as a list; off where they scroll over the picture instead. */
   wishList?: boolean | undefined;
   /** Drawn over everything, e.g. scrolling wishes. */
@@ -65,6 +68,7 @@ export function TvPresentation({
   exit,
   mode = "auto",
   music,
+  sideJam,
   wishList = true,
   overlay,
 }: TvPresentationProps) {
@@ -85,7 +89,8 @@ export function TvPresentation({
       data-testid="tv-presentation"
     >
       {exit ? <div className="tv-presentation__exit">{exit}</div> : null}
-      {overlay}
+      {/* Wishes stay over the picture, off the countdown and codes; a canvas has the whole width. */}
+      {drawing ? overlay : null}
 
       {showGame && game && !game.play ? (
         <div className="tv-presentation__game">
@@ -139,6 +144,7 @@ export function TvPresentation({
 
       <div className="tv-presentation__body">
         <section className="tv-presentation__photo" aria-live="off">
+          {drawing ? null : overlay}
           {mode === "music" ? (
             music
           ) : photo ? (
@@ -173,7 +179,7 @@ export function TvPresentation({
               <p className="party-muted">{t("tv.countdownUnset")}</p>
             ) : remaining === 0 ? (
               <p className="tv-countdown-clock party-wake-pulse" role="status">
-                🎂 {t("tv.cakeTimeBanner")}
+                <PartyIcon name="cake" size={32} /> {t("tv.cakeTimeBanner")}
               </p>
             ) : (
               <FlipCountdown locale={locale} seconds={remaining} label={t("tv.countdownTitle")} />
@@ -181,6 +187,7 @@ export function TvPresentation({
           </section>
 
           {mode === "music" ? null : music}
+          {sideJam ? <section className="party-card tv-presentation__jam">{sideJam}</section> : null}
           {wishList ? (
             <section className="party-card tv-presentation__danmu">
               <h2 className="party-h2">{t("tv.danmuTitle")}</h2>

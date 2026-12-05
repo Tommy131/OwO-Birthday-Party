@@ -160,6 +160,10 @@ export function AppShell({
   // The bar folds itself away by its own width (container query in app.css), so no breakpoint here.
   const menuVisible = menuOpen;
   const moreVisible = collapseNav && moreOpen && !sidebarLocked;
+  // A phone bar that leads nowhere only covers the page: during first-run setup it is locked, and a
+  // signed-out visitor has the one destination they are already on.
+  const showNav =
+    !isMobile || (!sidebarLocked && (modules.length > 1 || activeModule !== modules[0]?.id));
 
   // Popovers close on Escape (focus returns to their button) and on a press outside them.
   useEffect(() => {
@@ -235,8 +239,14 @@ export function AppShell({
             aria-hidden="true"
           />
           {user ? (
-            <span className="party-badge party-mono">
-              {defaultLocalizer.t(locale, "auth.signedInAs", { name: user.displayName })}
+            <span
+              className="party-badge party-mono"
+              title={defaultLocalizer.t(locale, "auth.signedInAs", { name: user.displayName })}
+            >
+              {/* A phone has room for the name only. */}
+              {isMobile
+                ? user.displayName
+                : defaultLocalizer.t(locale, "auth.signedInAs", { name: user.displayName })}
             </span>
           ) : null}
         </div>
@@ -301,6 +311,7 @@ export function AppShell({
         </div>
       </header>
 
+      {showNav ? (
       <nav
         ref={navRef}
         className={`party-sidebar ${sidebarLocked ? "party-sidebar--locked" : ""}`}
@@ -352,6 +363,7 @@ export function AppShell({
           </ul>
         ) : null}
       </nav>
+      ) : null}
 
       <main className="party-main">
         {notice}

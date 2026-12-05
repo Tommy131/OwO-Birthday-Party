@@ -164,6 +164,10 @@ export function UndercoverBoard({
             })}
           </p>
         ) : null}
+        {play.players.some((p) => !directory.isOnline(p.userId)) ? (
+          // Said once for the whole table; each card only carries the short mark.
+          <p className="party-muted party-caption">{t("games.offlineSkipped")}</p>
+        ) : null}
         <ul className="party-list">
           {play.players.map((p) => {
             const meta = p.role ? UNDERCOVER_ROLE_ASSETS[p.role] : null;
@@ -186,7 +190,7 @@ export function UndercoverBoard({
                       <span className="party-badge">{t("games.you")}</span>
                     ) : null}
                     {directory.isOnline(p.userId) ? null : (
-                      <span className="party-badge party-badge--warn">{t("games.offlineSkipped")}</span>
+                      <span className="party-badge party-badge--warn">{t("lobby.offline")}</span>
                     )}
                     {meta ? <span className="party-badge">{t(meta.labelKey)}</span> : null}
                     {p.word ? (

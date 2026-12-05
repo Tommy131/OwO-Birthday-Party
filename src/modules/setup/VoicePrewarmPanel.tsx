@@ -4,6 +4,7 @@ import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { apiFetch, apiSend } from "@app/apiClient";
 import { ConfirmModal } from "@core/ui/ConfirmModal";
+import { PartyIcon } from "@core/ui/icons";
 
 interface PrewarmStatus {
   running: boolean;
@@ -61,7 +62,7 @@ export function VoicePrewarmPanel({ locale }: { locale: SupportedLocale }) {
   return (
     <div className="party-container">
       <section className="party-card">
-        <h2 className="party-h2">🔊 {t("voice.panelTitle")}</h2>
+        <h2 className="party-h2"><PartyIcon name="volume" size={20} /> {t("voice.panelTitle")}</h2>
         <p className="party-muted">{t("voice.panelHint")}</p>
         {error ? (
           <p className="party-banner party-banner--error" role="alert">

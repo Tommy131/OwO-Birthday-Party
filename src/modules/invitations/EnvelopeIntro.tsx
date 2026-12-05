@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
+import { PartyIcon } from "@core/ui/icons";
 
 type Stage = "sealed" | "breaking" | "opening" | "sliding" | "unfolding" | "leaving";
 
@@ -150,8 +151,8 @@ export function EnvelopeIntro({
             <p className="unfold__welcome">{message || t("invite.letterTo")}</p>
           </div>
           <div className="unfold__panel unfold__panel--bottom">
-            <span>🗓 {when}</span>
-            <span>📍 {city || t("invite.cityUnknown")}</span>
+            <span><PartyIcon name="calendar" size={16} /> {when}</span>
+            <span><PartyIcon name="pin" size={16} /> {city || t("invite.cityUnknown")}</span>
           </div>
         </div>
       </div>
@@ -159,7 +160,7 @@ export function EnvelopeIntro({
       <div className="letter-intro__controls">
         {stage === "sealed" ? (
           <button ref={openRef} type="button" className="party-btn party-btn--primary" onClick={open}>
-            ✉️ {t("invite.openLetter")}
+            <PartyIcon name="mail" /> {t("invite.openLetter")}
           </button>
         ) : null}
         <button type="button" className="party-chip letter-intro__skip" onClick={finish}>

@@ -9,6 +9,7 @@ import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { apiFetch } from "@app/apiClient";
 import "./feedback.css";
+import { PageHeader } from "@core/ui/PageHeader";
 
 interface FeedbackPageProps {
   locale: SupportedLocale;
@@ -223,8 +224,8 @@ export function FeedbackPage({ locale }: FeedbackPageProps) {
 
   return (
     <div className="party-container">
-      <section className="party-card party-card--highlight">
-        <h1 className="party-h1">{t("feedback.title")}</h1>
+      <PageHeader title={t("feedback.title")} />
+      <section className="party-card">
         {unavailable ? (
           <p className="party-banner" role="status">
             {t(unavailable)}

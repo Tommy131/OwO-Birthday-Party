@@ -23,6 +23,7 @@ import { UndercoverBoard } from "./UndercoverBoard";
 import { useGameEffects } from "./useGameEffects";
 import type { MicPermissionState } from "./useVoiceInput";
 import { WerewolfBoard } from "./WerewolfBoard";
+import { PartyIcon } from "@core/ui/icons";
 
 interface MatchPanelProps {
   locale: SupportedLocale;
@@ -230,6 +231,7 @@ export function MatchPanel({
   if (tableOpen && tablePlay) {
     return (
       <>
+        <h1 className="party-visually-hidden">{t(GAME_TITLE_KEYS[game.kind])}</h1>
         <GameTable
           locale={locale}
           userId={userId}
@@ -268,7 +270,7 @@ export function MatchPanel({
                       onBackToHub();
                     }}
                   >
-                    ← {t("games.backToHub")}
+                    <PartyIcon name="chevron-left" /> {t("games.backToHub")}
                   </button>
                 ) : null}
               </div>
@@ -336,6 +338,7 @@ export function MatchPanel({
   if (tableOpen && drawTablePlay) {
     return (
       <>
+        <h1 className="party-visually-hidden">{t(GAME_TITLE_KEYS[game.kind])}</h1>
         <DrawGameTable
           locale={locale}
           userId={userId}
@@ -382,7 +385,7 @@ export function MatchPanel({
                       onBackToHub();
                     }}
                   >
-                    ← {t("games.backToHub")}
+                    <PartyIcon name="chevron-left" /> {t("games.backToHub")}
                   </button>
                 ) : null}
               </div>
@@ -431,21 +434,23 @@ export function MatchPanel({
   }
 
   return (
-    <div className="party-container">
-      <section className="party-card party-card--locked-bar">
+    <div className="party-container match-panel">
+      <section className="party-card match-toolbar">
         <div className="party-row party-row--between">
           {/* The stage banner below already names the game while a match is on. */}
-          {heroShown ? null : <h2 className="party-h2">{t(GAME_TITLE_KEYS[game.kind])}</h2>}
+          <h1 className={heroShown ? "party-visually-hidden" : "party-h2"}>
+            {t(GAME_TITLE_KEYS[game.kind])}
+          </h1>
           <div className="party-row">
             {onBackToHub ? (
               <button type="button" className="party-btn" onClick={onBackToHub}>
-                ← {t("games.backToHub")}
+                <PartyIcon name="chevron-left" /> {t("games.backToHub")}
               </button>
             ) : null}
             {tablePlay || drawTablePlay ? (
               <button
                 type="button"
-                className="party-btn party-btn--accent"
+                className="party-btn"
                 onClick={() => setTableOpen(true)}
               >
                 {t("games.table.open")}

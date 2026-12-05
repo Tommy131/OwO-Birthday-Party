@@ -8,6 +8,7 @@ import type {
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { apiFetch } from "@app/apiClient";
+import { PageHeader } from "@core/ui/PageHeader";
 
 interface SetupWizardPageProps {
   locale: SupportedLocale;
@@ -65,14 +66,12 @@ export function SetupWizardPage({
 
   return (
     <div className="party-container">
-      <section className="party-card party-card--highlight">
-        <h1 className="party-h1">
-          {mode === "initial"
-            ? defaultLocalizer.t(locale, "setup.title")
-            : defaultLocalizer.t(locale, "setup.settingsTitle")}
-        </h1>
-        <p className="party-muted">{defaultLocalizer.t(locale, "setup.subtitle")}</p>
+      <PageHeader
+        title={defaultLocalizer.t(locale, mode === "initial" ? "setup.title" : "setup.settingsTitle")}
+        subtitle={defaultLocalizer.t(locale, "setup.subtitle")}
+      />
 
+      <section className="party-card">
         {errorMsg ? (
           <p className="party-banner party-banner--error" role="alert">
             {errorMsg}
@@ -84,7 +83,7 @@ export function SetupWizardPage({
           </p>
         ) : null}
 
-        <form className="party-container" onSubmit={(e) => void handleSubmit(e)}>
+        <form className="party-form" onSubmit={(e) => void handleSubmit(e)}>
           <fieldset className="party-fieldset">
             <legend className="party-legend">
               {defaultLocalizer.t(locale, "setup.adminQuestion")}

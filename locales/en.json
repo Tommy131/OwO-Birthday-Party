@@ -198,6 +198,7 @@
   "tv.title": "Living Room TV Stage",
   "tv.subtitle": "Shared screen for projector or TV: game stage with narrator, Polaroid showcase, cake countdown and wishes.",
   "tv.slideshowTitle": "Live Polaroid Showcase",
+  "tv.previewHint": "These buttons change the preview on this device only. Use the remote above for the television.",
   "tv.playPause": "Toggle Auto-Play",
   "tv.nextPhoto": "Next Polaroid",
   "tv.countdownTitle": "Birthday Cake Countdown",

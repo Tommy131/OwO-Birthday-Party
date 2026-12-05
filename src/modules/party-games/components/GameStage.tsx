@@ -7,6 +7,7 @@ import {
 } from "@modules/party-games/domain/gameAssets";
 import { GAME_TITLE_KEYS, narrationFor, type TextRef } from "@modules/party-games/domain/gameText";
 import { formatClock, useCountdown } from "@core/ui/useCountdown";
+import { PartyIcon } from "@core/ui/icons";
 
 /** Backdrop, phase announcement and countdown; shared by player phones and the TV. */
 export function GameStage({
@@ -46,7 +47,7 @@ export function GameStage({
           </span>
           {remaining !== null ? (
             <span className="party-badge party-mono" role="timer">
-              ⏱ {formatClock(remaining)}
+              <PartyIcon name="clock" size={14} /> {formatClock(remaining)}
             </span>
           ) : null}
         </div>

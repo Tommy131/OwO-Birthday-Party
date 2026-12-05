@@ -224,6 +224,34 @@
   --celebrate-button-text: #2a0f1c;
   --celebrate-shadow: 0 24px 60px rgb(124 29 90 / 0.45);
 
+  /* —— Fixed colours of physical or night-time scenes: identical in both themes —— */
+  --color-pure-black: #000000;
+  --color-pure-white: #ffffff;
+  --scrim-berry: #14080e;
+  --glow-rose: #f43f5e;
+  --glow-amber: #f59e0b;
+  --scrim-ink: #0c0e14;
+  --scrim-slate: #10141e;
+  --drawing-paper: #fffdf9;
+  --drawing-ink: #1f2937;
+  --fx-text: #fff7fb;
+  --fx-moon: #fff8c4;
+  --fx-dusk: #3c468c;
+  --fx-midnight: #040616;
+  --fx-blood: #b3122f;
+  --fx-blood-deep: #78061c;
+  --fx-blood-ink: #2b0a12;
+  --table-gold: #ffd166;
+  --fx-pink: #ff6b9d;
+  --fx-violet: #140a28;
+  --table-text: #f3ecff;
+  --table-night-solid: #120a24;
+  --table-night: #0a061a;
+  --table-muted: #d9c6e2;
+  --table-vote: #2e7d32;
+  --table-target: #6bd68a;
+  --table-report: #14283c;
+
   color-scheme: light;
 }
 

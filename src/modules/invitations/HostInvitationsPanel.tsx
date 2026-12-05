@@ -19,6 +19,8 @@ import {
   OsmLocationPicker,
   type SelectedLocationValue,
 } from "@modules/invitations/OsmLocationPicker";
+import { PartyIcon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/PageHeader";
 
 interface HostInvitationsPanelProps {
   locale: SupportedLocale;
@@ -165,18 +167,15 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
 
   return (
     <div className="party-container">
-      <section className="party-card party-card--highlight">
-        <h2 className="party-h2">🎂 {t("tv.countdownTitle")}</h2>
-        <CakeTimeEditor locale={locale} cake={cake} />
-      </section>
-
-      <section className="party-card">
-        <h1 className="party-h1">{t("hostInvite.title")}</h1>
+      <PageHeader title={t("hostInvite.title")}>
         {errorMsg ? (
           <p className="party-banner party-banner--error" role="alert">
             {errorMsg}
           </p>
         ) : null}
+      </PageHeader>
+
+      <section className="party-card">
 
         <form className="party-grid" onSubmit={handleRequestCreate}>
           <fieldset className="party-fieldset invite-texts">
@@ -214,7 +213,7 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
             value={selectedLocation}
             onChange={setSelectedLocation}
           />
-          <p className="party-banner invite-privacy">🔒 {t("hostInvite.privacyHint")}</p>
+          <p className="party-banner invite-privacy"><PartyIcon name="lock" size={16} /> {t("hostInvite.privacyHint")}</p>
 
           <RichTextEditor
             label={t("hostInvite.customNoteLabel")}
@@ -254,6 +253,11 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
         </form>
       </section>
 
+      <section className="party-card">
+        <h2 className="party-h2"><PartyIcon name="cake" size={20} /> {t("tv.countdownTitle")}</h2>
+        <CakeTimeEditor locale={locale} cake={cake} />
+      </section>
+
       {loading ? (
         <section className="party-card" aria-busy="true">
           <p role="status">{t("common.loading")}</p>
@@ -288,7 +292,7 @@ export function HostInvitationsPanel({ locale }: HostInvitationsPanelProps) {
                 <div className="party-row">
                   <button
                     type="button"
-                    className="party-btn party-btn--accent"
+                    className="party-btn"
                     onClick={() => void handleCopy(entry.invitation.code, entry.shareUrl)}
                   >
                     {copied?.code === entry.invitation.code

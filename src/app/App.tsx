@@ -280,7 +280,7 @@ export function App() {
 
     if (activeModule === "settings" && user?.role === "host" && setupStatus) {
       return (
-        <>
+        <div className="party-container">
           <SetupWizardPage
             locale={locale}
             mode="settings"
@@ -291,7 +291,7 @@ export function App() {
           <ScreenAccountPanel locale={locale} />
           <SpotifyPanel locale={locale} />
           <VoicePrewarmPanel locale={locale} />
-        </>
+        </div>
       );
     }
 

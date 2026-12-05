@@ -35,7 +35,23 @@ export type IconName =
   | "chevron-right"
   | "more"
   | "menu"
-  | "pencil";
+  | "pencil"
+  | "lock"
+  | "tv"
+  | "monitor"
+  | "music"
+  | "volume"
+  | "mail"
+  | "calendar"
+  | "pin"
+  | "cake"
+  | "arrow-right"
+  | "mic"
+  | "clock"
+  | "notebook"
+  | "camera"
+  | "play"
+  | "pause";
 
 export function PartyIcon({ name, size }: { name: IconName; size?: number | undefined }) {
   switch (name) {
@@ -125,6 +141,116 @@ export function PartyIcon({ name, size }: { name: IconName; size?: number | unde
         <Icon size={size}>
           <path d="M4 20l4-1 11-11-3-3L5 16l-1 4Z" />
           <path d="m14 7 3 3" />
+        </Icon>
+      );
+    case "lock":
+      return (
+        <Icon size={size}>
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </Icon>
+      );
+    case "tv":
+      return (
+        <Icon size={size}>
+          <rect x="3" y="7" width="18" height="13" rx="2" />
+          <path d="m8 3 4 4 4-4" />
+        </Icon>
+      );
+    case "monitor":
+      return (
+        <Icon size={size}>
+          <rect x="2" y="4" width="20" height="13" rx="2" />
+          <path d="M8 21h8M12 17v4" />
+        </Icon>
+      );
+    case "music":
+      return (
+        <Icon size={size}>
+          <path d="M9 18V6l11-2v12" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="17" cy="16" r="3" />
+        </Icon>
+      );
+    case "volume":
+      return (
+        <Icon size={size}>
+          <path d="M4 9h4l5-4v14l-5-4H4Z" />
+          <path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" />
+        </Icon>
+      );
+    case "mail":
+      return (
+        <Icon size={size}>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3 7 9 6 9-6" />
+        </Icon>
+      );
+    case "calendar":
+      return (
+        <Icon size={size}>
+          <rect x="4" y="5" width="16" height="16" rx="2" />
+          <path d="M8 3v4M16 3v4M4 10h16" />
+        </Icon>
+      );
+    case "pin":
+      return (
+        <Icon size={size}>
+          <path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </Icon>
+      );
+    case "cake":
+      return (
+        <Icon size={size}>
+          <path d="M4 20h16M5 20v-7h14v7" />
+          <path d="M5 16c2.3 2 4.7-2 7 0s4.7 2 7 0M12 9v4M12 5h.01" />
+        </Icon>
+      );
+    case "arrow-right":
+      return (
+        <Icon size={size}>
+          <path d="M4 12h16m-6-6 6 6-6 6" />
+        </Icon>
+      );
+    case "mic":
+      return (
+        <Icon size={size}>
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+        </Icon>
+      );
+    case "clock":
+      return (
+        <Icon size={size}>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 7.5V12l3 2" />
+        </Icon>
+      );
+    case "notebook":
+      return (
+        <Icon size={size}>
+          <rect x="5" y="3" width="14" height="18" rx="2" />
+          <path d="M9 3v18M12 8h4M12 12h4" />
+        </Icon>
+      );
+    case "camera":
+      return (
+        <Icon size={size}>
+          <path d="M4 8h3l2-3h6l2 3h3v11H4Z" />
+          <circle cx="12" cy="13" r="3.5" />
+        </Icon>
+      );
+    case "play":
+      return (
+        <Icon size={size}>
+          <path d="M7 5l12 7-12 7z" />
+        </Icon>
+      );
+    case "pause":
+      return (
+        <Icon size={size}>
+          <path d="M8 5v14M16 5v14" />
         </Icon>
       );
     case "check":

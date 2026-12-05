@@ -15,6 +15,7 @@ import { QrCodeCard } from "@modules/music-player/components/QrCodeCard";
 import type { PhotoWall } from "@modules/photo-wall/usePhotoWall";
 import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { PartyIcon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/PageHeader";
 
 interface PartyLobbyPageProps {
   locale: SupportedLocale;
@@ -82,6 +83,9 @@ export function PartyLobbyPage({
   }
 
   const canCreate = isHost || roomCreationPolicy === "all_members";
+  // The party belongs to its host, not to whoever happens to be looking at the lobby.
+  const hostName =
+    live.members.find((m) => m.role === "host")?.displayName ?? (isHost ? user.displayName : null);
   const error = actionError ?? live.error;
   const { room } = live;
 
@@ -129,9 +133,10 @@ export function PartyLobbyPage({
 
   return (
     <div className="party-container">
-      <section className="party-card">
-        <h1 className="party-h1">{t("lobby.title")}</h1>
-        <p className="party-muted">{t("app.welcome", { host: user.displayName })}</p>
+      <PageHeader
+        title={t("lobby.title")}
+        subtitle={hostName ? t("app.welcome", { host: hostName }) : t("app.subtitle")}
+      >
         {live.notice ? (
           <p className="party-banner" role="status">
             {t(live.notice === "closed" ? "lobby.noticeClosed" : "lobby.noticeRemoved")}
@@ -149,10 +154,10 @@ export function PartyLobbyPage({
             <span className="party-skeleton__line party-skeleton__line--short" />
           </div>
         ) : null}
-      </section>
+      </PageHeader>
 
       {room ? (
-        <>
+        <div className="lobby-columns">
           <section className="party-card party-card--highlight">
             <div className="party-row party-row--between">
               <div>
@@ -185,7 +190,7 @@ export function PartyLobbyPage({
               {t("lobby.membersTitle", { count: live.members.length })} ·{" "}
               {t("lobby.onlineCount", { count: live.onlineIds.length })}
             </h3>
-            <ul className="party-list">
+            <ul className="party-list lobby-members">
               {live.members.map((m) => {
                 const online = live.onlineIds.includes(m.userId);
                 const activeGame = online ? (live.memberGames[m.userId] ?? null) : null;
@@ -243,84 +248,85 @@ export function PartyLobbyPage({
             </div>
           </section>
 
-          <section className="party-card">
-            <QrCodeCard
-              locale={locale}
-              url={`${window.location.origin}/join/${room.code}`}
-              title={t("lobby.joinQrTitle")}
-              subtitle={t("lobby.joinQrSubtitle", { code: room.code })}
-              openLabel={t("lobby.openJoinLink")}
-            />
-          </section>
+          <div className="lobby-side">
+            <section className="party-card">
+              <QrCodeCard
+                locale={locale}
+                url={`${window.location.origin}/join/${room.code}`}
+                title={t("lobby.joinQrTitle")}
+                subtitle={t("lobby.joinQrSubtitle", { code: room.code })}
+                openLabel={t("lobby.openJoinLink")}
+              />
+            </section>
 
-          <section className="party-card" aria-labelledby="lobby-danmu-heading">
-            <h2 id="lobby-danmu-heading" className="party-h2">
-              {t("tv.danmuTitle")}
-            </h2>
-            {!canUseDanmu ? (
-              <p className="party-banner" role="status">
-                {t("access.partyClosed")}
-              </p>
-            ) : (
-              <>
-                {danmuError ? (
-                  <p className="party-banner party-banner--error" role="alert">
-                    {errorText(locale, danmuError)}
-                  </p>
-                ) : null}
-                <form className="party-row lobby-danmu-form" onSubmit={handleSubmitDanmu}>
-                  <input
-                    type="text"
-                    className="party-input lobby-danmu-input"
-                    maxLength={DANMU_MAX}
-                    aria-label={t("tv.danmuPlaceholder")}
-                    placeholder={t("tv.danmuPlaceholder")}
-                    value={danmuText}
-                    disabled={sendingDanmu}
-                    onChange={(e) => setDanmuText(e.target.value)}
-                  />
-                  <button
-                    type="submit"
-                    className="party-btn party-btn--primary"
-                    disabled={sendingDanmu}
-                  >
-                    {sendingDanmu ? t("common.sending") : t("tv.sendDanmu")}
-                  </button>
-                </form>
-                <p className="party-muted party-caption" aria-live="off">
-                  {t("common.charCount", { used: danmuText.length, max: DANMU_MAX })}
+            <section className="party-card" aria-labelledby="lobby-danmu-heading">
+              <h2 id="lobby-danmu-heading" className="party-h2">
+                {t("tv.danmuTitle")}
+              </h2>
+              {!canUseDanmu ? (
+                <p className="party-banner" role="status">
+                  {t("access.partyClosed")}
                 </p>
-                {wall.danmu.length === 0 ? (
-                  <p className="party-muted">{t("tv.danmuEmpty")}</p>
-                ) : (
-                  <ul className="party-list">
-                    {wall.danmu.slice(0, 8).map((item) => (
-                      <li key={item.id} className="party-list__item">
-                        <span className="lobby-danmu-text">
-                          <strong>{item.author}</strong>: {item.text}
-                        </span>
-                        <span className="party-row">
-                          <span className="party-badge">{item.locale}</span>
-                          {isHost ? (
-                            <button
-                              type="button"
-                              className="party-chip"
-                              aria-label={t("tv.deleteDanmu", { author: item.author })}
-                              onClick={() => handleRemoveDanmu(item.id)}
-                            >
-                              <PartyIcon name="close" size={16} />
-                            </button>
-                          ) : null}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-          </section>
-
-        </>
+              ) : (
+                <>
+                  {danmuError ? (
+                    <p className="party-banner party-banner--error" role="alert">
+                      {errorText(locale, danmuError)}
+                    </p>
+                  ) : null}
+                  <form className="party-row lobby-danmu-form" onSubmit={handleSubmitDanmu}>
+                    <input
+                      type="text"
+                      className="party-input lobby-danmu-input"
+                      maxLength={DANMU_MAX}
+                      aria-label={t("tv.danmuPlaceholder")}
+                      placeholder={t("tv.danmuPlaceholder")}
+                      value={danmuText}
+                      disabled={sendingDanmu}
+                      onChange={(e) => setDanmuText(e.target.value)}
+                    />
+                    <button
+                      type="submit"
+                      className="party-btn party-btn--primary"
+                      disabled={sendingDanmu}
+                    >
+                      {sendingDanmu ? t("common.sending") : t("tv.sendDanmu")}
+                    </button>
+                  </form>
+                  <p className="party-muted party-caption" aria-live="off">
+                    {t("common.charCount", { used: danmuText.length, max: DANMU_MAX })}
+                  </p>
+                  {wall.danmu.length === 0 ? (
+                    <p className="party-muted">{t("tv.danmuEmpty")}</p>
+                  ) : (
+                    <ul className="party-list">
+                      {wall.danmu.slice(0, 8).map((item) => (
+                        <li key={item.id} className="party-list__item">
+                          <span className="lobby-danmu-text">
+                            <strong>{item.author}</strong>: {item.text}
+                          </span>
+                          <span className="party-row">
+                            <span className="party-badge">{item.locale}</span>
+                            {isHost ? (
+                              <button
+                                type="button"
+                                className="party-chip"
+                                aria-label={t("tv.deleteDanmu", { author: item.author })}
+                                onClick={() => handleRemoveDanmu(item.id)}
+                              >
+                                <PartyIcon name="close" size={16} />
+                              </button>
+                            ) : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        </div>
       ) : null}
 
       {live.status === "choosing" ? (
@@ -337,7 +343,7 @@ export function PartyLobbyPage({
                     </span>
                     <button
                       type="button"
-                      className="party-btn party-btn--accent"
+                      className="party-btn party-btn--primary"
                       onClick={() => void live.join(open.code)}
                     >
                       {t("lobby.joinBtn")}
@@ -400,7 +406,7 @@ export function PartyLobbyPage({
               <p id="join-room-hint" className="party-muted party-caption">
                 {t("lobby.joinCodeHint")}
               </p>
-              <button type="submit" className="party-btn party-btn--accent">
+              <button type="submit" className="party-btn">
                 {t("lobby.joinBtn")}
               </button>
             </form>

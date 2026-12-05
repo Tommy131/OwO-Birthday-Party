@@ -18,6 +18,7 @@ import { EnvelopeIntro, hasOpenedLetter, prefersReducedMotion } from "./Envelope
 import { PartyCountdownCard } from "./PartyCountdownCard";
 import { PARTY_EFFECTS_MS, PartyEffects } from "./PartyEffects";
 import "./invitation.css";
+import { PartyIcon } from "@core/ui/icons";
 
 interface InvitationPageProps {
   code: string;
@@ -222,7 +223,7 @@ export function InvitationPage({
         <div className="invite-facts">
           <div className="invite-fact">
             <span className="invite-fact__icon" aria-hidden="true">
-              🗓
+              <PartyIcon name="calendar" size={24} />
             </span>
             <div>
               <h2 className="invite-fact__label">{t("invite.when")}</h2>
@@ -231,7 +232,7 @@ export function InvitationPage({
           </div>
           <div className="invite-fact">
             <span className="invite-fact__icon" aria-hidden="true">
-              📍
+              <PartyIcon name="pin" size={24} />
             </span>
             <div>
               <h2 className="invite-fact__label">{t("invite.where")}</h2>
@@ -244,7 +245,7 @@ export function InvitationPage({
                   <p className="invite-fact__value">
                     {view.locationCity || t("invite.cityUnknown")}
                   </p>
-                  <p className="invite-fact__note">🔒 {lockedNote}</p>
+                  <p className="invite-fact__note"><PartyIcon name="lock" size={14} /> {lockedNote}</p>
                 </>
               )}
             </div>
@@ -400,7 +401,7 @@ export function InvitationPage({
             className="party-chip invite-sheet__replay"
             onClick={() => setLetterOpen(true)}
           >
-            ✉️ {t("invite.replayLetter")}
+            <PartyIcon name="mail" /> {t("invite.replayLetter")}
           </button>
         ) : null}
       </article>

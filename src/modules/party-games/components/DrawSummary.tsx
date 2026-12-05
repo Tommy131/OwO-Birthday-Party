@@ -53,16 +53,16 @@ export function DrawSummary({
 
   return (
     <div className="draw-summary">
-      <h3 className="party-h2">
+      <h2 className="party-h2">
         {t(
           play.kind === "draw_guess"
             ? "games.drawGuess.gameOverTitle"
             : "games.drawChain.gameOverTitle"
         )}
-      </h3>
+      </h2>
       <div className="party-row">
         {awards ? (
-          <button type="button" className="party-btn party-btn--accent" onClick={() => setCeremony(true)}>
+          <button type="button" className="party-btn party-btn--primary" onClick={() => setCeremony(true)}>
             {t("games.awards.replay")}
           </button>
         ) : null}
@@ -78,7 +78,7 @@ export function DrawSummary({
 
       {awards ? (
         <section className="party-card">
-          <h3 className="party-h2">{t("games.awards.label")}</h3>
+          <h2 className="party-h2">{t("games.awards.label")}</h2>
           <ul className="party-list">
             {awards.headline.map((award) => (
               <li key={award.id} className="party-list__item">
@@ -106,7 +106,7 @@ export function DrawSummary({
 
       {gallery.length > 0 ? (
         <section className="party-card">
-          <h3 className="party-h2">{t("games.vote.resultsTitle")}</h3>
+          <h2 className="party-h2">{t("games.vote.resultsTitle")}</h2>
           <ul className="draw-vote__grid">
             {gallery.map((entry) => (
               <li key={entry.id} className="draw-vote__card">
@@ -158,13 +158,13 @@ export function DrawSummary({
         <div className="draw-chain-books-grid">
           {play.revealedBooks.map((book) => (
             <article key={book.bookIndex} className="party-card draw-chain-book">
-              <h3 className="party-h2">
+              <h2 className="party-h2">
                 {t("games.drawChain.bookOf", {
                   current: book.bookIndex + 1,
                   total: play.totalBooks,
                 })}{" "}
                 · {book.ownerName}
-              </h3>
+              </h2>
               <ChainStory
                 locale={locale}
                 play={play}

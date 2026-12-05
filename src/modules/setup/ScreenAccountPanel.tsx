@@ -3,6 +3,7 @@ import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { apiFetch, apiSend } from "@app/apiClient";
+import { PartyIcon } from "@core/ui/icons";
 
 interface ScreenAccount {
   userId: string | null;
@@ -36,7 +37,7 @@ export function ScreenAccountPanel({ locale }: { locale: SupportedLocale }) {
   return (
     <div className="party-container">
       <section className="party-card">
-        <h2 className="party-h2">🖥️ {t("screen.accountTitle")}</h2>
+        <h2 className="party-h2"><PartyIcon name="monitor" size={20} /> {t("screen.accountTitle")}</h2>
         <p className="party-muted">{t("screen.accountHint")}</p>
         {message ? (
           <p

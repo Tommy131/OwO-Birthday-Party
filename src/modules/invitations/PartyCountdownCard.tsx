@@ -3,6 +3,7 @@ import { defaultLocalizer } from "@core/i18n/localizer";
 import { formatDateTime } from "@core/i18n/formatDate";
 import { FlipCountdown } from "@core/ui/FlipCountdown";
 import { useCountdown } from "@core/ui/useCountdown";
+import { PartyIcon } from "@core/ui/icons";
 
 interface PartyCountdownCardProps {
   locale: SupportedLocale;
@@ -66,7 +67,7 @@ export function PartyCountdownCard({
       ) : null}
 
       <div className="celebrate-card__content">
-        <span className="celebrate-card__eyebrow">🎉 {t("countdown.seeYou")}</span>
+        <span className="celebrate-card__eyebrow">{t("countdown.seeYou")}</span>
         <h2 className="celebrate-card__title">{heading}</h2>
         {phase === "live" ? (
           <p className="celebrate-card__cake" aria-hidden="true">
@@ -82,11 +83,11 @@ export function PartyCountdownCard({
         <p className="celebrate-card__when">{formatDateTime(locale, eventTimeUtc)}</p>
         {phase === "party" && cakeTimeUtc ? (
           <p className="celebrate-card__when">
-            🎂 {t("countdown.cakeSetFor", { time: formatDateTime(locale, cakeTimeUtc) })}
+            <PartyIcon name="cake" size={16} /> {t("countdown.cakeSetFor", { time: formatDateTime(locale, cakeTimeUtc) })}
           </p>
         ) : null}
         <button type="button" className="party-btn celebrate-card__enter" onClick={onEnterParty}>
-          {t("countdown.enterParty")} →
+          {t("countdown.enterParty")} <PartyIcon name="arrow-right" />
         </button>
       </div>
     </section>

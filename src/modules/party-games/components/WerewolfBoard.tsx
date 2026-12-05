@@ -350,6 +350,10 @@ export function WerewolfBoard({
             )}
           </p>
         ) : null}
+        {play.players.some((p) => !directory.isOnline(p.userId)) ? (
+          // Said once for the whole table; each card only carries the short mark.
+          <p className="party-muted party-caption">{t("games.offlineSkipped")}</p>
+        ) : null}
         <div className="seat-grid">
           {play.players.map((p) => {
             const meta = p.role ? WEREWOLF_ROLE_ASSETS[p.role] : null;
@@ -379,7 +383,7 @@ export function WerewolfBoard({
                       <span className="party-badge">{t("games.you")}</span>
                     ) : null}
                     {directory.isOnline(p.userId) ? null : (
-                      <span className="party-badge party-badge--warn">{t("games.offlineSkipped")}</span>
+                      <span className="party-badge party-badge--warn">{t("lobby.offline")}</span>
                     )}
                   </div>
                 </div>

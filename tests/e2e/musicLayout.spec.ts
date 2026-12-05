@@ -1,0 +1,131 @@
+import type { Page } from "@playwright/test";
+import { expect, openModule, showMusicDock, test, type App } from "./support/fixtures.js";
+
+const TITLE = "Everything I Wanted To Say On Your Birthday Night (Remastered Anniversary Edition)";
+const SUNG = "Wir wünschen dir von Herzen alles Gute zum Geburtstag, du bist wunderbar";
+
+// A stand-in Spotify account playing a song whose title and lyrics are as long as they get.
+test.use({
+  partyOptions: {
+    config: { spotifyClientId: "id", spotifyClientSecret: "secret" },
+    deps: {
+      lyricsPort: {
+        find: async () => ({
+          duration: 245,
+          instrumental: false,
+          plainLyrics: null,
+          syncedLyrics: `[00:05.00]Candles on the table, friends around the room\n[00:20.00]${SUNG}\n[02:00.00]Blow them out and make a wish`,
+        }),
+      },
+      spotifyPort: {
+        authorizeUrl: (state: string) => `https://accounts.spotify.test/?state=${state}`,
+        exchangeCode: async () => ({ access_token: "a", expires_in: 3600, refresh_token: "r" }),
+        refresh: async () => ({ access_token: "a", expires_in: 3600 }),
+        currentlyPlaying: async () => ({
+          is_playing: false,
+          progress_ms: 31_000,
+          item: {
+            name: TITLE,
+            duration_ms: 245_000,
+            artists: [{ name: "The Very Long Named Orchestra" }, { name: "Featured Friend" }],
+            album: { name: "Cake", images: [] },
+          },
+        }),
+      },
+    },
+  },
+});
+
+/** Room, television account, connected Spotify, a Jam link and a running countdown. */
+async function playMusic(app: App) {
+  const { party } = app;
+  const code = await party.openRoom(party.guests.slice(0, 2));
+  const tv = party.addUser("Living room TV");
+  await party.call(tv, "POST", `/api/rooms/${code}/join`);
+  await party.call(party.host, "PUT", "/api/screen/account", { userId: tv.userId });
+  const connect = await party.call(party.host, "GET", "/api/spotify/connect");
+  const state = new URL(String(connect.headers.location)).searchParams.get("state")!;
+  await party.call(party.host, "GET", `/api/spotify/callback?state=${state}&code=c`);
+  await party.call(party.host, "PUT", "/api/player/jam", {
+    url: "https://spotify.link/abc123",
+    label: "Party Jam",
+  });
+  await party.call(party.host, "PUT", "/api/countdown", {
+    cakeTimeUtc: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+  });
+  return { tv };
+}
+
+/** Song parts that reach past the right edge of the card holding them. */
+function spilling(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      [...document.querySelectorAll(".screen-music__spotify, .screen-music__info, .screen-lyrics")]
+        .filter((element) => element.getClientRects().length > 0)
+        .filter((element) => {
+          const card = element.closest(".party-card, .music-dock__drawer")!;
+          return element.getBoundingClientRect().right > card.getBoundingClientRect().right + 1;
+        }).length
+  );
+}
+
+async function bottomOf(page: Page, selector: string): Promise<number> {
+  const box = (await page.locator(selector).first().boundingBox())!;
+  return box.y + box.height;
+}
+
+for (const height of [720, 1080]) {
+  test(`the ${height}p television keeps the join code and the sung line in view`, async ({
+    app,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the television is a large screen");
+    const { tv } = await playMusic(app);
+    const page = await app.openAs(tv, { viewport: { width: (height * 16) / 9, height } });
+    const sung = page.locator(".screen-lyrics__now");
+    await expect(sung).toHaveText(SUNG, { timeout: 15_000 });
+    expect(await spilling(page)).toBe(0);
+    expect(await bottomOf(page, ".tv-presentation__qr .spotify-qr-img")).toBeLessThanOrEqual(height);
+    expect(await bottomOf(page, ".screen-lyrics__now")).toBeLessThanOrEqual(
+      await bottomOf(page, ".tv-presentation__side .screen-music")
+    );
+    // Scrolling wishes stay in the picture column, clear of the countdown and the codes.
+    const lane = (await page.locator(".danmaku").boundingBox())!;
+    const side = (await page.locator(".tv-presentation__side").boundingBox())!;
+    expect(lane.x + lane.width).toBeLessThanOrEqual(side.x);
+    // Beside the photos there is one code only, with nothing to press.
+    await expect(page.locator(".spotify-qr-card:visible")).toHaveCount(1);
+
+    await app.party.call(app.party.host, "PATCH", "/api/screen/state", { mode: "music" });
+    const jam = page.locator(".tv-presentation__jam .spotify-qr-img");
+    await expect(jam).toBeVisible();
+    expect(await bottomOf(page, ".tv-presentation__jam .spotify-qr-img")).toBeLessThanOrEqual(height);
+    await expect(page.locator(".tv-presentation__jam").getByRole("button")).toHaveCount(0);
+    expect(await spilling(page)).toBe(0);
+  });
+}
+
+test("a long song stays inside its card on the living-room page", async ({ app }) => {
+  await playMusic(app);
+  const page = await app.openAs(app.party.host);
+  await openModule(page, "TV Stage");
+  await expect(page.locator(".screen-lyrics__now")).toHaveText(SUNG, { timeout: 15_000 });
+  expect(await spilling(page)).toBe(0);
+});
+
+test("the open player shows a short song card and stays inside the window", async ({
+  app,
+  isMobile,
+}) => {
+  await playMusic(app);
+  const viewport = isMobile ? { width: 320, height: 700 } : { width: 900, height: 520 };
+  const page = await app.openAs(app.party.host, { viewport });
+  if (isMobile) await showMusicDock(page);
+  else await expect(page.locator(".music-dock__source")).toBeAttached({ timeout: 15_000 });
+  await page.getByRole("button", { name: /Playlist \/ Add/i }).click();
+  const card = page.locator(".music-dock__spotify");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  expect((await card.boundingBox())!.height).toBeLessThanOrEqual(150);
+  expect((await page.locator(".music-dock__drawer").boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  expect(await spilling(page)).toBe(0);
+});

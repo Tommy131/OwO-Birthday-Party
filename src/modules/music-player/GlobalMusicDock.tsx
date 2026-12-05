@@ -17,6 +17,7 @@ import {
   type PlayMode,
 } from "@modules/music-player/domain/playlistLogic";
 import { useGameAudioControls } from "@core/audio/gameAudioChannel";
+import { PartyIcon } from "@core/ui/icons";
 import { JamPanel } from "@modules/music-player/components/JamPanel";
 import { MusicNowPlaying } from "@modules/tv-stage/MusicNowPlaying";
 import { useScreenWatch } from "@modules/tv-stage/useScreenWatch";
@@ -710,11 +711,17 @@ export function GlobalMusicDock({
               <strong className="music-dock__title">
                 {barSpotify?.title ?? activeTrack?.title ?? t("music.dockTitle")}
               </strong>
-              <span className="party-mono music-dock__time">
-                {barSpotify
-                  ? `${barSpotify.playing ? "▶" : "⏸"} Spotify · ${barSpotify.artists}`
-                  : `${formatTimeSeconds(position)} / ${formatTimeSeconds(duration)} · ${outputText}`}
-              </span>
+              {barSpotify ? (
+                // Stays visible in every bar size: the buttons here do not control Spotify.
+                <span className="party-mono music-dock__time music-dock__source">
+                  <PartyIcon name={barSpotify.playing ? "play" : "pause"} size={12} /> Spotify ·{" "}
+                  {barSpotify.artists}
+                </span>
+              ) : (
+                <span className="party-mono music-dock__time">
+                  {formatTimeSeconds(position)} / {formatTimeSeconds(duration)} · {outputText}
+                </span>
+              )}
             </div>
           </div>
 
@@ -726,7 +733,7 @@ export function GlobalMusicDock({
               disabled={!canControl}
               onClick={() => void run(player.send({ action: "prev" }))}
             >
-              ⏮
+              <DockIcon path="M5 5v14M19 5 9 12l10 7z" />
             </button>
             <button
               type="button"
@@ -747,7 +754,7 @@ export function GlobalMusicDock({
               disabled={!canControl}
               onClick={() => void run(player.send({ action: "next" }))}
             >
-              ⏭
+              <DockIcon path="M19 5v14M5 5l10 7-10 7z" />
             </button>
             <CommitSlider
               className="game-audio-slider music-dock__volume"

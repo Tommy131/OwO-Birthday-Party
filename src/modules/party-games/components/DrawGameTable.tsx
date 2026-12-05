@@ -297,7 +297,7 @@ export function DrawGameTable({
       </header>
 
       {/* Zone 2: Main Canvas or Compact Scrollable Stage */}
-      <main className="dgt-stage">
+      <div className="dgt-stage">
         {showCanvasStage ? (
           <div className="dgt-canvas-shell">
             <DrawingCanvas
@@ -415,10 +415,11 @@ export function DrawGameTable({
             ) : null}
           </div>
         )}
-      </main>
+      </div>
 
       {/* Zone 3: Horizontal Player Strip */}
-      <ul className="dgt-players" aria-label={t("games.playersTitle")}>
+      {/* Scrolls sideways with many players, so the keyboard must be able to reach it. */}
+      <ul className="dgt-players" tabIndex={0} aria-label={t("games.playersTitle")}>
         {play.players.map((p, idx) => {
           const isMe = p.userId === userId;
           // Between turns and after the match nobody is "the artist".

@@ -3,6 +3,7 @@ import type { SupportedLocale } from "@domain/types";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { errorText } from "@core/i18n/errorText";
 import { apiFetch } from "@app/apiClient";
+import { PartyIcon } from "@core/ui/icons";
 
 interface TvUser {
   id: string;
@@ -46,7 +47,7 @@ export function TvAccessPanel({ locale }: { locale: SupportedLocale }) {
   return (
     <div className="party-container">
       <section className="party-card">
-        <h2 className="party-h2">📺 {t("access.tvPanelTitle")}</h2>
+        <h2 className="party-h2"><PartyIcon name="tv" size={20} /> {t("access.tvPanelTitle")}</h2>
         <p className="party-muted">{t("access.tvPanelHint")}</p>
         {error ? (
           <p className="party-banner party-banner--error" role="alert">
