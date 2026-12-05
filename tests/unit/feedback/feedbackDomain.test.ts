@@ -5,6 +5,10 @@ import { loadFeedbackQuestions } from "../../../server/features/feedback/infrast
 const questions = loadFeedbackQuestions();
 const base = { overall: 5, favorite: "games", food: "great", again: "definitely" };
 
+/** The complete answer sheet with one question left out. */
+const without = (id: string) =>
+  Object.fromEntries(Object.entries(base).filter(([key]) => key !== id));
+
 describe("feedback validation", () => {
   it("accepts a complete sheet and trims text", () => {
     const res = validateAnswers({ ...base, comment: "  great night  " }, questions, "dinner");
@@ -12,7 +16,7 @@ describe("feedback validation", () => {
   });
 
   it("requires the required questions", () => {
-    const { overall: _o, ...rest } = base;
+    const rest = without("overall");
     expect(validateAnswers(rest, questions, "dinner").ok).toBe(false);
   });
 
@@ -26,7 +30,7 @@ describe("feedback validation", () => {
   });
 
   it("does not ask the food questions of games-only guests", () => {
-    const { food: _f, ...gamesOnly } = base;
+    const gamesOnly = without("food");
     expect(validateAnswers(gamesOnly, questions, "games_only").ok).toBe(true);
     expect(validateAnswers(base, questions, "games_only").ok).toBe(false);
   });

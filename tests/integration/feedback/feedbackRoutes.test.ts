@@ -78,7 +78,7 @@ describe("party feedback", () => {
     await inviteAndConfirm(hidden, "games_only");
     await party.call(party.host, "PUT", "/api/feedback/open", { open: true });
     await party.call(named, "PUT", "/api/feedback", { answers });
-    const { food: _food, ...gamesOnly } = answers;
+    const gamesOnly = Object.fromEntries(Object.entries(answers).filter(([key]) => key !== "food"));
     await party.call(hidden, "PUT", "/api/feedback", { answers: gamesOnly, anonymous: true });
 
     const res = await party.call(party.host, "GET", "/api/feedback/summary");
