@@ -19,7 +19,9 @@ export function stopSpeaking(): void {
 export function speakWithBrowser(
   text: string,
   locale: SupportedLocale,
-  onDone?: () => void
+  onDone?: () => void,
+  /** Each word or syllable as the voice reaches it, where the browser reports them. */
+  onBoundary?: () => void
 ): void {
   if (!canSpeak()) {
     onDone?.();
@@ -29,6 +31,7 @@ export function speakWithBrowser(
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = SPEECH_LANG[locale];
+    if (onBoundary) utterance.onboundary = onBoundary;
     if (onDone) {
       utterance.onend = onDone;
       utterance.onerror = onDone;

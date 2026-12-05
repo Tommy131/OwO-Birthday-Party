@@ -18,6 +18,8 @@ import { GAME_TITLE_KEYS } from "@modules/party-games/domain/gameText";
 import { PartyIcon } from "@core/ui/icons";
 import { ScreenCodes } from "./ScreenCodes";
 import { CakeMoment } from "./CakeMoment";
+import { JudgeAvatar } from "./JudgeAvatar";
+import { judgeMood } from "./judgeMotion";
 import { SongToast } from "./SongToast";
 import type { NowPlaying } from "@domain/screen";
 
@@ -92,6 +94,8 @@ export function TvPresentation({
     defaultLocalizer.t(locale, key, params);
   const showGame = mode === "auto" || mode === "game";
   const trivia = game?.play?.kind === "trivia" ? game.play : null;
+  // The judge hosts werewolf and undercover.
+  const mood = showGame ? judgeMood(game) : null;
   // A canvas needs the whole screen; photos and countdown return with the next game.
   const drawing =
     showGame &&
@@ -124,7 +128,14 @@ export function TvPresentation({
 
       {showGame && game?.play ? (
         <div className="tv-presentation__game">
-          <GameStage locale={locale} game={game} />
+          {mood ? (
+            <div className="tv-judge-row">
+              <JudgeAvatar locale={locale} mood={mood} />
+              <GameStage locale={locale} game={game} />
+            </div>
+          ) : (
+            <GameStage locale={locale} game={game} />
+          )}
           <Seats locale={locale} game={game} />
           {trivia?.question ? (
             <p className="tv-presentation__question">

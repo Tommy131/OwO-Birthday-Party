@@ -5,6 +5,7 @@
  */
 import type { SupportedLocale } from "@domain/types";
 import { speakWithBrowser, stopSpeaking } from "@core/ui/speech";
+import { getSharedAudio } from "./sharedAudio";
 
 export interface SpokenSegment {
   text: string;
@@ -18,6 +19,74 @@ let element: HTMLAudioElement | null = null;
 let generation = 0;
 let tail: Promise<void> = Promise.resolve();
 let finishCurrent: (() => void) | null = null;
+
+/** What the voice is doing right now, for the judge on the big screen. */
+export interface VoiceActivity {
+  speaking: boolean;
+  /** A cached clip, or the browser's own voice (which gives no sound samples). */
+  source: "clip" | "browser" | null;
+}
+
+const SILENT: VoiceActivity = { speaking: false, source: null };
+let activity: VoiceActivity = SILENT;
+const listeners = new Set<() => void>();
+/** When the browser voice last reported a word, from `performance.now()`. */
+let lastPulse = 0;
+
+function setActivity(next: VoiceActivity): void {
+  if (next.speaking === activity.speaking && next.source === activity.source) return;
+  activity = next;
+  listeners.forEach((listener) => listener());
+}
+
+export function getVoiceActivity(): VoiceActivity {
+  return activity;
+}
+
+export function subscribeVoiceActivity(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function lastVoicePulse(): number {
+  return lastPulse;
+}
+
+let analyserWanted = false;
+let analyser: AnalyserNode | null = null;
+
+/**
+ * Lets clips sound through the shared audio context, where an analyser can hear them. Only the
+ * big screen asks for it, inside the tap that starts it: once routed, the element is silent
+ * whenever that context is suspended, which phones would risk after every call or lock.
+ */
+export function enableVoiceAnalyser(): void {
+  analyserWanted = true;
+}
+
+/** The analyser while a clip plays through it; `null` otherwise. */
+export function voiceAnalyser(): AnalyserNode | null {
+  return activity.source === "clip" ? analyser : null;
+}
+
+function routeThroughAnalyser(el: HTMLAudioElement): void {
+  if (!analyserWanted || analyser) return;
+  const ctx = getSharedAudio();
+  if (!ctx || ctx.state !== "running") return;
+  try {
+    const node = ctx.createAnalyser();
+    node.fftSize = 2048;
+    node.smoothingTimeConstant = 0.72;
+    node.minDecibels = -88;
+    node.maxDecibels = -24;
+    // An element can be connected once; from then on it always plays through this node.
+    ctx.createMediaElementSource(el).connect(node);
+    node.connect(ctx.destination);
+    analyser = node;
+  } catch {
+    // The judge falls back to a voiceprint timed to the sentence.
+  }
+}
 
 function audio(): HTMLAudioElement {
   element ??= new Audio();
@@ -36,10 +105,12 @@ export function stopVoice(): void {
   element?.pause();
   stopSpeaking();
   finishCurrent?.();
+  setActivity(SILENT);
 }
 
 function playClip(url: string): Promise<boolean> {
   const el = audio();
+  routeThroughAnalyser(el);
   return new Promise((resolve) => {
     const done = (ok: boolean) => {
       el.onended = null;
@@ -62,7 +133,14 @@ function readAloud(text: string, locale: SupportedLocale): Promise<void> {
       finishCurrent = null;
       resolve();
     };
-    speakWithBrowser(text, locale, () => finishCurrent?.());
+    speakWithBrowser(
+      text,
+      locale,
+      () => finishCurrent?.(),
+      () => {
+        lastPulse = performance.now();
+      }
+    );
   });
 }
 
@@ -77,8 +155,16 @@ export function say(
   tail = tail.then(async () => {
     for (const segment of segments) {
       if (mine !== generation) return;
-      const played = segment.url ? await playClip(segment.url) : false;
-      if (!played && mine === generation) await readAloud(segment.text, locale);
+      let played = false;
+      if (segment.url) {
+        setActivity({ speaking: true, source: "clip" });
+        played = await playClip(segment.url);
+      }
+      if (!played && mine === generation) {
+        setActivity({ speaking: true, source: "browser" });
+        await readAloud(segment.text, locale);
+      }
     }
+    if (mine === generation) setActivity(SILENT);
   });
 }

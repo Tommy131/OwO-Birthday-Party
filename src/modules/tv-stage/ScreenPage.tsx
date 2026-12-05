@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_SCREEN_STATE } from "@domain/screen";
 import { defaultLocalizer } from "@core/i18n/localizer";
 import { getSharedAudio } from "@core/audio/sharedAudio";
-import { unlockVoice } from "@core/audio/voicePlayer";
+import { enableVoiceAnalyser, unlockVoice } from "@core/audio/voicePlayer";
 import { useCountdown } from "@core/ui/useCountdown";
 import { apiSend } from "@app/apiClient";
 import type { LiveRoom } from "@app/useLiveRoom";
@@ -83,6 +83,7 @@ export function ScreenPage({ live, wall, player, onSignOut }: ScreenPageProps) {
   const start = () => {
     // All inside the tap: sound, fullscreen and the wake lock need a user gesture.
     unlockVoice();
+    enableVoiceAnalyser();
     void getSharedAudio()
       ?.resume()
       .catch(() => {});

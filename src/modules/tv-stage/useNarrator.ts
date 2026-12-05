@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { GameView } from "@domain/gameViews";
 import type { SupportedLocale } from "@domain/types";
-import { unlockVoice } from "@core/audio/voicePlayer";
+import { getSharedAudio } from "@core/audio/sharedAudio";
+import { enableVoiceAnalyser, unlockVoice } from "@core/audio/voicePlayer";
 import { useNarration } from "@app/useNarration";
 
 /**
@@ -15,7 +16,14 @@ export function useNarrator(roomCode: string, game: GameView | null, locale: Sup
   return {
     enabled,
     toggle: () => {
-      if (!enabled) unlockVoice();
+      if (!enabled) {
+        unlockVoice();
+        // The judge on the presentation hears the clips through the shared context.
+        enableVoiceAnalyser();
+        void getSharedAudio()
+          ?.resume()
+          .catch(() => {});
+      }
       setEnabled((v) => !v);
     },
   };

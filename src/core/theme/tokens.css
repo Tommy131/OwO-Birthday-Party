@@ -279,6 +279,20 @@
   --table-target: #6bd68a;
   --table-report: #14283c;
 
+  /* The AI judge on the big screen: a dark glass mask in both themes. */
+  --judge-glass-top: #2a1830;
+  --judge-glass-bottom: #0a0a12;
+  --judge-visor: #06050b;
+  --judge-robe: #3b0a1c;
+  --judge-robe-deep: #12060c;
+  --judge-gold-light: #fff1cc;
+  --judge-gold: #f5d29a;
+  --judge-gold-deep: #b9873a;
+  --judge-night: #a78bfa;
+  --judge-day: #fcd34d;
+  --judge-verdict: #f43f5e;
+  --judge-shine: #ffffff;
+
   /* Lyrics on the big screen: the colour of the line being sung follows its pace. */
   --lyric-calm-from: #4338ca;
   --lyric-calm-to: #0e7490;
