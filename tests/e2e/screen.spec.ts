@@ -125,6 +125,9 @@ test("the screen account shows the party, the host steers it and phones go quiet
   await expect(guest.locator(".music-dock__title")).toHaveText("Birthday Song", {
     timeout: 12_000,
   });
+  // Nothing in the bar pretends to control Spotify.
+  await expect(guest.locator(".music-dock__skip")).toHaveCount(0);
+  await expect(guest.locator(".music-dock__volume")).toHaveCount(0);
   await guest.locator(".music-dock__bar").getByRole("button", { name: /Playlist/ }).click();
   await expect(guest.locator(".music-dock__spotify").getByText("3:20")).toBeVisible();
   await guest.screenshot({ path: testInfo.outputPath("guest-player.png") });

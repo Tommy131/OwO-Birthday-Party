@@ -726,46 +726,51 @@ export function GlobalMusicDock({
           </div>
 
           <div className="music-dock__controls">
-            <button
-              type="button"
-              className="party-chip music-dock__skip"
-              aria-label={t("music.prev")}
-              disabled={!canControl}
-              onClick={() => void run(player.send({ action: "prev" }))}
-            >
-              <DockIcon path="M5 5v14M19 5 9 12l10 7z" />
-            </button>
-            <button
-              type="button"
-              className={`party-chip ${isPlaying ? "party-chip--active" : ""}`}
-              aria-label={isPlaying ? t("music.pause") : t("music.play")}
-              disabled={!canControl}
-              onClick={() => void handleTogglePlay()}
-            >
-              <DockIcon path={isPlaying ? "M8 5v14M16 5v14" : "M7 5l12 7-12 7z"} />
-              <span className="music-dock__btn-text">
-                {isPlaying ? t("music.pause") : t("music.play")}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="party-chip music-dock__skip"
-              aria-label={t("music.next")}
-              disabled={!canControl}
-              onClick={() => void run(player.send({ action: "next" }))}
-            >
-              <DockIcon path="M19 5v14M5 5l10 7-10 7z" />
-            </button>
-            <CommitSlider
-              className="game-audio-slider music-dock__volume"
-              min={0}
-              max={1}
-              step={0.05}
-              value={state?.volume ?? 0}
-              disabled={!canControl}
-              aria-label={t("music.volume")}
-              onCommit={(volume) => void run(player.send({ action: "volume", volume }))}
-            />
+            {/* These drive the party player only, so they make way while the bar names Spotify. */}
+            {barSpotify ? null : (
+              <>
+              <button
+                type="button"
+                className="party-chip music-dock__skip"
+                aria-label={t("music.prev")}
+                disabled={!canControl}
+                onClick={() => void run(player.send({ action: "prev" }))}
+              >
+                <DockIcon path="M5 5v14M19 5 9 12l10 7z" />
+              </button>
+              <button
+                type="button"
+                className={`party-chip ${isPlaying ? "party-chip--active" : ""}`}
+                aria-label={isPlaying ? t("music.pause") : t("music.play")}
+                disabled={!canControl}
+                onClick={() => void handleTogglePlay()}
+              >
+                <DockIcon path={isPlaying ? "M8 5v14M16 5v14" : "M7 5l12 7-12 7z"} />
+                <span className="music-dock__btn-text">
+                  {isPlaying ? t("music.pause") : t("music.play")}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="party-chip music-dock__skip"
+                aria-label={t("music.next")}
+                disabled={!canControl}
+                onClick={() => void run(player.send({ action: "next" }))}
+              >
+                <DockIcon path="M19 5v14M5 5l10 7-10 7z" />
+              </button>
+              <CommitSlider
+                className="game-audio-slider music-dock__volume"
+                min={0}
+                max={1}
+                step={0.05}
+                value={state?.volume ?? 0}
+                disabled={!canControl}
+                aria-label={t("music.volume")}
+                onCommit={(volume) => void run(player.send({ action: "volume", volume }))}
+              />
+              </>
+            )}
             {blocked ? (
               <button type="button" className="party-chip party-chip--active" onClick={unlock}>
                 {t("player.enableSound")}
